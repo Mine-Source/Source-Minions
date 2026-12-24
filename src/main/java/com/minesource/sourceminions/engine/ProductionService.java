@@ -210,6 +210,14 @@ public final class ProductionService {
     }
 
 
+    private static long saturatingAdd(long current, long amount) {
+        long safeCurrent = Math.max(0L, current);
+        if (amount <= 0) {
+            return safeCurrent;
+        }
+        return Long.MAX_VALUE - safeCurrent < amount ? Long.MAX_VALUE : safeCurrent + amount;
+    }
+
     /** Packs stacked ingredients into their compact form (e.g. 9 ingots -> 1 block). */
     private void compact(Minion m, Material mat) {
         ItemRegistry.Compact rule = plugin.items().compact(mat);
