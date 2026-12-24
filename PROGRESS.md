@@ -16,7 +16,8 @@
 - CI ajustado para compilar todas las ramas y PRs; las releases estables solo se crean con tags v*.
 - README enlaza los documentos de actualización.
 - Añadido /minions version y alias /minions about, con versión del plugin, servidor y Java; mensajes ES/EN.
-- Añadida cola persistente de excedentes offline para la política DROP; solo se generan cuando el chunk del minion está cargado y con presupuesto por ejecución.
+- Añadida cola persistente de excedentes live/offline para la política DROP; se generan solo con el chunk del minion cargado, con presupuesto por ejecución y drenaje central continuado.
+- El menú ya cubría todos los estados con descripciones ES/EN; registrado como requisito cerrado de la línea base.
 - Player data format elevado a 2; format 1 sigue siendo legible sin migración destructiva.
 - El drenaje se ejecuta tras catch-up y al cargar el chunk/iniciar con el chunk ya cargado.
 - Recarga segura: valida sintaxis de todos los YAML editables y prepara Settings, catálogos e idioma antes de sustituir el estado activo.
