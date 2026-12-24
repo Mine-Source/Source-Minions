@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to SourceMinions are documented here. This project follows Semantic Versioning: MAJOR for incompatible changes, MINOR for backwards-compatible features, and PATCH for backwards-compatible fixes.
+
+## Unreleased
+
+### Added
+- Versioned implementation roadmap and release process documentation.
+
+### Changed
+- GitHub Actions now creates releases only from explicit version tags (v*).
+- Ordinary pushes and pull requests build and upload an artifact without creating releases.
+
+### Planned
+- Resolve the offline DROP overflow policy without touching unloaded worlds.
+- Add version diagnostics and a safe, opt-in update notification.
+- Add configurable economy, protection, island and placeholder integrations.
+- Expand progression, minion levels, collection rewards, upgrades and automation.
+
+## 1.0.0 — Initial project baseline
+
+- Initial SourceMinions implementation.
+- Six minion categories, configurable minion types and tier tables.
+- Offline production simulation, storage, fuel, upgrades, logistics and GUI.
+- Spanish and English messages.
+- Adaptive scheduler and player-data persistence.
+
+> The 1.0.0 baseline is source-reviewed but has not yet been compiled or runtime-validated.
