@@ -714,6 +714,7 @@
   - "&7Status: &f{status}"
   - "&7Position: &f{world} {x}, {y}, {z} &7(placed: {placed})"
   - "&7Storage: &f{used}&7/&f{size}&7, produced: &f{produced}"
+  - "&7Pending DROP overflow: &f{pending}"
   - "&7Item revision: &f{rev}"
   "admin-perf":
   - "&bPerformance"
