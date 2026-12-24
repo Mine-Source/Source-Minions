@@ -1,0 +1,176 @@
+# ============================================================================
+#  SourceMinions - upgrades.yml
+#  Upgrades go in the upgrade sockets of a minion.
+#    categories: [ALL] or any of MINING FARMING FORAGING ANIMAL COMBAT FISHING
+#    min-tier:   minimum minion tier to install it
+#    group:      only ONE upgrade of the same group per minion (anti-abuse). Optional.
+#    effects:    speed, output-chance, storage-slots, fuel-saving, xp, waste-reduction,
+#                auto-smelt, compact, auto-deposit, rare-mult
+#  The same upgrade id can never be installed twice in one minion.
+# ============================================================================
+upgrades:
+  swift_gear:
+    name: "&aEngranaje veloz"
+    material: IRON_BOOTS
+    categories: [ALL]
+    group: SPEED
+    effects: { speed: 0.15 }
+  turbo_gear:
+    name: "&9Engranaje turbo"
+    material: DIAMOND_BOOTS
+    categories: [ALL]
+    min-tier: 5
+    group: SPEED
+    effects: { speed: 0.30 }
+  warp_gear:
+    name: "&5Engranaje de salto"
+    material: NETHERITE_BOOTS
+    categories: [ALL]
+    min-tier: 8
+    group: SPEED
+    effects: { speed: 0.45 }
+  reserve_box:
+    name: "&fCaja de reserva"
+    material: BARREL
+    categories: [ALL]
+    group: RESERVE
+    effects: { storage-slots: 3 }
+  large_reserve:
+    name: "&bAlmacén ampliado"
+    material: ENDER_CHEST
+    categories: [ALL]
+    min-tier: 5
+    group: RESERVE
+    effects: { storage-slots: 6 }
+  lucky_drop:
+    name: "&eImán de fortuna"
+    material: RABBIT_FOOT
+    categories: [MINING, FARMING, FORAGING]
+    group: OUTPUT
+    effects: { output-chance: 0.10 }
+  fortune_catalyst:
+    name: "&6Catalizador de fortuna"
+    material: AMETHYST_SHARD
+    categories: [ALL]
+    min-tier: 7
+    group: OUTPUT
+    effects: { output-chance: 0.20 }
+  auto_smelter:
+    name: "&cFundidor automático"
+    material: BLAST_FURNACE
+    categories: [MINING, FORAGING, ANIMAL, FISHING]
+    group: PROCESS_SMELT
+    effects: { auto-smelt: true }
+  compactor:
+    name: "&7Compactador"
+    material: PISTON
+    categories: [ALL]
+    group: PROCESS_COMPACT
+    effects: { compact: true }
+  auto_collector:
+    name: "&3Recolector automático"
+    material: HOPPER
+    categories: [ALL]
+    group: LOGISTICS
+    effects: { auto-deposit: true }
+  waste_filter:
+    name: "&2Filtro anti-desperdicio"
+    material: COMPOSTER
+    categories: [ALL]
+    group: WASTE
+    effects: { waste-reduction: 0.50 }
+  resource_optimizer:
+    name: "&aOptimizador de recursos"
+    material: REDSTONE_LAMP
+    categories: [ALL]
+    group: FUEL_OPT
+    effects: { fuel-saving: 0.30 }
+  scholar_lens:
+    name: "&dLente del erudito"
+    material: SPYGLASS
+    categories: [ALL]
+    min-tier: 6
+    group: XP
+    effects: { xp: 0.50 }
+  # ---- category specific ----
+  mining_drill:
+    name: "&7Taladro de minero"
+    material: IRON_PICKAXE
+    categories: [MINING]
+    group: SPEED
+    effects: { speed: 0.20, output-chance: 0.05 }
+  harvest_scythe:
+    name: "&eGuadaña de cosecha"
+    material: IRON_HOE
+    categories: [FARMING]
+    group: SPEED
+    effects: { speed: 0.15, output-chance: 0.10 }
+  timber_saw:
+    name: "&6Sierra de leñador"
+    material: IRON_AXE
+    categories: [FORAGING]
+    group: SPEED
+    effects: { speed: 0.20, output-chance: 0.05 }
+  hunter_bait:
+    name: "&cCebo de cazador"
+    material: ROTTEN_FLESH
+    categories: [ANIMAL, COMBAT]
+    group: SPEED
+    effects: { speed: 0.25 }
+  angler_lure:
+    name: "&bSeñuelo de pescador"
+    material: TRIPWIRE_HOOK
+    categories: [FISHING]
+    group: SPEED
+    effects: { speed: 0.20, rare-mult: 1.5 }
+  # ---- high level special ----
+  master_core:
+    name: "&6&lNúcleo maestro"
+    material: BEACON
+    categories: [ALL]
+    min-tier: 10
+    group: MASTER
+    effects: { speed: 0.35, output-chance: 0.15, xp: 0.25 }
+
+# ---------------------------------------------------------------------------
+# Automatic processing rules used by the auto-smelt and compact effects.
+# ---------------------------------------------------------------------------
+processing:
+  smelting:                     # input: output (1 -> 1)
+    RAW_IRON: IRON_INGOT
+    RAW_GOLD: GOLD_INGOT
+    RAW_COPPER: COPPER_INGOT
+    COBBLESTONE: STONE
+    SAND: GLASS
+    NETHERRACK: NETHER_BRICK
+    OAK_LOG: CHARCOAL
+    SPRUCE_LOG: CHARCOAL
+    BIRCH_LOG: CHARCOAL
+    JUNGLE_LOG: CHARCOAL
+    ACACIA_LOG: CHARCOAL
+    DARK_OAK_LOG: CHARCOAL
+    BEEF: COOKED_BEEF
+    PORKCHOP: COOKED_PORKCHOP
+    CHICKEN: COOKED_CHICKEN
+    MUTTON: COOKED_MUTTON
+    RABBIT: COOKED_RABBIT
+    COD: COOKED_COD
+    SALMON: COOKED_SALMON
+  compacting:                   # input: {to: output, amount: how many inputs make one output}
+    IRON_INGOT: { to: IRON_BLOCK, amount: 9 }
+    GOLD_INGOT: { to: GOLD_BLOCK, amount: 9 }
+    COPPER_INGOT: { to: COPPER_BLOCK, amount: 9 }
+    COAL: { to: COAL_BLOCK, amount: 9 }
+    DIAMOND: { to: DIAMOND_BLOCK, amount: 9 }
+    EMERALD: { to: EMERALD_BLOCK, amount: 9 }
+    REDSTONE: { to: REDSTONE_BLOCK, amount: 9 }
+    LAPIS_LAZULI: { to: LAPIS_BLOCK, amount: 9 }
+    QUARTZ: { to: QUARTZ_BLOCK, amount: 4 }
+    WHEAT: { to: HAY_BLOCK, amount: 9 }
+    MELON_SLICE: { to: MELON, amount: 9 }
+    NETHER_WART: { to: NETHER_WART_BLOCK, amount: 9 }
+    SLIME_BALL: { to: SLIME_BLOCK, amount: 9 }
+    GLOWSTONE_DUST: { to: GLOWSTONE, amount: 4 }
+    STRING: { to: WHITE_WOOL, amount: 4 }
+    BONE: { to: BONE_BLOCK, amount: 9 }
+    CHARCOAL: { to: COAL_BLOCK, amount: 9 }

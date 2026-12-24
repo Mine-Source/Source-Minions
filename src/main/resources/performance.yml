@@ -1,0 +1,42 @@
+# ============================================================================
+#  SourceMinions - performance.yml
+#  One central scheduler drives ALL minions. No per-minion tasks exist.
+# ============================================================================
+
+scheduler:
+  interval-ticks: 1               # how often the central scheduler runs   (restart required)
+  max-cost-per-tick: 40           # budget in "cost units" per run
+  max-millis-per-tick: 3.0        # wall-clock budget per run (hard stop)
+  catchups-per-tick: 8            # offline/unloaded-chunk simulations processed per run
+  stand-spawns-per-tick: 6        # minion armor stands (re)spawned per run
+  data-parse-per-tick: 6          # player files parsed per run while loading at startup
+  # Cost of one action by category (heavier = fewer per tick).
+  costs:
+    MINING: 1
+    FARMING: 1
+    FORAGING: 1
+    FISHING: 1
+    ANIMAL: 2
+    COMBAT: 3
+
+# Adaptive control: the budget shrinks when the server TPS drops and recovers gradually.
+adaptive:
+  enabled: true
+  tps-low: 18.5                   # below this, the budget starts shrinking
+  tps-critical: 16.0              # below this, the budget drops to min-factor
+  min-factor: 0.20
+  recover-per-second: 0.10        # how fast the factor climbs back up
+  # Below this factor heavy categories (ANIMAL, COMBAT) are postponed and cosmetics are off.
+  heavy-suspend-below: 0.50
+  cosmetics-suspend-below: 0.75
+
+saving:
+  autosave-seconds: 120           # dirty player files are written at most this often
+  serializations-per-tick: 2      # player files serialised per tick (YAML is built on the main thread)
+  keep-backups: true              # keep <uuid>.bak next to each file for corruption recovery
+
+cache:
+  area-rescan-seconds: 60         # water / soil / free-space re-check interval per minion
+
+menus:
+  refresh-ticks: 20               # live refresh of open minion menus

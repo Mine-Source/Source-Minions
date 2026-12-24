@@ -1,0 +1,135 @@
+package com.minesource.sourceminions.registry;
+
+import com.minesource.sourceminions.model.Category;
+import com.minesource.sourceminions.model.Effects;
+import com.minesource.sourceminions.model.FuelDef;
+import com.minesource.sourceminions.model.UpgradeDef;
+import com.minesource.sourceminions.util.Items;
+import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.util.Collection;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.logging.Logger;
+
+/** Fuels, upgrades and the processing tables (smelting / compacting). */
+public final class ItemRegistry {
+
+    public record Compact(Material to, int amount) {
+    }
+
+    private volatile Map<String, FuelDef> fuels = Map.of();
+    private volatile Map<String, UpgradeDef> upgrades = Map.of();
+    private volatile Map<Material, Material> smelting = Map.of();
+    private volatile Map<Material, Compact> compacting = Map.of();
+
+    public void load(YamlConfiguration fuelsYml, YamlConfiguration upgradesYml, Logger log) {
+        Map<String, FuelDef> f = new LinkedHashMap<>();
+        ConfigurationSection fs = fuelsYml.getConfigurationSection("fuels");
+        if (fs != null) {
+            for (String id : fs.getKeys(false)) {
+                ConfigurationSection s = fs.getConfigurationSection(id);
+                if (s == null) {
+                    continue;
+                }
+                boolean permanent = s.getBoolean("permanent", false);
+                long dur = permanent ? -1 : (long) (s.getDouble("duration-minutes", 30) * 60_000L);
+                f.put(id.toLowerCase(Locale.ROOT), new FuelDef(id.toLowerCase(Locale.ROOT), s.getString("name", id),
+                        Items.material(s.getString("material"), Material.COAL), dur, permanent,
+                        Effects.parse(s.getConfigurationSection("effects"))));
+            }
+        }
+        Map<String, UpgradeDef> u = new LinkedHashMap<>();
+        ConfigurationSection us = upgradesYml.getConfigurationSection("upgrades");
+        if (us != null) {
+            for (String id : us.getKeys(false)) {
+                ConfigurationSection s = us.getConfigurationSection(id);
+                if (s == null) {
+                    continue;
+                }
+                Set<Category> cats = EnumSet.noneOf(Category.class);
+                boolean all = false;
+                for (String c : s.getStringList("categories")) {
+                    if (c.equalsIgnoreCase("ALL")) {
+                        all = true;
+                    } else {
+                        Category cat = Category.parse(c, null);
+                        if (cat != null) {
+                            cats.add(cat);
+                        }
+                    }
+                }
+                if (all) {
+                    cats.clear();
+                }
+                String group = s.getString("group");
+                u.put(id.toLowerCase(Locale.ROOT), new UpgradeDef(id.toLowerCase(Locale.ROOT), s.getString("name", id),
+                        Items.material(s.getString("material"), Material.PAPER), cats, Math.max(1, s.getInt("min-tier", 1)),
+                        group == null ? null : group.toUpperCase(Locale.ROOT), Effects.parse(s.getConfigurationSection("effects"))));
+            }
+        }
+        Map<Material, Material> sm = new EnumMap<>(Material.class);
+        ConfigurationSection ss = upgradesYml.getConfigurationSection("processing.smelting");
+        if (ss != null) {
+            for (String k : ss.getKeys(false)) {
+                Material in = Items.material(k, null);
+                Material out = Items.material(ss.getString(k), null);
+                if (in != null && out != null) {
+                    sm.put(in, out);
+                }
+            }
+        }
+        Map<Material, Compact> cm = new EnumMap<>(Material.class);
+        ConfigurationSection cs = upgradesYml.getConfigurationSection("processing.compacting");
+        if (cs != null) {
+            for (String k : cs.getKeys(false)) {
+                Material in = Items.material(k, null);
+                ConfigurationSection c = cs.getConfigurationSection(k);
+                if (in == null || c == null) {
+                    continue;
+                }
+                Material to = Items.material(c.getString("to"), null);
+                int amount = c.getInt("amount", 9);
+                if (to != null && amount > 1 && to != in) {
+                    cm.put(in, new Compact(to, amount));
+                }
+            }
+        }
+        fuels = f;
+        upgrades = u;
+        smelting = sm;
+        compacting = cm;
+        log.info("Loaded " + f.size() + " fuels, " + u.size() + " upgrades, " + sm.size() + " smelting and "
+                + cm.size() + " compacting rules.");
+    }
+
+    public FuelDef fuel(String id) {
+        return id == null ? null : fuels.get(id);
+    }
+
+    public UpgradeDef upgrade(String id) {
+        return id == null ? null : upgrades.get(id);
+    }
+
+    public Collection<FuelDef> fuels() {
+        return fuels.values();
+    }
+
+    public Collection<UpgradeDef> upgrades() {
+        return upgrades.values();
+    }
+
+    public Material smelt(Material m) {
+        return smelting.get(m);
+    }
+
+    public Compact compact(Material m) {
+        return compacting.get(m);
+    }
+}

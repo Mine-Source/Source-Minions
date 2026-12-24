@@ -1,0 +1,508 @@
+# ============================================================================
+#  SourceMinions - minion-types.yml
+#  Every minion type is defined here. Add a new type by adding a block under
+#  "types"; no code changes are needed.
+#
+#  categories:  templates with tier tables shared by the types of a category.
+#    delays:    seconds between actions for tier 1..N  (N = max tier)
+#    storage:   storage slots for tier 1..N
+#    costs:     amount of the type's tier-item needed to reach tier 2..N  (N-1 values)
+#    tool:      item held by the minion      color: armor colour (hex)
+#
+#  type fields:
+#    category      MINING | FARMING | FORAGING | ANIMAL | COMBAT | FISHING
+#    name          display name (can be overridden per language in messages-*.yml: types.<id>)
+#    icon          item used in menus / minion item / helmet of the minion
+#    texture       (optional) skull texture hash or URL, used as helmet instead of the icon
+#    block         MINING/FARMING/FORAGING: block the minion places and breaks
+#    soil          FARMING/FORAGING: blocks that must be under the spot (empty = any)
+#    adjacent      FARMING: block that must be next to the spot (e.g. cocoa needs a log)
+#    entity        ANIMAL/COMBAT: entity type spawned and "defeated"
+#    max-mobs      ANIMAL/COMBAT: max simultaneous mobs
+#    liquid        FISHING: WATER or LAVA     min-liquid: liquid spots required
+#    xp            minion xp per action        actions-per-cycle: actions per harvest (default 2, fishing 1)
+#    tier-item     item paid for tier upgrades (default: first resource)
+#    recipe-item   item used by the tier-1 recipe (default: tier-item)
+#    delays/storage/costs  optional per-type overrides of the category tables
+#    resources     weighted drops: item, min, max, weight, rare (true = affected by rare-mult)
+# ============================================================================
+categories:
+  MINING:
+    tool: WOODEN_PICKAXE
+    color: "#7A7A7A"
+    delays:  [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5]
+    storage: [1, 3, 5, 7, 9, 12, 15, 18, 21, 24, 27]
+    costs:   [64, 128, 256, 384, 512, 768, 1024, 1536, 2048, 3072]
+  FARMING:
+    tool: WOODEN_HOE
+    color: "#5FAF3A"
+    delays:  [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4]
+    storage: [1, 3, 5, 7, 9, 12, 15, 18, 21, 24, 27]
+    costs:   [64, 128, 256, 384, 512, 768, 1024, 1536, 2048, 3072]
+  FORAGING:
+    tool: WOODEN_AXE
+    color: "#8A5A2B"
+    delays:  [48, 44, 40, 36, 32, 28, 24, 20, 17, 14, 11]
+    storage: [1, 3, 5, 7, 9, 12, 15, 18, 21, 24, 27]
+    costs:   [64, 128, 256, 384, 512, 768, 1024, 1536, 2048, 3072]
+  ANIMAL:
+    tool: WHEAT
+    color: "#E8C27A"
+    delays:  [26, 24, 22, 20, 18, 16, 14, 12, 10, 8, 6]
+    storage: [1, 3, 5, 7, 9, 12, 15, 18, 21, 24, 27]
+    costs:   [64, 128, 256, 384, 512, 768, 1024, 1536, 2048, 3072]
+  COMBAT:
+    tool: WOODEN_SWORD
+    color: "#B03A3A"
+    delays:  [26, 24, 22, 20, 18, 16, 14, 12, 10, 8, 6]
+    storage: [1, 3, 5, 7, 9, 12, 15, 18, 21, 24, 27]
+    costs:   [64, 128, 256, 384, 512, 768, 1024, 1536, 2048, 3072]
+  FISHING:
+    tool: FISHING_ROD
+    color: "#3A7BD5"
+    delays:  [30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10]
+    storage: [1, 3, 5, 7, 9, 12, 15, 18, 21, 24, 27]
+    costs:   [64, 128, 256, 384, 512, 768, 1024, 1536, 2048, 3072]
+
+types:
+  # ------------------------------------------------------------------ MINING
+  cobblestone:
+    category: MINING
+    name: Cobblestone
+    icon: COBBLESTONE
+    block: COBBLESTONE
+    resources:
+      - { item: COBBLESTONE, min: 1, max: 1, weight: 100 }
+  coal:
+    category: MINING
+    name: Coal
+    icon: COAL_ORE
+    block: COAL_ORE
+    recipe-item: COAL_BLOCK
+    resources:
+      - { item: COAL, min: 1, max: 2, weight: 100 }
+  iron:
+    category: MINING
+    name: Iron
+    icon: IRON_ORE
+    block: IRON_ORE
+    recipe-item: IRON_BLOCK
+    resources:
+      - { item: RAW_IRON, min: 1, max: 2, weight: 100 }
+  gold:
+    category: MINING
+    name: Gold
+    icon: GOLD_ORE
+    block: GOLD_ORE
+    recipe-item: GOLD_BLOCK
+    resources:
+      - { item: RAW_GOLD, min: 1, max: 2, weight: 100 }
+  diamond:
+    category: MINING
+    name: Diamond
+    icon: DIAMOND_ORE
+    block: DIAMOND_ORE
+    recipe-item: DIAMOND_BLOCK
+    xp: 2.0
+    resources:
+      - { item: DIAMOND, min: 1, max: 1, weight: 100 }
+  emerald:
+    category: MINING
+    name: Emerald
+    icon: EMERALD_ORE
+    block: EMERALD_ORE
+    recipe-item: EMERALD_BLOCK
+    xp: 2.0
+    resources:
+      - { item: EMERALD, min: 1, max: 1, weight: 100 }
+  redstone:
+    category: MINING
+    name: Redstone
+    icon: REDSTONE_ORE
+    block: REDSTONE_ORE
+    recipe-item: REDSTONE_BLOCK
+    resources:
+      - { item: REDSTONE, min: 4, max: 5, weight: 100 }
+  lapis:
+    category: MINING
+    name: Lapis
+    icon: LAPIS_ORE
+    block: LAPIS_ORE
+    recipe-item: LAPIS_BLOCK
+    resources:
+      - { item: LAPIS_LAZULI, min: 4, max: 8, weight: 100 }
+  quartz:
+    category: MINING
+    name: Quartz
+    icon: NETHER_QUARTZ_ORE
+    block: NETHER_QUARTZ_ORE
+    recipe-item: QUARTZ_BLOCK
+    resources:
+      - { item: QUARTZ, min: 1, max: 2, weight: 100 }
+  obsidian:
+    category: MINING
+    name: Obsidian
+    icon: OBSIDIAN
+    block: OBSIDIAN
+    xp: 1.5
+    resources:
+      - { item: OBSIDIAN, min: 1, max: 1, weight: 100 }
+  copper:
+    category: MINING
+    name: Copper
+    icon: COPPER_ORE
+    block: COPPER_ORE
+    recipe-item: COPPER_BLOCK
+    resources:
+      - { item: RAW_COPPER, min: 2, max: 5, weight: 100 }
+  sand:
+    category: MINING
+    name: Sand
+    icon: SAND
+    block: SAND
+    resources:
+      - { item: SAND, min: 1, max: 1, weight: 100 }
+  gravel:
+    category: MINING
+    name: Gravel
+    icon: GRAVEL
+    block: GRAVEL
+    resources:
+      - { item: GRAVEL, min: 1, max: 1, weight: 100 }
+      - { item: FLINT, min: 1, max: 1, weight: 12, rare: true }
+  glowstone:
+    category: MINING
+    name: Glowstone
+    icon: GLOWSTONE
+    block: GLOWSTONE
+    resources:
+      - { item: GLOWSTONE_DUST, min: 2, max: 4, weight: 100 }
+  end_stone:
+    category: MINING
+    name: End Stone
+    icon: END_STONE
+    block: END_STONE
+    resources:
+      - { item: END_STONE, min: 1, max: 1, weight: 100 }
+  netherrack:
+    category: MINING
+    name: Netherrack
+    icon: NETHERRACK
+    block: NETHERRACK
+    resources:
+      - { item: NETHERRACK, min: 1, max: 1, weight: 100 }
+
+  # ----------------------------------------------------------------- FARMING
+  wheat:
+    category: FARMING
+    name: Wheat
+    icon: WHEAT
+    block: WHEAT
+    soil: [FARMLAND]
+    resources:
+      - { item: WHEAT, min: 1, max: 2, weight: 100 }
+      - { item: WHEAT_SEEDS, min: 1, max: 3, weight: 60 }
+  carrot:
+    category: FARMING
+    name: Carrot
+    icon: CARROT
+    block: CARROTS
+    soil: [FARMLAND]
+    resources:
+      - { item: CARROT, min: 2, max: 4, weight: 100 }
+  potato:
+    category: FARMING
+    name: Potato
+    icon: POTATO
+    block: POTATOES
+    soil: [FARMLAND]
+    resources:
+      - { item: POTATO, min: 2, max: 4, weight: 100 }
+      - { item: POISONOUS_POTATO, min: 1, max: 1, weight: 5, rare: true }
+  melon:
+    category: FARMING
+    name: Melon
+    icon: MELON
+    block: MELON
+    soil: [FARMLAND, DIRT, GRASS_BLOCK, PODZOL]
+    tier-item: MELON_SLICE
+    resources:
+      - { item: MELON_SLICE, min: 3, max: 7, weight: 100 }
+  pumpkin:
+    category: FARMING
+    name: Pumpkin
+    icon: PUMPKIN
+    block: PUMPKIN
+    soil: [FARMLAND, DIRT, GRASS_BLOCK, PODZOL]
+    resources:
+      - { item: PUMPKIN, min: 1, max: 1, weight: 100 }
+  sugar_cane:
+    category: FARMING
+    name: Sugar Cane
+    icon: SUGAR_CANE
+    block: SUGAR_CANE
+    soil: [SAND, RED_SAND, DIRT, GRASS_BLOCK]
+    resources:
+      - { item: SUGAR_CANE, min: 1, max: 2, weight: 100 }
+  cactus:
+    category: FARMING
+    name: Cactus
+    icon: CACTUS
+    block: CACTUS
+    soil: [SAND, RED_SAND]
+    resources:
+      - { item: CACTUS, min: 1, max: 2, weight: 100 }
+  cocoa:
+    category: FARMING
+    name: Cocoa Beans
+    icon: COCOA_BEANS
+    block: COCOA
+    adjacent: JUNGLE_LOG
+    resources:
+      - { item: COCOA_BEANS, min: 2, max: 3, weight: 100 }
+  nether_wart:
+    category: FARMING
+    name: Nether Wart
+    icon: NETHER_WART
+    block: NETHER_WART
+    soil: [SOUL_SAND]
+    resources:
+      - { item: NETHER_WART, min: 2, max: 4, weight: 100 }
+  red_mushroom:
+    category: FARMING
+    name: Red Mushroom
+    icon: RED_MUSHROOM
+    block: RED_MUSHROOM
+    soil: [MYCELIUM, PODZOL, DIRT, GRASS_BLOCK]
+    resources:
+      - { item: RED_MUSHROOM, min: 1, max: 2, weight: 100 }
+  brown_mushroom:
+    category: FARMING
+    name: Brown Mushroom
+    icon: BROWN_MUSHROOM
+    block: BROWN_MUSHROOM
+    soil: [MYCELIUM, PODZOL, DIRT, GRASS_BLOCK]
+    resources:
+      - { item: BROWN_MUSHROOM, min: 1, max: 2, weight: 100 }
+
+  # ----------------------------------------------------------------- ANIMALS
+  cow:
+    category: ANIMAL
+    name: Cow
+    icon: LEATHER
+    entity: COW
+    max-mobs: 3
+    tier-item: BEEF
+    resources:
+      - { item: BEEF, min: 1, max: 3, weight: 100 }
+      - { item: LEATHER, min: 1, max: 2, weight: 60 }
+  pig:
+    category: ANIMAL
+    name: Pig
+    icon: PORKCHOP
+    entity: PIG
+    max-mobs: 3
+    resources:
+      - { item: PORKCHOP, min: 1, max: 3, weight: 100 }
+  chicken:
+    category: ANIMAL
+    name: Chicken
+    icon: FEATHER
+    entity: CHICKEN
+    max-mobs: 4
+    tier-item: CHICKEN
+    resources:
+      - { item: CHICKEN, min: 1, max: 1, weight: 100 }
+      - { item: FEATHER, min: 1, max: 2, weight: 60 }
+      - { item: EGG, min: 1, max: 1, weight: 30 }
+  sheep:
+    category: ANIMAL
+    name: Sheep
+    icon: WHITE_WOOL
+    entity: SHEEP
+    max-mobs: 3
+    tier-item: MUTTON
+    resources:
+      - { item: MUTTON, min: 1, max: 2, weight: 80 }
+      - { item: WHITE_WOOL, min: 1, max: 1, weight: 100 }
+  rabbit:
+    category: ANIMAL
+    name: Rabbit
+    icon: RABBIT_HIDE
+    entity: RABBIT
+    max-mobs: 4
+    tier-item: RABBIT
+    resources:
+      - { item: RABBIT, min: 1, max: 1, weight: 100 }
+      - { item: RABBIT_HIDE, min: 1, max: 1, weight: 40 }
+      - { item: RABBIT_FOOT, min: 1, max: 1, weight: 4, rare: true }
+
+  # ------------------------------------------------------------------ COMBAT
+  zombie:
+    category: COMBAT
+    name: Zombie
+    icon: ROTTEN_FLESH
+    entity: ZOMBIE
+    max-mobs: 2
+    resources:
+      - { item: ROTTEN_FLESH, min: 1, max: 3, weight: 100 }
+      - { item: IRON_INGOT, min: 1, max: 1, weight: 3, rare: true }
+  skeleton:
+    category: COMBAT
+    name: Skeleton
+    icon: BONE
+    entity: SKELETON
+    max-mobs: 2
+    resources:
+      - { item: BONE, min: 1, max: 2, weight: 100 }
+      - { item: ARROW, min: 1, max: 3, weight: 80 }
+  spider:
+    category: COMBAT
+    name: Spider
+    icon: STRING
+    entity: SPIDER
+    max-mobs: 2
+    resources:
+      - { item: STRING, min: 1, max: 2, weight: 100 }
+      - { item: SPIDER_EYE, min: 1, max: 1, weight: 40 }
+  cave_spider:
+    category: COMBAT
+    name: Cave Spider
+    icon: SPIDER_EYE
+    entity: CAVE_SPIDER
+    max-mobs: 3
+    resources:
+      - { item: STRING, min: 1, max: 2, weight: 100 }
+      - { item: SPIDER_EYE, min: 1, max: 1, weight: 50 }
+  enderman:
+    category: COMBAT
+    name: Enderman
+    icon: ENDER_PEARL
+    entity: ENDERMAN
+    max-mobs: 2
+    xp: 2.0
+    resources:
+      - { item: ENDER_PEARL, min: 1, max: 1, weight: 100 }
+  blaze:
+    category: COMBAT
+    name: Blaze
+    icon: BLAZE_ROD
+    entity: BLAZE
+    max-mobs: 2
+    xp: 2.0
+    resources:
+      - { item: BLAZE_ROD, min: 1, max: 1, weight: 100 }
+      - { item: BLAZE_POWDER, min: 1, max: 2, weight: 30 }
+  creeper:
+    category: COMBAT
+    name: Creeper
+    icon: GUNPOWDER
+    entity: CREEPER
+    max-mobs: 2
+    resources:
+      - { item: GUNPOWDER, min: 1, max: 2, weight: 100 }
+  witch:
+    category: COMBAT
+    name: Witch
+    icon: GLASS_BOTTLE
+    entity: WITCH
+    max-mobs: 2
+    tier-item: REDSTONE
+    xp: 2.0
+    resources:
+      - { item: REDSTONE, min: 1, max: 3, weight: 60 }
+      - { item: GLOWSTONE_DUST, min: 1, max: 2, weight: 40 }
+      - { item: SUGAR, min: 1, max: 2, weight: 60 }
+      - { item: SPIDER_EYE, min: 1, max: 1, weight: 30 }
+      - { item: GUNPOWDER, min: 1, max: 2, weight: 30 }
+      - { item: STICK, min: 1, max: 3, weight: 40 }
+
+  # ----------------------------------------------------------------- FISHING
+  fishing:
+    category: FISHING
+    name: Fishing
+    icon: COD
+    liquid: WATER
+    min-liquid: 3
+    actions-per-cycle: 1
+    tier-item: COD
+    recipe-item: COD
+    resources:
+      - { item: COD, min: 1, max: 2, weight: 100 }
+      - { item: SALMON, min: 1, max: 2, weight: 60 }
+      - { item: PUFFERFISH, min: 1, max: 1, weight: 15 }
+      - { item: TROPICAL_FISH, min: 1, max: 1, weight: 10 }
+      - { item: LILY_PAD, min: 1, max: 1, weight: 8 }
+      - { item: INK_SAC, min: 1, max: 2, weight: 8 }
+      - { item: NAUTILUS_SHELL, min: 1, max: 1, weight: 2, rare: true }
+  lava_fishing:
+    category: FISHING
+    name: Lava Fishing
+    icon: MAGMA_CREAM
+    liquid: LAVA
+    min-liquid: 3
+    actions-per-cycle: 1
+    resources:
+      - { item: MAGMA_CREAM, min: 1, max: 2, weight: 100 }
+      - { item: GLOWSTONE_DUST, min: 1, max: 3, weight: 40 }
+      - { item: BLAZE_POWDER, min: 1, max: 1, weight: 25 }
+      - { item: OBSIDIAN, min: 1, max: 1, weight: 10, rare: true }
+
+  # ------------------------------------------------------------- WOODCUTTING
+  oak:
+    category: FORAGING
+    name: Oak
+    icon: OAK_LOG
+    block: OAK_SAPLING
+    soil: [DIRT, GRASS_BLOCK, PODZOL, COARSE_DIRT]
+    resources:
+      - { item: OAK_LOG, min: 2, max: 4, weight: 100 }
+      - { item: OAK_SAPLING, min: 1, max: 1, weight: 30 }
+      - { item: APPLE, min: 1, max: 1, weight: 8, rare: true }
+  spruce:
+    category: FORAGING
+    name: Spruce
+    icon: SPRUCE_LOG
+    block: SPRUCE_SAPLING
+    soil: [DIRT, GRASS_BLOCK, PODZOL, COARSE_DIRT]
+    resources:
+      - { item: SPRUCE_LOG, min: 2, max: 4, weight: 100 }
+      - { item: SPRUCE_SAPLING, min: 1, max: 1, weight: 30 }
+  birch:
+    category: FORAGING
+    name: Birch
+    icon: BIRCH_LOG
+    block: BIRCH_SAPLING
+    soil: [DIRT, GRASS_BLOCK, PODZOL, COARSE_DIRT]
+    resources:
+      - { item: BIRCH_LOG, min: 2, max: 4, weight: 100 }
+      - { item: BIRCH_SAPLING, min: 1, max: 1, weight: 30 }
+  jungle:
+    category: FORAGING
+    name: Jungle
+    icon: JUNGLE_LOG
+    block: JUNGLE_SAPLING
+    soil: [DIRT, GRASS_BLOCK, PODZOL, COARSE_DIRT]
+    resources:
+      - { item: JUNGLE_LOG, min: 2, max: 4, weight: 100 }
+      - { item: JUNGLE_SAPLING, min: 1, max: 1, weight: 30 }
+      - { item: COCOA_BEANS, min: 1, max: 2, weight: 12 }
+  acacia:
+    category: FORAGING
+    name: Acacia
+    icon: ACACIA_LOG
+    block: ACACIA_SAPLING
+    soil: [DIRT, GRASS_BLOCK, PODZOL, COARSE_DIRT]
+    resources:
+      - { item: ACACIA_LOG, min: 2, max: 4, weight: 100 }
+      - { item: ACACIA_SAPLING, min: 1, max: 1, weight: 30 }
+  dark_oak:
+    category: FORAGING
+    name: Dark Oak
+    icon: DARK_OAK_LOG
+    block: DARK_OAK_SAPLING
+    soil: [DIRT, GRASS_BLOCK, PODZOL, COARSE_DIRT]
+    resources:
+      - { item: DARK_OAK_LOG, min: 2, max: 4, weight: 100 }
+      - { item: DARK_OAK_SAPLING, min: 1, max: 1, weight: 30 }
+      - { item: APPLE, min: 1, max: 1, weight: 8, rare: true }

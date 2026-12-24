@@ -1,0 +1,76 @@
+# ============================================================================
+#  SourceMinions - recipes.yml
+#  Crafting recipes (Bukkit shaped recipes, no other plugin required).
+#
+#  minions.categories: default recipe of every tier-1 minion of a category.
+#     In "ingredients", the placeholder "{recipe-item}" is replaced by the
+#     type's recipe-item (see minion-types.yml). Higher tiers are bought in the GUI.
+#  minions.overrides:  full recipe for one specific type id (same format).
+#  fuels / upgrades / storages: optional recipe per item id. Remove or leave empty
+#     to make an item admin-only (/minions give).
+# ============================================================================
+discover-on-join: true      # unlock the recipes in the recipe book when a player joins
+
+minions:
+  enabled: true
+  categories:
+    MINING:
+      shape: ["AAA", "ABA", "AAA"]
+      ingredients: { A: "{recipe-item}", B: WOODEN_PICKAXE }
+    FARMING:
+      shape: ["AAA", "ABA", "AAA"]
+      ingredients: { A: "{recipe-item}", B: WOODEN_HOE }
+    FORAGING:
+      shape: ["AAA", "ABA", "AAA"]
+      ingredients: { A: "{recipe-item}", B: WOODEN_AXE }
+    ANIMAL:
+      shape: ["AAA", "ABA", "AAA"]
+      ingredients: { A: "{recipe-item}", B: HAY_BLOCK }
+    COMBAT:
+      shape: ["AAA", "ABA", "AAA"]
+      ingredients: { A: "{recipe-item}", B: IRON_SWORD }
+    FISHING:
+      shape: ["AAA", "ABA", "AAA"]
+      ingredients: { A: "{recipe-item}", B: FISHING_ROD }
+  overrides: {}
+  # Example of an override:
+  # overrides:
+  #   diamond:
+  #     shape: ["DDD", "DPD", "DDD"]
+  #     ingredients: { D: DIAMOND_BLOCK, P: DIAMOND_PICKAXE }
+
+fuels:
+  coal_chunk:
+    shape: ["CCC", "CCC", "CCC"]
+    ingredients: { C: COAL }
+  dense_coal:
+    shape: ["CCC", "CCC", "CCC"]
+    ingredients: { C: COAL_BLOCK }
+  blaze_core:
+    shape: ["RRR", "RGR", "RRR"]
+    ingredients: { R: BLAZE_ROD, G: GOLD_BLOCK }
+
+upgrades:
+  swift_gear:
+    shape: ["III", "IBI", "III"]
+    ingredients: { I: IRON_INGOT, B: IRON_BOOTS }
+  reserve_box:
+    shape: ["PPP", "PCP", "PPP"]
+    ingredients: { P: OAK_PLANKS, C: CHEST }
+  auto_collector:
+    shape: ["IHI", "ICI", "III"]
+    ingredients: { I: IRON_INGOT, H: HOPPER, C: CHEST }
+  compactor:
+    shape: ["III", "IPI", "III"]
+    ingredients: { I: IRON_INGOT, P: PISTON }
+  resource_optimizer:
+    shape: ["RRR", "RLR", "RRR"]
+    ingredients: { R: REDSTONE, L: REDSTONE_LAMP }
+
+storages:
+  small_chest:
+    shape: ["PPP", "PCP", "PPP"]
+    ingredients: { P: OAK_PLANKS, C: CHEST }
+  medium_chest:
+    shape: ["III", "ICI", "III"]
+    ingredients: { I: IRON_INGOT, C: CHEST }

@@ -1,0 +1,126 @@
+package com.minesource.sourceminions.listener;
+
+import com.minesource.sourceminions.SourceMinionsPlugin;
+import com.minesource.sourceminions.item.Keys;
+import com.minesource.sourceminions.model.Minion;
+import com.minesource.sourceminions.util.Area;
+import org.bukkit.block.Block;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.event.world.ChunkUnloadEvent;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.util.List;
+
+/** World events: chunk lifecycle, protection of the blocks minions work with, and mob drop control. */
+public final class WorldListener implements Listener {
+
+    private final SourceMinionsPlugin plugin;
+
+    public WorldListener(SourceMinionsPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    // ------------------------------------------------------------------ chunks
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onChunkLoad(ChunkLoadEvent e) {
+        if (plugin.isStarted()) {
+            plugin.minions().onChunkLoad(e.getWorld(), e.getChunk().getX(), e.getChunk().getZ());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onChunkUnload(ChunkUnloadEvent e) {
+        if (plugin.isStarted()) {
+            plugin.minions().onChunkUnload(e.getWorld(), e.getChunk().getX(), e.getChunk().getZ());
+        }
+    }
+
+    // ------------------------------------------------------------------ work blocks
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent e) {
+        Block b = e.getBlock();
+        Minion m = plugin.minions().workBlockOwner(b);
+        if (m == null) {
+            return;
+        }
+        if (plugin.settings().protectWorkBlocks) {
+            e.setCancelled(true);
+            plugin.lang().send(e.getPlayer(), "world.work-block");
+            return;
+        }
+        // allowed: forget the block so the minion never touches whatever replaces it
+        release(m, b);
+        e.setDropItems(true);
+    }
+
+    private void release(Minion m, Block b) {
+        int dx = b.getX() - m.x;
+        int dz = b.getZ() - m.z;
+        for (int idx = 0; idx < Area.spotCount(m.radius); idx++) {
+            if (Area.dx(m.radius, idx) == dx && Area.dz(m.radius, idx) == dz) {
+                m.placedMask &= ~(1L << idx);
+                break;
+            }
+        }
+        plugin.minions().unregisterWorkBlock(b);
+        plugin.store().markDirty(m.owner);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onEntityExplode(EntityExplodeEvent e) {
+        filter(e.blockList());
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockExplode(BlockExplodeEvent e) {
+        filter(e.blockList());
+    }
+
+    private void filter(List<Block> blocks) {
+        if (!plugin.settings().protectWorkBlocks || blocks.isEmpty()) {
+            return;
+        }
+        blocks.removeIf(b -> plugin.minions().workBlockOwner(b) != null);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPistonExtend(BlockPistonExtendEvent e) {
+        if (plugin.settings().protectWorkBlocks && touchesWork(e.getBlocks())) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPistonRetract(BlockPistonRetractEvent e) {
+        if (plugin.settings().protectWorkBlocks && touchesWork(e.getBlocks())) {
+            e.setCancelled(true);
+        }
+    }
+
+    private boolean touchesWork(List<Block> blocks) {
+        for (Block b : blocks) {
+            if (plugin.minions().workBlockOwner(b) != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ minion mobs
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onMobDeath(EntityDeathEvent e) {
+        if (e.getEntity().getPersistentDataContainer().has(Keys.MOB, PersistentDataType.STRING)) {
+            e.getDrops().clear();
+            e.setDroppedExp(0);
+        }
+    }
+}

@@ -1,1 +1,65 @@
-# Source-Minions
+# SourceMinions — by MineSource
+
+Sistema avanzado de minions para **Paper / Spigot 1.21+** (Java 21). Plugin independiente: no necesita
+ningún otro plugin ni base de datos externa, ni NMS.
+
+> Estado: el código está **escrito y revisado estáticamente, pero NO compilado ni probado** (fase de
+> validación pendiente de autorización expresa). Ver `PROGRESS.md`.
+
+## Funciones
+
+- ~48 tipos de minion en 6 categorías (minería, agricultura, recolección, animales, combate, pesca), 11 tiers cada uno. Nuevos tipos solo con `minion-types.yml`.
+- Cada categoría con su propia lógica (colocar/romper bloques, criaturas virtuales, pesca por líquido).
+- Combustibles temporales y permanentes, 2 espacios de mejora (configurable), almacén extra, especializaciones con compensaciones y 5 perfiles de automatización.
+- Logística: destino (depósito personal, otro minion, contenedor cercano), filtro blanco/negro, envío manual y automático. Sin hoppers.
+- Simulación offline determinista y sin duplicados; nunca carga chunks.
+- Gestor de rendimiento: un único scheduler, cola por prioridad, presupuesto por tick, aplazamiento de tareas pesadas bajo carga y recuperación gradual.
+- GUI completa con paginación y protección contra shift-click, doble clic, arrastre, teclas numéricas y cierres.
+- Objetos especiales firmados (HMAC) en PersistentDataContainer; protección anti-duplicación por revisión de objeto.
+- Persistencia en un archivo por jugador, escritura atómica, copias `.bak`, recuperación de archivos corruptos.
+- Español e inglés (`messages-es.yml`, `messages-en.yml`); se puede añadir otro idioma copiando uno.
+
+## Instalación
+
+1. Copia `SourceMinions-<versión>.jar` a `plugins/` (Java 21, Paper/Spigot 1.21+).
+2. Arranca el servidor: se crean los `.yml` en `plugins/SourceMinions/`.
+3. Edita lo que quieras y usa `/minions reload` (no toca datos ni minions activos).
+
+## Compilar
+
+`mvn -B -ntp clean package` (Java 21). El workflow `.github/workflows/build.yml` compila en cada push y publica el JAR.
+
+## Comandos
+
+| Comando | Permiso |
+|---|---|
+| `/minions` (menú), `help`, `guide`, `settings`, `language [código]`, `recipes [tipo]` | `sourceminions.use` / `collection` |
+| `/minions list [jugador]` | `sourceminions.list` (`bypass.access` para otros) |
+| `/minions stats`, `production` | `sourceminions.stats` |
+| `/minions collection` | `sourceminions.collection` |
+| `/minions trust\|untrust <jugador>`, `trusted` | `sourceminions.share` |
+| `/minions remove` (recoge el minion al que miras) | `sourceminions.use` |
+| `/minions remove <id>` (borrado definitivo) | `sourceminions.remove.admin` |
+| `/minions give <jugador> <minion\|fuel\|upgrade\|storage> <id> [tier\|cant] [cant]` | `sourceminions.give` |
+| `/minions reload` | `sourceminions.reload` |
+| `/minions admin info\|perf\|save\|setslots\|near\|tp\|open\|wake\|stands` | `sourceminions.admin` |
+
+Otros permisos: `sourceminions.place`, `craft`, `remote`, `bypass.limit`, `bypass.access`, `slots.<n>`.
+
+## Uso rápido
+
+Fabrica un minion (receta en `/minions recipes`), colócalo con clic derecho en el suelo, ábrelo con clic derecho
+sobre él, y con shift+clic derecho recoges su producción. Recógelo con `/minions remove` o desde su menú
+(shift+clic): conserva todo su contenido.
+
+## Archivos de configuración
+
+`config.yml`, `minion-types.yml`, `upgrades.yml`, `fuels.yml`, `recipes.yml`, `storage.yml`, `performance.yml`,
+`messages-es.yml`, `messages-en.yml`. Todos comentados.
+
+## Limitaciones conocidas
+
+- Los objetos de minion **recién fabricados** (sin vincular) son intercambiables por diseño; al colocarlos se crea el registro. Los objetos obtenidos al recoger un minion están vinculados a él y solo el más reciente es válido.
+- La política «Soltar» (DROP) no se aplica en simulación offline (los excedentes se descartan).
+- La simulación offline solo produce si la última comprobación real del área fue válida; nunca modifica el mundo.
+- Los nombres de objetos se generan en el idioma por defecto del servidor.

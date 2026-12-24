@@ -1,0 +1,49 @@
+# ============================================================================
+#  SourceMinions - storage.yml
+#  Minion storage, depot (virtual warehouse), full-storage behaviour, logistics.
+# ============================================================================
+
+# Personal depot: a virtual warehouse per player. Minions can send items here.
+depot:
+  slots: 108
+
+# What happens when a minion has no room for a new resource.
+#   STOP    - the minion stops working until space is freed (default, never loses items)
+#   DISCARD - extra items are destroyed, the minion keeps working
+#   DROP    - extra items drop on the ground next to the minion (limited per action)
+# Players can change it per minion from the minion menu.
+full-policy:
+  default: STOP
+  max-drop-items-per-action: 16
+
+# Chat alerts for owners when a minion's storage becomes full.
+alerts:
+  storage-full: true
+  cooldown-seconds: 300
+
+# Extra storage chests that go in the storage socket of a minion (one per minion).
+extra-storages:
+  small_chest:
+    name: "&fCofre pequeño"
+    material: CHEST
+    slots: 3
+  medium_chest:
+    name: "&aCofre mediano"
+    material: BARREL
+    slots: 6
+  large_chest:
+    name: "&9Cofre grande"
+    material: ENDER_CHEST
+    slots: 12
+  vault_chest:
+    name: "&6Cámara acorazada"
+    material: SHULKER_BOX
+    slots: 18
+
+# Logistics: automatic movement of resources from a minion to a destination.
+# Requires an auto-deposit source (upgrade/fuel/specialization) or the STORAGE_PRIORITY profile.
+logistics:
+  interval-seconds: 10          # minimum time between transfers of one minion
+  max-items-per-transfer: 256   # item budget per transfer
+  allow-containers: true        # allow linking a real chest/barrel as destination
+  container-link-radius: 48     # max distance between minion and linked container

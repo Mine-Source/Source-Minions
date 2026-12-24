@@ -1,0 +1,44 @@
+# ============================================================================
+#  SourceMinions - fuels.yml
+#  One fuel per minion. Temporary fuels burn only while the minion works.
+#  Effects keys: speed, output-chance, storage-slots, fuel-saving, xp,
+#                waste-reduction, auto-smelt, compact, auto-deposit, rare-mult
+#  Bonuses are fractions (0.25 = +25%). All bonuses go through one central calculator.
+#  Items are given with /minions give <player> fuel <id> and can be crafted (recipes.yml).
+# ============================================================================
+fuels:
+  coal_chunk:
+    name: "&8Trozo de carbón"
+    material: COAL
+    duration-minutes: 30
+    effects: { speed: 0.10 }
+  dense_coal:
+    name: "&8Carbón denso"
+    material: COAL_BLOCK
+    duration-minutes: 120
+    effects: { speed: 0.25 }
+  blaze_core:
+    name: "&6Núcleo de blaze"
+    material: BLAZE_ROD
+    duration-minutes: 240
+    effects: { speed: 0.35, output-chance: 0.05 }
+  magma_cell:
+    name: "&cCélula de magma"
+    material: MAGMA_BLOCK
+    duration-minutes: 720
+    effects: { speed: 0.20, fuel-saving: 0.10, auto-smelt: true }
+  star_core:
+    name: "&bNúcleo estelar"
+    material: NETHER_STAR
+    duration-minutes: 1440
+    effects: { speed: 0.50, output-chance: 0.10, xp: 0.10 }
+  eternal_ember:
+    name: "&6Ascua eterna"
+    material: FIRE_CHARGE
+    permanent: true
+    effects: { speed: 0.15 }
+  prismatic_core:
+    name: "&dNúcleo prismático"
+    material: END_CRYSTAL
+    permanent: true
+    effects: { output-chance: 0.12, compact: true, xp: 0.05 }

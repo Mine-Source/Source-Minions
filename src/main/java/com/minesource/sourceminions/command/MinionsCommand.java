@@ -1,0 +1,743 @@
+package com.minesource.sourceminions.command;
+
+import com.minesource.sourceminions.SourceMinionsPlugin;
+import com.minesource.sourceminions.gui.CollectionMenu;
+import com.minesource.sourceminions.gui.GlobalStatsMenu;
+import com.minesource.sourceminions.gui.GuideMenu;
+import com.minesource.sourceminions.gui.MainMenu;
+import com.minesource.sourceminions.gui.MinionListMenu;
+import com.minesource.sourceminions.gui.MinionMenu;
+import com.minesource.sourceminions.gui.ProductionMenu;
+import com.minesource.sourceminions.gui.RecipeMenu;
+import com.minesource.sourceminions.gui.SettingsMenu;
+import com.minesource.sourceminions.manager.MinionManager.Access;
+import com.minesource.sourceminions.manager.MinionManager.PickupResult;
+import com.minesource.sourceminions.model.FuelDef;
+import com.minesource.sourceminions.model.Minion;
+import com.minesource.sourceminions.model.PlayerData;
+import com.minesource.sourceminions.model.StorageDef;
+import com.minesource.sourceminions.model.TypeDef;
+import com.minesource.sourceminions.model.UpgradeDef;
+import com.minesource.sourceminions.util.Items;
+import com.minesource.sourceminions.util.Text;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.RayTraceResult;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+/** /minions and all of its sub-commands. Every text comes from the language files (cmd.* keys). */
+public final class MinionsCommand implements CommandExecutor, TabCompleter {
+
+    private static final List<String> KINDS = List.of("minion", "fuel", "upgrade", "storage");
+    private static final List<String> ADMIN = List.of("info", "perf", "save", "setslots", "near", "tp", "open", "wake", "stands");
+
+    private final SourceMinionsPlugin plugin;
+
+    public MinionsCommand(SourceMinionsPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    // =================================================================== dispatch
+    @Override
+    public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
+        if (!plugin.isStarted() && !(a.length > 0 && a[0].equalsIgnoreCase("help"))) {
+            plugin.lang().send(s, "cmd.loading");
+            return true;
+        }
+        String sub = a.length == 0 ? "" : a[0].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "" -> menu(s, a);
+            case "help", "?" -> help(s);
+            case "list" -> list(s, a);
+            case "stats" -> gui(s, "sourceminions.stats", p -> new GlobalStatsMenu(plugin, p, null).open());
+            case "production" -> gui(s, "sourceminions.stats", p -> new ProductionMenu(plugin, p, null).open());
+            case "collection" -> gui(s, "sourceminions.collection", p -> new CollectionMenu(plugin, p, null).open());
+            case "guide" -> gui(s, "sourceminions.use", p -> new GuideMenu(plugin, p, null).open());
+            case "settings" -> gui(s, "sourceminions.use", p -> new SettingsMenu(plugin, p, null).open());
+            case "recipes", "recipe" -> recipes(s, a);
+            case "language", "lang" -> language(s, a);
+            case "trust" -> trust(s, a, true);
+            case "untrust" -> trust(s, a, false);
+            case "trusted" -> trusted(s);
+            case "give" -> give(s, a);
+            case "reload" -> reload(s);
+            case "remove" -> remove(s, a);
+            case "admin" -> admin(s, a);
+            default -> plugin.lang().send(s, "cmd.unknown");
+        }
+        return true;
+    }
+
+    // =================================================================== helpers
+    private interface PlayerAction {
+        void run(Player p);
+    }
+
+    private boolean allowed(CommandSender s, String perm) {
+        if (s.hasPermission(perm)) {
+            return true;
+        }
+        plugin.lang().send(s, "cmd.no-permission");
+        return false;
+    }
+
+    private void gui(CommandSender s, String perm, PlayerAction action) {
+        if (!(s instanceof Player p)) {
+            plugin.lang().send(s, "cmd.players-only");
+            return;
+        }
+        if (allowed(s, perm)) {
+            action.run(p);
+        }
+    }
+
+    private void usage(CommandSender s, String usage) {
+        plugin.lang().send(s, "cmd.usage", "usage", usage);
+    }
+
+    /** Online player first, then any player known to the data store. */
+    private PlayerData dataByName(String name) {
+        Player online = Bukkit.getPlayerExact(name);
+        if (online != null) {
+            return plugin.store().getOrCreate(online.getUniqueId(), online.getName());
+        }
+        for (PlayerData pd : plugin.store().all()) {
+            if (pd.name != null && pd.name.equalsIgnoreCase(name)) {
+                return pd;
+            }
+        }
+        return null;
+    }
+
+    private Minion findMinion(CommandSender s, String idPart) {
+        String q = idPart.toLowerCase(Locale.ROOT);
+        Minion found = null;
+        for (Minion m : plugin.minions().all()) {
+            if (m.id.toString().startsWith(q)) {
+                if (found != null) {
+                    plugin.lang().send(s, "cmd.id-ambiguous", "id", idPart);
+                    return null;
+                }
+                found = m;
+            }
+        }
+        if (found == null) {
+            plugin.lang().send(s, "cmd.id-notfound", "id", idPart);
+        }
+        return found;
+    }
+
+    private static String shortId(Minion m) {
+        return m.id.toString().substring(0, 8);
+    }
+
+    // =================================================================== player commands
+    private void menu(CommandSender s, String[] a) {
+        gui(s, "sourceminions.use", p -> new MainMenu(plugin, p).open());
+    }
+
+    private void help(CommandSender s) {
+        plugin.lang().sendRaw(s, "cmd.help-header");
+        for (String line : plugin.lang().list(plugin.lang().langOf(s), "cmd.help")) {
+            s.sendMessage(line);
+        }
+        if (s.hasPermission("sourceminions.admin") || s.hasPermission("sourceminions.give") || s.hasPermission("sourceminions.reload")) {
+            for (String line : plugin.lang().list(plugin.lang().langOf(s), "cmd.help-admin")) {
+                s.sendMessage(line);
+            }
+        }
+    }
+
+    private void list(CommandSender s, String[] a) {
+        gui(s, "sourceminions.list", p -> {
+            if (a.length >= 2 && !a[1].equalsIgnoreCase(p.getName())) {
+                if (!allowed(s, "sourceminions.bypass.access")) {
+                    return;
+                }
+                PlayerData pd = dataByName(a[1]);
+                if (pd == null) {
+                    plugin.lang().send(s, "cmd.player-not-found", "player", a[1]);
+                    return;
+                }
+                new MinionListMenu(plugin, p, pd.uuid, null).open();
+                return;
+            }
+            new MinionListMenu(plugin, p, (com.minesource.sourceminions.gui.Menu) null).open();
+        });
+    }
+
+    private void recipes(CommandSender s, String[] a) {
+        gui(s, "sourceminions.collection", p -> {
+            if (a.length >= 2) {
+                TypeDef t = plugin.types().get(a[1].toLowerCase(Locale.ROOT));
+                if (t == null) {
+                    plugin.lang().send(s, "cmd.give-unknown-id", "id", a[1]);
+                    return;
+                }
+                new RecipeMenu(plugin, p, t, null).open();
+            } else {
+                new CollectionMenu(plugin, p, null).open();
+            }
+        });
+    }
+
+    private void language(CommandSender s, String[] a) {
+        if (!(s instanceof Player p)) {
+            plugin.lang().send(s, "cmd.players-only");
+            return;
+        }
+        PlayerData pd = plugin.store().getOrCreate(p.getUniqueId(), p.getName());
+        if (a.length < 2) {
+            plugin.lang().send(s, "cmd.language-list", "langs", String.join(", ", new java.util.TreeSet<>(plugin.lang().languages())));
+            return;
+        }
+        String code = a[1].toLowerCase(Locale.ROOT);
+        if (!plugin.lang().has(code)) {
+            plugin.lang().send(s, "cmd.language-invalid", "langs", String.join(", ", new java.util.TreeSet<>(plugin.lang().languages())));
+            return;
+        }
+        pd.lang = code;
+        plugin.store().markDirty(pd.uuid);
+        plugin.lang().send(s, "cmd.language-set", "lang", code);
+    }
+
+    private void trust(CommandSender s, String[] a, boolean add) {
+        if (!(s instanceof Player p)) {
+            plugin.lang().send(s, "cmd.players-only");
+            return;
+        }
+        if (!allowed(s, "sourceminions.share")) {
+            return;
+        }
+        if (!plugin.settings().sharingEnabled) {
+            plugin.lang().send(s, "cmd.trust-disabled");
+            return;
+        }
+        if (a.length < 2) {
+            usage(s, "/minions " + a[0] + " <player>");
+            return;
+        }
+        PlayerData me = plugin.store().getOrCreate(p.getUniqueId(), p.getName());
+        PlayerData target = dataByName(a[1]);
+        if (target == null) {
+            plugin.lang().send(s, "cmd.player-not-found", "player", a[1]);
+            return;
+        }
+        if (target.uuid.equals(p.getUniqueId())) {
+            plugin.lang().send(s, "cmd.trust-self");
+            return;
+        }
+        if (add) {
+            if (!me.trusted.add(target.uuid)) {
+                plugin.lang().send(s, "cmd.trust-already", "player", target.name);
+                return;
+            }
+            plugin.lang().send(s, "cmd.trust-added", "player", target.name);
+        } else {
+            if (!me.trusted.remove(target.uuid)) {
+                plugin.lang().send(s, "cmd.trust-not", "player", target.name);
+                return;
+            }
+            plugin.lang().send(s, "cmd.trust-removed", "player", target.name);
+        }
+        plugin.store().markDirty(me.uuid);
+    }
+
+    private void trusted(CommandSender s) {
+        if (!(s instanceof Player p)) {
+            plugin.lang().send(s, "cmd.players-only");
+            return;
+        }
+        PlayerData me = plugin.store().getOrCreate(p.getUniqueId(), p.getName());
+        if (me.trusted.isEmpty()) {
+            plugin.lang().send(s, "cmd.trusted-empty");
+            return;
+        }
+        List<String> names = new ArrayList<>();
+        for (UUID id : me.trusted) {
+            PlayerData d = plugin.store().get(id);
+            names.add(d != null && d.name != null ? d.name : id.toString().substring(0, 8));
+        }
+        plugin.lang().send(s, "cmd.trusted-list", "list", String.join(", ", names));
+    }
+
+    // =================================================================== give
+    private void give(CommandSender s, String[] a) {
+        if (!allowed(s, "sourceminions.give")) {
+            return;
+        }
+        if (a.length < 4) {
+            usage(s, "/minions give <player> <minion|fuel|upgrade|storage> <id> [tier|amount] [amount]");
+            return;
+        }
+        Player target = Bukkit.getPlayerExact(a[1]);
+        if (target == null) {
+            plugin.lang().send(s, "cmd.player-not-found", "player", a[1]);
+            return;
+        }
+        String kind = a[2].toLowerCase(Locale.ROOT);
+        String id = a[3].toLowerCase(Locale.ROOT);
+        Integer first = a.length > 4 ? parseInt(a[4]) : Integer.valueOf(1);
+        Integer second = a.length > 5 ? parseInt(a[5]) : Integer.valueOf(1);
+        if (first == null || second == null || first < 1 || second < 1) {
+            plugin.lang().send(s, "cmd.number-invalid");
+            return;
+        }
+        int given;
+        switch (kind) {
+            case "minion" -> {
+                TypeDef t = plugin.types().get(id);
+                if (t == null) {
+                    plugin.lang().send(s, "cmd.give-unknown-id", "id", id);
+                    return;
+                }
+                PlayerData pd = plugin.store().getOrCreate(target.getUniqueId(), target.getName());
+                int tier = Math.min(first, t.maxTier());
+                given = Math.min(second, 16);
+                for (int i = 0; i < given; i++) {
+                    Minion m = plugin.minions().createStored(pd, t, tier);
+                    ItemStack item = plugin.minions().reissue(m);
+                    if (item != null) {
+                        Items.giveOrDrop(target, item);
+                    }
+                }
+                plugin.store().saveSoon(pd.uuid);
+            }
+            case "fuel" -> {
+                FuelDef f = plugin.items().fuel(id);
+                if (f == null) {
+                    plugin.lang().send(s, "cmd.give-unknown-id", "id", id);
+                    return;
+                }
+                given = giveStacks(target, plugin.itemFactory().fuel(f), first);
+            }
+            case "upgrade" -> {
+                UpgradeDef u = plugin.items().upgrade(id);
+                if (u == null) {
+                    plugin.lang().send(s, "cmd.give-unknown-id", "id", id);
+                    return;
+                }
+                given = giveStacks(target, plugin.itemFactory().upgrade(u), first);
+            }
+            case "storage" -> {
+                StorageDef st = plugin.settings().storages.get(id);
+                if (st == null) {
+                    plugin.lang().send(s, "cmd.give-unknown-id", "id", id);
+                    return;
+                }
+                given = giveStacks(target, plugin.itemFactory().storage(st), first);
+            }
+            default -> {
+                usage(s, "/minions give <player> <minion|fuel|upgrade|storage> <id> [tier|amount] [amount]");
+                return;
+            }
+        }
+        plugin.lang().send(s, "cmd.give-ok", "amount", String.valueOf(given), "item", kind + ":" + id, "player", target.getName());
+        if (!target.equals(s)) {
+            plugin.lang().send(target, "cmd.give-received", "amount", String.valueOf(given), "item", kind + ":" + id);
+        }
+    }
+
+    private int giveStacks(Player target, ItemStack proto, int amount) {
+        int total = Math.min(amount, 2304);
+        int left = total;
+        while (left > 0) {
+            ItemStack part = proto.clone();
+            part.setAmount(Math.min(left, 64));
+            Items.giveOrDrop(target, part);
+            left -= part.getAmount();
+        }
+        return total;
+    }
+
+    private static Integer parseInt(String s) {
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    // =================================================================== reload / remove
+    private void reload(CommandSender s) {
+        if (!allowed(s, "sourceminions.reload")) {
+            return;
+        }
+        try {
+            plugin.reloadAll();
+            plugin.lang().send(s, "cmd.reloaded");
+        } catch (RuntimeException ex) {
+            plugin.getLogger().warning("Reload failed: " + ex);
+            plugin.lang().send(s, "cmd.reload-failed", "error", String.valueOf(ex.getMessage()));
+        }
+    }
+
+    private void remove(CommandSender s, String[] a) {
+        if (a.length >= 2) {
+            if (!allowed(s, "sourceminions.remove.admin")) {
+                return;
+            }
+            Minion m = findMinion(s, a[1]);
+            if (m == null) {
+                return;
+            }
+            plugin.minions().delete(m, true);
+            plugin.lang().send(s, "cmd.remove-deleted", "id", shortId(m));
+            return;
+        }
+        if (!(s instanceof Player p)) {
+            plugin.lang().send(s, "cmd.players-only");
+            return;
+        }
+        if (!allowed(s, "sourceminions.use")) {
+            return;
+        }
+        RayTraceResult hit = p.getWorld().rayTraceEntities(p.getEyeLocation(), p.getEyeLocation().getDirection(), 6.0, 0.3,
+                e -> plugin.stands().isOurStand(e));
+        Minion m = hit == null || hit.getHitEntity() == null ? null : plugin.stands().minionOf(hit.getHitEntity());
+        if (m == null) {
+            plugin.lang().send(s, "cmd.remove-look");
+            return;
+        }
+        if (!plugin.minions().can(p, m, Access.OWNER)) {
+            plugin.lang().send(s, "ops.NO_ACCESS");
+            return;
+        }
+        PickupResult r = plugin.minions().pickup(p, m);
+        plugin.lang().send(s, r == PickupResult.OK ? "gui.minion.picked-up" : "gui.minion.pickup-noroom");
+    }
+
+    // =================================================================== admin
+    private void admin(CommandSender s, String[] a) {
+        if (!allowed(s, "sourceminions.admin")) {
+            return;
+        }
+        String sub = a.length < 2 ? "info" : a[1].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "info" -> adminInfo(s, a);
+            case "perf" -> adminPerf(s);
+            case "save" -> plugin.lang().send(s, "cmd.admin-saved", "n", String.valueOf(plugin.store().flushDirty()));
+            case "setslots" -> adminSetSlots(s, a);
+            case "near" -> adminNear(s, a);
+            case "tp" -> adminTp(s, a);
+            case "open" -> adminOpen(s, a);
+            case "wake" -> adminWake(s, a);
+            case "stands" -> {
+                int n = 0;
+                for (Minion m : plugin.minions().all()) {
+                    if (m.placed) {
+                        plugin.scheduler().requestStand(m);
+                        n++;
+                    }
+                }
+                plugin.lang().send(s, "cmd.admin-stands", "n", String.valueOf(n));
+            }
+            default -> usage(s, "/minions admin <" + String.join("|", ADMIN) + ">");
+        }
+    }
+
+    private void adminInfo(CommandSender s, String[] a) {
+        if (a.length >= 3) {
+            Minion m = findMinion(s, a[2]);
+            if (m == null) {
+                return;
+            }
+            TypeDef t = plugin.types().get(m.typeId);
+            PlayerData od = plugin.store().get(m.owner);
+            for (String line : plugin.lang().list(plugin.lang().langOf(s), "cmd.admin-minion",
+                    "id", m.id.toString(), "type", m.typeId, "tier", String.valueOf(m.tier),
+                    "owner", od == null ? m.owner.toString() : od.name,
+                    "status", plugin.lang().tr(plugin.lang().langOf(s), "status." + m.status.name()),
+                    "world", String.valueOf(m.worldName), "x", String.valueOf(m.x), "y", String.valueOf(m.y), "z", String.valueOf(m.z),
+                    "placed", String.valueOf(m.placed), "used", String.valueOf(m.vault.used()), "size", String.valueOf(m.vault.size()),
+                    "produced", Text.num(m.stats.totalProduced), "rev", String.valueOf(m.itemRev),
+                    "known", String.valueOf(t != null))) {
+                s.sendMessage(line);
+            }
+            return;
+        }
+        for (String line : plugin.lang().list(plugin.lang().langOf(s), "cmd.admin-info",
+                "version", plugin.getDescription().getVersion(), "types", String.valueOf(plugin.types().size()),
+                "minions", String.valueOf(plugin.minions().size()), "placed", String.valueOf(plugin.minions().placedTotal()),
+                "players", String.valueOf(plugin.store().all().size()), "dirty", String.valueOf(plugin.store().dirtyCount()),
+                "files", String.valueOf(plugin.store().filesWritten()))) {
+            s.sendMessage(line);
+        }
+    }
+
+    private void adminPerf(CommandSender s) {
+        var perf = plugin.perf();
+        for (String line : plugin.lang().list(plugin.lang().langOf(s), "cmd.admin-perf",
+                "factor", Text.pct(perf.factor()), "tps", Text.dec(perf.tps()), "runs", Text.num(perf.runs()),
+                "avg", Text.dec(perf.avgMs()), "max", Text.dec(perf.maxMs()), "last", Text.dec(perf.lastMs()),
+                "actions", Text.num(perf.totalActions()), "catchups", Text.num(perf.totalCatchups()),
+                "queue", String.valueOf(plugin.scheduler().queueSize()), "catchupq", String.valueOf(plugin.scheduler().catchupQueueSize()),
+                "standq", String.valueOf(plugin.scheduler().standQueueSize()), "deferred", Text.num(perf.deferredHeavy()),
+                "backlog", String.valueOf(perf.backlog()))) {
+            s.sendMessage(line);
+        }
+    }
+
+    private void adminSetSlots(CommandSender s, String[] a) {
+        if (a.length < 4) {
+            usage(s, "/minions admin setslots <player> <bonus-slots>");
+            return;
+        }
+        PlayerData pd = dataByName(a[2]);
+        Integer n = parseInt(a[3]);
+        if (pd == null) {
+            plugin.lang().send(s, "cmd.player-not-found", "player", a[2]);
+            return;
+        }
+        if (n == null || n < 0 || n > 1000) {
+            plugin.lang().send(s, "cmd.number-invalid");
+            return;
+        }
+        pd.bonusSlots = n;
+        plugin.store().markDirty(pd.uuid);
+        plugin.lang().send(s, "cmd.admin-slots", "player", String.valueOf(pd.name), "n", String.valueOf(n));
+    }
+
+    private void adminNear(CommandSender s, String[] a) {
+        if (!(s instanceof Player p)) {
+            plugin.lang().send(s, "cmd.players-only");
+            return;
+        }
+        int radius = a.length >= 3 && parseInt(a[2]) != null ? Math.max(1, Math.min(256, parseInt(a[2]))) : 32;
+        World w = p.getWorld();
+        Location l = p.getLocation();
+        List<Minion> near = new ArrayList<>();
+        for (Minion m : plugin.minions().all()) {
+            if (m.placed && w.getUID().equals(m.worldId)
+                    && Math.abs(m.x - l.getBlockX()) <= radius && Math.abs(m.z - l.getBlockZ()) <= radius && Math.abs(m.y - l.getBlockY()) <= radius) {
+                near.add(m);
+            }
+        }
+        if (near.isEmpty()) {
+            plugin.lang().send(s, "cmd.admin-none");
+            return;
+        }
+        Collections.sort(near, (x, y) -> Integer.compare(dist2(x, l), dist2(y, l)));
+        plugin.lang().send(s, "cmd.admin-near-header", "n", String.valueOf(near.size()), "radius", String.valueOf(radius));
+        int shown = 0;
+        for (Minion m : near) {
+            if (shown++ >= 20) {
+                break;
+            }
+            PlayerData od = plugin.store().get(m.owner);
+            plugin.lang().sendRaw(s, "cmd.admin-near-entry", "id", shortId(m), "type", m.typeId, "tier", String.valueOf(m.tier),
+                    "owner", od == null ? "?" : String.valueOf(od.name), "x", String.valueOf(m.x), "y", String.valueOf(m.y), "z", String.valueOf(m.z));
+        }
+    }
+
+    private static int dist2(Minion m, Location l) {
+        int dx = m.x - l.getBlockX();
+        int dy = m.y - l.getBlockY();
+        int dz = m.z - l.getBlockZ();
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    private void adminTp(CommandSender s, String[] a) {
+        if (!(s instanceof Player p)) {
+            plugin.lang().send(s, "cmd.players-only");
+            return;
+        }
+        if (a.length < 3) {
+            usage(s, "/minions admin tp <id>");
+            return;
+        }
+        Minion m = findMinion(s, a[2]);
+        World w = m == null ? null : plugin.minions().world(m);
+        if (m == null) {
+            return;
+        }
+        if (w == null || !m.placed) {
+            plugin.lang().send(s, "cmd.admin-not-placed");
+            return;
+        }
+        p.teleport(new Location(w, m.x + 0.5, m.y + 1, m.z + 0.5));
+        plugin.lang().send(s, "cmd.admin-tp", "id", shortId(m));
+    }
+
+    private void adminOpen(CommandSender s, String[] a) {
+        if (!(s instanceof Player p)) {
+            plugin.lang().send(s, "cmd.players-only");
+            return;
+        }
+        if (a.length < 3) {
+            usage(s, "/minions admin open <id>");
+            return;
+        }
+        Minion m = findMinion(s, a[2]);
+        if (m == null) {
+            return;
+        }
+        if (!m.placed) {
+            plugin.lang().send(s, "cmd.admin-not-placed");
+            return;
+        }
+        new MinionMenu(plugin, p, m, null).open();
+    }
+
+    private void adminWake(CommandSender s, String[] a) {
+        if (a.length < 3) {
+            usage(s, "/minions admin wake <id>");
+            return;
+        }
+        Minion m = findMinion(s, a[2]);
+        if (m == null) {
+            return;
+        }
+        if (m.placed) {
+            m.paused = false;
+            plugin.scheduler().forget(m);     // clears the error counter and any stale queue entry
+            plugin.scheduler().wake(m);
+        }
+        plugin.lang().send(s, "cmd.admin-woke", "id", shortId(m));
+    }
+
+    // =================================================================== tab completion
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
+        List<String> out = new ArrayList<>();
+        if (a.length == 1) {
+            List<String> subs = new ArrayList<>(List.of("help", "list", "stats", "production", "collection", "guide", "settings", "recipes",
+                    "language", "trust", "untrust", "trusted", "remove"));
+            if (s.hasPermission("sourceminions.give")) {
+                subs.add("give");
+            }
+            if (s.hasPermission("sourceminions.reload")) {
+                subs.add("reload");
+            }
+            if (s.hasPermission("sourceminions.admin")) {
+                subs.add("admin");
+            }
+            return filter(subs, a[0]);
+        }
+        String sub = a[0].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "give" -> {
+                if (!s.hasPermission("sourceminions.give")) {
+                    return out;
+                }
+                if (a.length == 2) {
+                    return filter(onlineNames(), a[1]);
+                }
+                if (a.length == 3) {
+                    return filter(KINDS, a[2]);
+                }
+                if (a.length == 4) {
+                    return filter(idsOf(a[2]), a[3]);
+                }
+                if (a.length == 5) {
+                    return filter(List.of("1", "2", "3", "4", "5", "8", "11", "16", "32", "64"), a[4]);
+                }
+            }
+            case "list" -> {
+                if (a.length == 2 && s.hasPermission("sourceminions.bypass.access")) {
+                    return filter(onlineNames(), a[1]);
+                }
+            }
+            case "recipes", "recipe" -> {
+                if (a.length == 2) {
+                    return filter(plugin.types().ids(), a[1]);
+                }
+            }
+            case "language", "lang" -> {
+                if (a.length == 2) {
+                    return filter(new ArrayList<>(plugin.lang().languages()), a[1]);
+                }
+            }
+            case "trust" -> {
+                if (a.length == 2) {
+                    return filter(onlineNames(), a[1]);
+                }
+            }
+            case "untrust" -> {
+                if (a.length == 2 && s instanceof Player p) {
+                    PlayerData pd = plugin.store().get(p.getUniqueId());
+                    if (pd != null) {
+                        for (UUID id : pd.trusted) {
+                            PlayerData d = plugin.store().get(id);
+                            if (d != null && d.name != null) {
+                                out.add(d.name);
+                            }
+                        }
+                    }
+                    return filter(out, a[1]);
+                }
+            }
+            case "admin" -> {
+                if (!s.hasPermission("sourceminions.admin")) {
+                    return out;
+                }
+                if (a.length == 2) {
+                    return filter(ADMIN, a[1]);
+                }
+                if (a.length == 3) {
+                    switch (a[1].toLowerCase(Locale.ROOT)) {
+                        case "setslots" -> {
+                            return filter(onlineNames(), a[2]);
+                        }
+                        case "tp", "open", "wake", "info" -> {
+                            int n = 0;
+                            for (Minion m : plugin.minions().all()) {
+                                if (n++ >= 200) {
+                                    break;
+                                }
+                                out.add(shortId(m));
+                            }
+                            return filter(out, a[2]);
+                        }
+                        default -> {
+                        }
+                    }
+                }
+            }
+            default -> {
+            }
+        }
+        return out;
+    }
+
+    private List<String> idsOf(String kind) {
+        return switch (kind.toLowerCase(Locale.ROOT)) {
+            case "minion" -> plugin.types().ids();
+            case "fuel" -> plugin.items().fuels().stream().map(FuelDef::id).toList();
+            case "upgrade" -> plugin.items().upgrades().stream().map(UpgradeDef::id).toList();
+            case "storage" -> new ArrayList<>(plugin.settings().storages.keySet());
+            default -> List.of();
+        };
+    }
+
+    private List<String> onlineNames() {
+        List<String> names = new ArrayList<>();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            names.add(p.getName());
+        }
+        return names;
+    }
+
+    private static List<String> filter(List<String> all, String prefix) {
+        String p = prefix.toLowerCase(Locale.ROOT);
+        List<String> out = new ArrayList<>();
+        for (String s : all) {
+            if (s.toLowerCase(Locale.ROOT).startsWith(p)) {
+                out.add(s);
+            }
+        }
+        return out;
+    }
+}

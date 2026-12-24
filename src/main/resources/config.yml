@@ -1,0 +1,171 @@
+# ============================================================================
+#  SourceMinions - config.yml  (by MineSource)
+#  General behaviour, limits, progression, automation profiles, specializations.
+#  Reloadable with /minions reload unless marked "restart required".
+# ============================================================================
+
+# Default language for players that have not chosen one (es / en).
+# Each language lives in its own messages-<lang>.yml file.
+language: es
+
+# Prefix put in front of chat messages.
+prefix: "&8[&bSourceMinions&8] &7"
+
+# Extra console logging.
+debug: false
+
+# ----------------------------------------------------------------------------
+# Minion slots (how many minions a player may keep placed at once)
+# ----------------------------------------------------------------------------
+slots:
+  base: 5                     # slots every player has
+  max: 60                     # absolute ceiling, whatever the sources
+  discoveries-per-slot: 4     # +1 slot for every N discovered (type, tier) pairs
+  discovery-slot-cap: 25      # max slots earned by discoveries
+  # Permission based slots: grant sourceminions.slots.<n> to give n slots in total
+  # (the highest node wins). Admin slots (/minions admin setslots) are added on top.
+
+# ----------------------------------------------------------------------------
+# Minions
+# ----------------------------------------------------------------------------
+minions:
+  # Work area radius. 2 = 5x5 (24 working spots + the minion). Allowed: 1..3.
+  # Applied to NEW minions only; each minion remembers its own radius.   (restart required)
+  area-radius: 2
+  # Number of upgrade sockets per minion.
+  upgrade-slots: 2
+  # Can a minion item be placed by someone other than its owner? If true, ownership transfers.
+  allow-transfer: false
+  # Work in loaded chunks while the owner is offline. If false, the minion is
+  # simulated when the owner returns (see offline section).
+  work-while-owner-offline: false
+  # Players cannot break the blocks a minion has placed (prevents free resource farming).
+  protect-work-blocks: true
+  # Allow opening a minion menu from /minions list without standing next to it.
+  remote-menu-access: true
+  # Limit of minions per chunk (avoids lag machines).
+  max-per-chunk: 16
+  # World filters. enabled-worlds empty = every world.
+  enabled-worlds: []
+  disabled-worlds: []
+  # Show the floating name above the minion.
+  stand-show-name: true
+
+# ----------------------------------------------------------------------------
+# Offline / unloaded-chunk simulation
+# ----------------------------------------------------------------------------
+offline:
+  enabled: true
+  # Maximum time that can be simulated in one go (also bounds server downtime credit).
+  max-hours: 24
+  # Gaps shorter than this are ignored by the simulator (normal live work covers them).
+  min-gap-seconds: 20
+
+# ----------------------------------------------------------------------------
+# Hard limits for bonus calculation (anti-abuse). Bonuses are fractions: 0.5 = +50%.
+# ----------------------------------------------------------------------------
+limits:
+  min-delay-seconds: 1.5      # no minion acts faster than this
+  max-speed-bonus: 3.0        # +300% max summed speed bonus
+  min-speed-bonus: -0.5       # penalties cannot go below -50%
+  max-output-chance: 1.0      # max extra-drop chance (1.0 = every harvest doubles)
+
+# ----------------------------------------------------------------------------
+# Minion experience / level. Level n needs xp-base * xp-growth^(n-1) xp.
+# ----------------------------------------------------------------------------
+progression:
+  xp-base: 120
+  xp-growth: 1.30
+  max-level: 30
+  speed-bonus-per-level: 0.004    # +0.4% speed per level (30 levels = +12%)
+
+# ----------------------------------------------------------------------------
+# Shared access ("trusted" players, /minions trust <player>)
+# ----------------------------------------------------------------------------
+sharing:
+  enabled: true
+  trusted-can-collect: true
+  trusted-can-insert: true        # fuel / upgrades / storage
+  trusted-can-upgrade: false      # tier upgrades, specialization, profile, logistics
+
+# ----------------------------------------------------------------------------
+# Visuals
+# ----------------------------------------------------------------------------
+effects:
+  particles: true                 # non-essential, suspended automatically under lag
+  sounds: true
+
+# ----------------------------------------------------------------------------
+# Automation profiles. All values are tuned for trade-offs.
+#   speed:             multiplier on the final speed
+#   fuel-use:          multiplier on fuel consumption
+#   output-chance:     additive extra-drop chance
+#   deposit-threshold: % of storage fill at which logistics starts moving items (0 = never)
+#   selective:         only produce the resources chosen in the logistics filter
+# ----------------------------------------------------------------------------
+profiles:
+  BALANCED:
+    speed: 1.00
+    fuel-use: 1.00
+    output-chance: 0.00
+    deposit-threshold: 85
+    selective: false
+  MAX_PRODUCTION:
+    speed: 1.12
+    fuel-use: 1.60
+    output-chance: 0.03
+    deposit-threshold: 95
+    selective: false
+  FUEL_SAVER:
+    speed: 0.85
+    fuel-use: 0.50
+    output-chance: 0.00
+    deposit-threshold: 85
+    selective: false
+  STORAGE_PRIORITY:
+    speed: 0.95
+    fuel-use: 1.00
+    output-chance: 0.00
+    deposit-threshold: 40       # also grants automatic deposit without an upgrade
+    selective: false
+  SELECTIVE:
+    speed: 0.90
+    fuel-use: 1.00
+    output-chance: 0.00
+    deposit-threshold: 85
+    selective: true
+
+# ----------------------------------------------------------------------------
+# Specializations: one per minion, with a real trade-off.
+#   min-tier:          minimum minion tier to specialise
+#   cooldown-minutes:  time before the specialization can be changed again
+#   cost:              items consumed from the player ("MATERIAL:amount")
+#   effects:           same keys as upgrades (speed, output-chance, storage-slots,
+#                      fuel-saving, xp, waste-reduction, rare-mult, ...)
+# ----------------------------------------------------------------------------
+specializations:
+  SPEED:
+    min-tier: 5
+    cooldown-minutes: 60
+    cost: ["DIAMOND:8"]
+    effects: { speed: 0.20, fuel-saving: -0.25 }          # faster, burns fuel 25% faster
+  PRODUCTION:
+    min-tier: 5
+    cooldown-minutes: 60
+    cost: ["GOLD_INGOT:32"]
+    effects: { output-chance: 0.15, speed: -0.10 }        # more drops, slower
+  EFFICIENCY:
+    min-tier: 5
+    cooldown-minutes: 60
+    cost: ["IRON_INGOT:64"]
+    effects: { fuel-saving: 0.40, waste-reduction: 0.30, speed: -0.05 }
+  STORAGE:
+    min-tier: 5
+    cooldown-minutes: 60
+    cost: ["CHEST:8"]
+    effects: { storage-slots: 6, speed: -0.10 }
+  SPECIAL:
+    min-tier: 8
+    cooldown-minutes: 120
+    cost: ["EMERALD:16"]
+    effects: { rare-mult: 3.0, speed: -0.15 }             # rare drops x3, much slower

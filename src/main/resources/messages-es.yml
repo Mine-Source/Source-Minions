@@ -1,0 +1,731 @@
+# SourceMinions - mensajes en español (MineSource)
+# Colores: &a, &l... y &#RRGGBB. Marcadores: {nombre}. Las listas son varias líneas.
+# Puedes copiar este archivo como messages-<codigo>.yml para añadir otro idioma.
+# Opcional: types.<id> y items.<fuel|upgrade|storage>.<id> sobrescriben nombres.
+
+"common":
+  "all": "Todos"
+  "none": "Ninguno"
+  "yes": "Sí"
+  "no": "No"
+  "on": "&aActivado"
+  "off": "&cDesactivado"
+  "permanent": "Permanente"
+"status":
+  "WORKING": "&aTrabajando"
+  "WORKING-desc": "El minion trabaja con normalidad."
+  "NEW": "&bRecién colocado"
+  "NEW-desc": "Se está preparando para su primer ciclo."
+  "PAUSED": "&7Pausado"
+  "PAUSED-desc": "Pausado manualmente o por errores repetidos."
+  "STORAGE_FULL": "&cAlmacenamiento lleno"
+  "STORAGE_FULL-desc": "No queda espacio. Recoge los recursos o amplía el almacén."
+  "AREA_BLOCKED": "&6Área bloqueada"
+  "AREA_BLOCKED-desc": "El área de trabajo no permite continuar (bloques ajenos u obstáculos)."
+  "MISSING_REQUIREMENT": "&6Falta un requisito"
+  "MISSING_REQUIREMENT-desc": "Falta el bloque, suelo, líquido u otra condición propia de su tipo."
+  "ENTITY_LIMIT": "&6Límite de criaturas"
+  "ENTITY_LIMIT-desc": "Ya hay el máximo de criaturas en su área."
+  "OWNER_OFFLINE": "&9Propietario desconectado"
+  "OWNER_OFFLINE-desc": "Espera a que su dueño vuelva a conectarse."
+  "UNLOADED": "&9Zona descargada"
+  "UNLOADED-desc": "El chunk no está cargado; se simulará al volver."
+  "THROTTLED": "&eEn espera"
+  "THROTTLED-desc": "El gestor de rendimiento retrasó su turno para proteger el servidor."
+  "IN_ITEM": "&fGuardado como objeto"
+  "IN_ITEM-desc": "Está guardado como objeto, no en el mundo."
+"category":
+  "MINING": "Minería"
+  "FARMING": "Agricultura"
+  "FORAGING": "Recolección"
+  "ANIMAL": "Animales"
+  "COMBAT": "Combate"
+  "FISHING": "Pesca"
+"spec":
+  "NONE": "&dSin especialización"
+  "NONE-desc": "Sin bonos ni penalizaciones."
+  "SPEED": "&dVelocidad"
+  "SPEED-desc": "Trabaja más rápido a costa de menos producción."
+  "PRODUCTION": "&dProducción"
+  "PRODUCTION-desc": "Más recursos por ciclo, pero más lento."
+  "EFFICIENCY": "&dEficiencia"
+  "EFFICIENCY-desc": "Ahorra combustible y desperdicia menos; algo más lento."
+  "STORAGE": "&dAlmacenamiento"
+  "STORAGE-desc": "Más espacio interno; menos velocidad."
+  "SPECIAL": "&dRecursos especiales"
+  "SPECIAL-desc": "Más probabilidad de recursos raros; menos producción base."
+"profile":
+  "BALANCED": "&bEquilibrado"
+  "BALANCED-desc": "Sin cambios, el comportamiento estándar."
+  "MAX_PRODUCTION": "&bMáxima producción"
+  "MAX_PRODUCTION-desc": "Más rápido y productivo, gasta más combustible."
+  "FUEL_SAVER": "&bAhorro de combustible"
+  "FUEL_SAVER-desc": "Consume menos combustible, algo más lento."
+  "STORAGE_PRIORITY": "&bAlmacenamiento prioritario"
+  "STORAGE_PRIORITY-desc": "Envía recursos al destino en cuanto el almacén se llena."
+  "SELECTIVE": "&bProducción selectiva"
+  "SELECTIVE-desc": "Solo produce los recursos que elijas."
+"policy":
+  "STOP": "&eDetenerse"
+  "STOP-desc": "El minion se detiene hasta que haya espacio."
+  "DISCARD": "&eDescartar"
+  "DISCARD-desc": "Los recursos que no caben se pierden; el minion sigue trabajando."
+  "DROP": "&eSoltar"
+  "DROP-desc": "Los recursos que no caben caen al suelo junto al minion."
+"dest":
+  "NONE": "Sin destino"
+  "NONE-desc": "Los recursos se quedan en el minion."
+  "DEPOT": "Depósito personal"
+  "DEPOT-desc": "Envía los recursos a tu depósito personal."
+  "MINION": "Otro minion"
+  "MINION-desc": "Envía los recursos al almacén de otro de tus minions."
+  "CONTAINER": "Contenedor cercano"
+  "CONTAINER-desc": "Envía los recursos a un cofre o barril enlazado."
+"ops":
+  "NO_ACCESS": "&cNo tienes acceso a este minion."
+  "INVALID_ITEM": "&cEse objeto no es válido para esta acción."
+  "WRONG_CATEGORY": "&cEsta mejora no sirve para este tipo de minion."
+  "MIN_TIER": "&cEl minion necesita un tier mayor para esto."
+  "GROUP_CONFLICT": "&cYa hay instalada una mejora incompatible del mismo grupo."
+  "DUPLICATE": "&cEsa mejora ya está instalada."
+  "NO_FREE_SOCKET": "&cNo quedan espacios de mejora libres."
+  "OCCUPIED": "&cEse espacio ya está ocupado."
+  "FUEL_ACTIVE": "&cYa hay un combustible en uso; retíralo primero."
+  "NO_ROOM": "&cNo tienes espacio en el inventario."
+  "WOULD_LOSE_ITEMS": "&cNo se puede: se perderían objetos del almacén. Vacíalo primero."
+  "MAX_TIER": "&cEste minion ya está al tier máximo."
+  "MISSING_ITEMS": "&cTe faltan materiales."
+  "SPEC_LOCKED": "&cTodavía no tienes el tier necesario para esa especialización."
+  "SPEC_COOLDOWN": "&cDebes esperar antes de volver a cambiar la especialización."
+  "NOTHING": "&7No hay nada que recoger."
+  "EMPTY_SOCKET": "&cEse espacio está vacío."
+  "TYPE_UNKNOWN": "&cEl tipo de este minion ya no existe en la configuración."
+"place":
+  "OK": "&aMinion colocado."
+  "NO_PERMISSION": "&cNo tienes permiso para colocar minions."
+  "TYPE_UNKNOWN": "&cEse tipo de minion no existe en la configuración."
+  "WORLD_DISABLED": "&cNo se pueden colocar minions en este mundo."
+  "SLOT_LIMIT": "&cHas alcanzado tu límite de minions ({limit}). Descubre nuevos tipos y tiers para ganar espacios."
+  "CHUNK_LIMIT": "&cYa hay demasiados minions tuyos en este chunk (máximo {max})."
+  "OCCUPIED": "&cNo hay espacio libre para colocar el minion ahí."
+  "DUPLICATE": "&cEste objeto ya no es válido: el minion está colocado en otro lugar o es una copia antigua."
+  "NOT_OWNER": "&cEse minion pertenece a otro jugador."
+  "INVALID": "&cEste objeto no es válido."
+"gui":
+  "back": "&cVolver"
+  "back-lore":
+  - "&7Regresa al menú anterior."
+  "close": "&cCerrar"
+  "close-lore":
+  - "&7Cierra este menú."
+  "prev": "&ePágina anterior"
+  "next": "&ePágina siguiente"
+  "page-lore":
+  - "&7Ir a la página &f{page}&7/&f{pages}"
+  "socket":
+    "hint": "&7Coge el objeto con el cursor y haz clic aquí, o usa shift+clic desde tu inventario."
+  "main":
+    "title": "&8Minions"
+    "slots-name": "&6Tus espacios de minion"
+    "slots-lore":
+    - "&7Colocados: &f{placed}&7/&f{limit}"
+    - "&7Minions totales: &f{total}"
+    - "&7Descubrimientos: &f{disc}"
+    - "{next}"
+    - "&8Máximo posible: {cap}"
+    "slots-next": "&7Faltan &f{n}&7 descubrimientos para otro espacio."
+    "slots-max": "&aHas alcanzado el máximo de espacios por descubrimiento."
+    "list": "&aMis minions"
+    "list-lore":
+    - "&7Consulta, abre y recupera tus minions."
+    "collection": "&dColección"
+    "collection-lore":
+    - "&7Tipos y tiers que has fabricado."
+    "production": "&eProducción"
+    "production-lore":
+    - "&7Todo lo que han producido tus minions."
+    "stats": "&bEstadísticas globales"
+    "stats-lore":
+    - "&7Resumen del trabajo de todos tus minions."
+    "depot": "&5Depósito personal"
+    "depot-lore":
+    - "&7Almacén al que pueden enviar los minions."
+    "settings": "&7Ajustes"
+    "settings-lore":
+    - "&7Alertas, sonidos, idioma y acceso compartido."
+    "guide": "&fGuía"
+    "guide-lore":
+    - "&7Aprende cómo funciona todo."
+  "minion":
+    "title": "&8{type} T{tier}"
+    "info-name": "&6{type}"
+    "info-lore":
+    - "&7Categoría: &f{category}"
+    - "&7Tier: &f{tier}&7/&f{maxtier}"
+    - "&7Nivel: &f{level}"
+    - "{xpbar}"
+    - ""
+    - "&7Dueño: &f{owner}"
+    - "&7Posición: &f{world} {x}, {y}, {z}"
+    - "&7Tiempo entre acciones: &f{delay}s"
+    - "&7Velocidad: &f{speed}"
+    - ""
+    - "&8Creado: {created}"
+    - "&8Última actividad: {last}"
+    "pickup": "&cRecoger minion"
+    "pickup-lore":
+    - "&7Convierte el minion en objeto"
+    - "&7conservando todo su contenido."
+    - ""
+    - "&eShift+clic para confirmar"
+    "pickup-confirm": "&eUsa shift+clic para recoger el minion."
+    "picked-up": "&aMinion recogido. Conserva todos sus datos."
+    "pickup-noroom": "&cNo tienes espacio en el inventario para recoger el minion."
+  "tier":
+    "name": "&aMejorar a tier {next}"
+    "lore":
+    - "&7Tiempo: &f{delay-now}s &7→ &a{delay-next}s"
+    - "&7Almacén: &f{slots-now} &7→ &a{slots-next} &7espacios"
+    - ""
+    - "&7Coste: {color}{cost}x {item}"
+    - "&7Tienes: &f{have}"
+    - ""
+    - "&eClic para mejorar"
+    "max-name": "&6Tier máximo"
+    "max-lore":
+    - "&7Este minion no puede mejorar más."
+    "done": "&aMinion mejorado."
+  "spec":
+    "button": "&dEspecialización"
+    "button-lore":
+    - "&7Actual: &f{current}"
+    - ""
+    - "&eClic para elegir"
+    "title": "&8Especialización"
+    "option-lore":
+    - "&7{desc}"
+    - ""
+    - "&7Tier mínimo: &f{tier}"
+    - "&7Espera entre cambios: &f{cooldown}"
+    - ""
+    "cost-line": "&7Coste: {color}{amount}x {item}"
+    "current": "&aEspecialización actual"
+    "click": "&eClic para elegir"
+    "none-lore":
+    - "&7Quita la especialización actual."
+    "done": "&aEspecialización cambiada."
+  "profile":
+    "button": "&bPerfil de automatización"
+    "button-lore":
+    - "&7Actual: &f{current}"
+    - ""
+    - "&eClic para cambiar"
+    "title": "&8Perfil de automatización"
+    "option-lore":
+    - "&7{desc}"
+    - ""
+    - "&7Velocidad: &f{speed}"
+    - "&7Combustible: &f{fuel}"
+    - "&7Producción: &f{output}"
+    - "&7Envío automático desde: &f{threshold}%"
+    - ""
+    "current": "&aPerfil actual"
+    "click": "&eClic para elegir"
+    "done": "&aPerfil cambiado."
+    "selective-name": "&eRecursos permitidos"
+    "selective-lore":
+    - "&7Marca los recursos que debe producir."
+    "selected":
+    - "&aProduce este recurso"
+    - "&eClic para desactivar"
+    "not-selected":
+    - "&cNo produce este recurso"
+    - "&eClic para activar"
+  "stats":
+    "button": "&eEstadísticas"
+    "button-lore":
+    - "&7Diagnóstico e historial de este minion."
+    "title": "&8Estadísticas del minion"
+    "work-name": "&eTrabajo"
+    "work-lore":
+    - "&7Acciones: &f{actions}"
+    - "&7Tiempo trabajado: &f{worked}"
+    - "&7Tiempo parado: &f{idle}"
+    - "&7Eficiencia: &f{eff}"
+    "prod-name": "&aProducción"
+    "prod-lore":
+    - "&7Total: &f{total}"
+    - "&7Mientras estabas fuera: &f{offline}"
+    - "&7Por hora (estimado): &f{rate}"
+    - "&7Almacén lleno en: &f{eta}"
+    "fuel-name": "&6Combustible"
+    "fuel-lore":
+    - "&7Consumido: &f{consumed}"
+    - "&7Activo: &f{active}"
+    "bonus-name": "&bBonificaciones"
+    "bonus-lore":
+    - "&7Velocidad: &f{speed}"
+    - "&7Prob. de producción: &f{chance}"
+    - "&7Espacios extra: &f{slots}"
+    - "&7Consumo de combustible: &f{fuel}"
+    - "&7Experiencia: &f{xp}"
+    "upgrades-name": "&dMejoras activas"
+    "top-name": "&bRecursos principales"
+    "history-name": "&fHistorial reciente"
+  "status":
+    "name": "&fEstado: {status}"
+    "lore":
+    - "&7{reason}"
+  "logistics":
+    "button": "&6Logística"
+    "button-lore":
+    - "&7Destino actual: &f{dest}"
+    - ""
+    - "&eClic para configurar"
+    "title": "&8Logística"
+    "info-name": "&6Resumen de logística"
+    "info-lore":
+    - "&7Destino: &f{dest}"
+    - "&7Modo de filtro: &f{mode}"
+    - "&7Envío automático: &f{auto}"
+    - ""
+    - "&8Necesita una mejora de envío automático o"
+    - "&8el perfil de almacenamiento prioritario."
+    "whitelist": "Lista blanca (solo lo listado)"
+    "blacklist": "Lista negra (todo menos lo listado)"
+    "mode-name": "&eModo de filtro: {mode}"
+    "mode-lore":
+    - "&7Cambia entre lista blanca y negra."
+    "send-name": "&aEnviar ahora"
+    "send-lore":
+    - "&7Mueve recursos al destino inmediatamente."
+    "no-dest": "&cPrimero elige un destino."
+    "sent": "&aSe enviaron &f{n}&a objetos."
+    "nothing-sent": "&7No se pudo enviar nada."
+    "set": "&aDestino configurado."
+    "link-prompt": "&eHaz clic derecho en el contenedor (a un máximo de {radius} bloques del minion)."
+    "link-invalid": "&cEso no es un contenedor válido o los contenedores están desactivados."
+    "link-far": "&cEl contenedor está demasiado lejos (máximo {radius} bloques)."
+    "linked": "&aContenedor enlazado en {x}, {y}, {z}."
+    "resources-name": "&fRecursos de este minion"
+    "resources-lore":
+    - "&7Clic para añadir o quitar del filtro."
+    "in-filter":
+    - "&aEn el filtro"
+    - "&eClic para quitar"
+    "not-in-filter":
+    - "&7No está en el filtro"
+    - "&eClic para añadir"
+    "filter-remove":
+    - "&eClic para quitar del filtro"
+    "filter-full": "&cEl filtro está lleno."
+    "clear-name": "&cVaciar filtro"
+    "clear-lore":
+    - "&7Quita todos los materiales."
+    "hint-name": "&7Consejo"
+    "hint-lore":
+    - "&7Shift+clic sobre un objeto de tu inventario"
+    - "&7para añadir o quitar su material."
+  "recipe":
+    "button": "&aReceta"
+    "button-lore":
+    - "&7Mira cómo se fabrica este minion."
+    "title": "&8Receta: {type}"
+    "header": "&6{type}"
+    "header-lore":
+    - "&7Categoría: &f{category}"
+    - "&7Tiers: &f{maxtier}"
+    "none": "&cSin receta"
+    "none-lore":
+    - "&7Este minion no se puede fabricar."
+    - "&7Pídelo a un administrador."
+  "fuel":
+    "empty-name": "&6Combustible"
+    "empty-lore":
+    - "&7Sin combustible."
+    - "&7Haz clic con un combustible en el cursor"
+    - "&7o usa shift+clic desde tu inventario."
+    "active-lore":
+    - ""
+    - "&7Tiempo restante: &f{left}"
+    - "&eClic derecho o shift: retirar"
+    "inserted": "&aCombustible instalado."
+    "removed": "&aCombustible retirado."
+  "chest":
+    "empty-name": "&6Almacén extra"
+    "empty-lore":
+    - "&7Sin almacén extra."
+    - "&7Coloca aquí un cofre de ampliación."
+    "active-lore":
+    - ""
+    - "&eClic para retirar"
+    "inserted": "&aAlmacén instalado."
+    "removed": "&aAlmacén retirado."
+  "upgrade":
+    "empty-name": "&7Espacio de mejora {n}"
+    "empty-lore":
+    - "&7Vacío. Instala una mejora."
+    "active-lore":
+    - ""
+    - "&eClic para retirar"
+    "inserted": "&aMejora instalada."
+    "removed": "&aMejora retirada."
+  "storage":
+    "title": "&8Almacén del minion"
+    "name": "&6Almacén"
+    "lore":
+    - "&7Uso: &f{used}&7/&f{size}"
+    - "{bar}"
+    - "&7Producción: &f{rate}&7/h"
+    - "&7Lleno en: &f{eta}"
+    - ""
+    - "&eClic para abrir"
+    "full": "&cLleno"
+    "item-lore":
+    - ""
+    - "&eClic para retirar"
+    "summary": "&fResumen"
+    "summary-lore":
+    - "&7Espacios: &f{used}&7/&f{size}"
+    - "&7Objetos: &f{items}"
+    - "{bar}"
+    - "&7Página &f{page}&7/&f{pages}"
+  "collect":
+    "name": "&aRecoger todo"
+    "lore":
+    - "&7Mueve todo lo que quepa a tu inventario."
+    "done": "&aRecogiste &f{n}&a objetos."
+  "pause":
+    "pause": "&cPausar"
+    "resume": "&aReanudar"
+    "lore":
+    - "&7Detiene o reanuda el trabajo."
+    "done": "&aEstado cambiado."
+  "policy":
+    "name": "&fSi no hay espacio: {policy}"
+    "lore":
+    - "&7{desc}"
+    - ""
+    - "&eClic para cambiar"
+    "done": "&aComportamiento cambiado."
+  "depot":
+    "title": "&8Depósito personal"
+    "deposit-name": "&aDepositar"
+    "deposit-lore":
+    - "&7Shift+clic sobre objetos de tu inventario"
+    - "&7para guardarlos aquí."
+    "full": "&cEl depósito está lleno."
+  "list":
+    "title": "&8Mis minions"
+    "pick-title": "&8Elige un minion"
+    "entry-lore":
+    - "&7Tier: &f{tier}"
+    - "&7Estado: &f{status}"
+    - "&7Almacén: &f{used}&7/&f{size}"
+    - "{bar}"
+    - "&7Ubicación: &f{where}"
+    - ""
+    "open-hint":
+    - "&eClic para abrir"
+    "pick-hint":
+    - "&eClic para elegir"
+    "reissue-hint":
+    - "&eClic para recibir el objeto"
+    "stored": "guardado"
+    "reissued": "&aRecibiste el objeto del minion. Las copias anteriores dejan de ser válidas."
+    "remote-denied": "&cDebes estar junto al minion para abrirlo."
+    "sort-name": "&fOrden: {sort}"
+    "sort-lore":
+    - "&7Clic para cambiar el orden."
+    "sort":
+      "TYPE": "tipo"
+      "TIER": "tier"
+      "STATUS": "estado"
+      "STORAGE": "almacén lleno"
+    "slots-name": "&6Espacios"
+    "slots-lore":
+    - "&7Colocados: &f{placed}&7/&f{limit}"
+    - "&7Total: &f{total}"
+  "collection":
+    "title": "&8Colección"
+    "entry-lore":
+    - "&7Categoría: &f{category}"
+    - "&7Tiers: &f{found}&7/&f{max}"
+    - "{tiers}"
+    - ""
+    - "&eClic para ver la receta"
+    "filter-name": "&fFiltro: {filter}"
+    "filter-lore":
+    - "&7Clic para cambiar de categoría."
+    "summary-name": "&dProgreso"
+    "summary-lore":
+    - "&7Descubiertos: &f{found}&7/&f{total}"
+    - "{bar}"
+    - "&7Espacios ganados: &f{slots}"
+  "production":
+    "title": "&8Producción"
+    "entry-lore":
+    - "&7Total: &f{amount}"
+    - "&7Equivale a &f{stacks}&7 stacks"
+    "summary-name": "&eResumen"
+    "summary-lore":
+    - "&7Total producido: &f{total}"
+    - "&7Recursos distintos: &f{kinds}"
+    - "&7Minions trabajando: &f{working}"
+    - "&7Ritmo estimado: &f{rate}&7/h"
+  "global":
+    "title": "&8Estadísticas globales"
+    "minions-name": "&6Minions"
+    "minions-lore":
+    - "&7Colocados: &f{placed}&7/&f{limit}"
+    - "&7Totales: &f{total}"
+    "prod-name": "&aProducción"
+    "prod-lore":
+    - "&7Total: &f{total}"
+    - "&7Por minions actuales: &f{minions}"
+    - "&7Fuera de línea: &f{offline}"
+    - "&7Ritmo: &f{rate}&7/h"
+    "work-name": "&eTrabajo"
+    "work-lore":
+    - "&7Acciones: &f{actions}"
+    - "&7Tiempo trabajado: &f{worked}"
+    - "&7Eficiencia: &f{eff}"
+    "fuel-name": "&6Combustible"
+    "fuel-lore":
+    - "&7Consumido: &f{consumed}"
+    "status-name": "&fEstados"
+    "top-name": "&bMás productivos"
+    "perf-name": "&cRendimiento del servidor"
+    "perf-lore":
+    - "&7Factor de carga: &f{factor}"
+    - "&7TPS estimados: &f{tps}"
+    - "&7Tick medio: &f{avg} ms &7(máx. {max} ms)"
+    - "&7Cola: &f{queue}&7, pendientes: &f{backlog}"
+    - "&7Minions colocados: &f{minions}"
+  "settings":
+    "title": "&8Ajustes"
+    "alerts-name": "&fAlertas: {state}"
+    "alerts-lore":
+    - "&7Avisos de almacén lleno y combustible agotado."
+    "sounds-name": "&fSonidos: {state}"
+    "sounds-lore":
+    - "&7Sonidos de los menús."
+    "lang-name": "&fIdioma: {lang}"
+    "lang-lore":
+    - "&7Disponibles: &f{langs}"
+    - "&eClic para cambiar"
+    "trusted-name": "&fJugadores de confianza ({n})"
+    "trusted-lore":
+    - "&7Pueden usar tus minions según la"
+    - "&7configuración del servidor."
+    - "&eClic para gestionar"
+  "trusted":
+    "title": "&8Jugadores de confianza"
+    "add-title": "&8Añadir jugador"
+    "add-button": "&aAñadir jugador"
+    "show-list": "&fVer lista"
+    "toggle-lore":
+    - "&7Cambia entre la lista y los jugadores conectados."
+    "add-lore":
+    - "&eClic para confiar en este jugador"
+    "remove-lore":
+    - "&eClic para quitar la confianza"
+  "guide":
+    "title": "&8Guía"
+"guide":
+  "basics":
+    "name": "&6Primeros pasos"
+    "text":
+    - "&7Fabrica un minion con su receta y colócalo"
+    - "&7con clic derecho en el suelo. Haz clic derecho"
+    - "&7sobre él para abrir su menú. Shift+clic derecho"
+    - "&7recoge lo que ha producido."
+  "fuel":
+    "name": "&6Combustible"
+    "text":
+    - "&7El combustible aumenta la velocidad y la"
+    - "&7producción. Los temporales se gastan con el"
+    - "&7tiempo; los permanentes no se consumen."
+  "upgrades":
+    "name": "&dMejoras"
+    "text":
+    - "&7Cada minion tiene espacios de mejora."
+    - "&7Velocidad, almacén, fundido, compactación,"
+    - "&7recolección automática y más. Algunas son"
+    - "&7exclusivas de una categoría o tier."
+  "storage":
+    "name": "&eAlmacén"
+    "text":
+    - "&7Cuando se llena, el minion se detiene (o"
+    - "&7descarta/suelta, según su comportamiento)."
+    - "&7Los cofres de ampliación añaden espacio."
+  "logistics":
+    "name": "&6Logística"
+    "text":
+    - "&7Envía la producción a tu depósito, a otro"
+    - "&7minion o a un contenedor cercano, con filtro"
+    - "&7de materiales. Requiere envío automático."
+  "spec":
+    "name": "&dEspecializaciones"
+    "text":
+    - "&7Elige una especialización: cada una gana"
+    - "&7algo y pierde algo. Cambiarla tiene coste"
+    - "&7y tiempo de espera."
+  "profiles":
+    "name": "&bPerfiles"
+    "text":
+    - "&7Equilibrado, máxima producción, ahorro de"
+    - "&7combustible, almacén prioritario o selectivo."
+  "offline":
+    "name": "&9Fuera de línea"
+    "text":
+    - "&7Tus minions acumulan producción mientras"
+    - "&7estás fuera, con un límite de horas. Solo si"
+    - "&7su zona estaba preparada; el mundo no cambia."
+  "tiers":
+    "name": "&aTiers y niveles"
+    "text":
+    - "&7Mejora el tier con materiales para ir más"
+    - "&7rápido y almacenar más. Descubrir tipos y"
+    - "&7tiers te da espacios de minion extra."
+"item":
+  "minion":
+    "name": "&6Minion {type} &7T{tier}"
+    "lore":
+    - "&7Categoría: &f{category}"
+    - "&7Tier: &f{tier}"
+    "fresh":
+    - ""
+    - "&eClic derecho en el suelo para colocar"
+    "bound":
+    - ""
+    - "&aContiene los datos de un minion existente"
+    - "&eClic derecho en el suelo para colocar"
+  "fuel":
+    "lore":
+    - "&7Combustible"
+    - "&7Duración: &f{duration}"
+    - ""
+  "upgrade":
+    "lore":
+    - "&7Mejora de minion"
+    - ""
+    "min-tier": "&7Tier mínimo: &f{tier}"
+    "categories": "&7Categorías: &f{categories}"
+  "storage":
+    "lore":
+    - "&7Almacén de ampliación"
+    - "&7Espacios: &f{slots}"
+"effect":
+  "speed": "&7Velocidad: &a{v}"
+  "output": "&7Producción: &a{v}"
+  "storage": "&7Espacios: &a{v}"
+  "fuel-saving": "&7Ahorro de combustible: &a{v}"
+  "xp": "&7Experiencia: &a{v}"
+  "waste": "&7Menos desperdicio: &a{v}"
+  "auto-smelt": "&7Funde los recursos automáticamente"
+  "compact": "&7Compacta los recursos automáticamente"
+  "auto-deposit": "&7Envío automático al destino"
+  "rare": "&7Recursos raros: &a{v}"
+"stand":
+  "name": "&6{type} &7T{tier}"
+"alert":
+  "storage-full": "&cTu minion de {type} en {world} {x}, {y}, {z} tiene el almacén lleno."
+  "fuel-out": "&6A tu minion de {type} en {x}, {y}, {z} se le acabó el combustible."
+"world":
+  "work-block": "&cEse bloque pertenece al trabajo de un minion."
+"craft":
+  "discovered": "&aHas descubierto un nuevo minion."
+"history":
+  "transferred": "Traspasado a {arg}"
+  "placed": "Colocado"
+  "placed-again": "Colocado de nuevo"
+  "picked-up": "Recogido"
+  "fuel": "Combustible instalado: {arg}"
+  "fuel-removed": "Combustible retirado"
+  "upgrade-add": "Mejora instalada: {arg}"
+  "upgrade-remove": "Mejora retirada: {arg}"
+  "chest-add": "Almacén instalado: {arg}"
+  "chest-remove": "Almacén retirado: {arg}"
+  "tier": "Mejorado al tier {arg}"
+  "spec": "Especialización: {arg}"
+  "profile": "Perfil: {arg}"
+  "collect": "Recogidos {arg} objetos"
+  "fuel-exhausted": "Combustible agotado"
+  "offline": "Fuera de línea: {arg}"
+"cmd":
+  "loading": "&eEl plugin todavía está cargando los datos, inténtalo en unos segundos."
+  "no-permission": "&cNo tienes permiso para hacer eso."
+  "players-only": "&cSolo los jugadores pueden usar este comando."
+  "unknown": "&cSubcomando desconocido. Usa &f/minions help&c."
+  "usage": "&cUso: &f{usage}"
+  "player-not-found": "&cJugador no encontrado: &f{player}"
+  "number-invalid": "&cNúmero no válido."
+  "id-ambiguous": "&cEl id &f{id}&c coincide con varios minions; usa más caracteres."
+  "id-notfound": "&cNo existe ningún minion con el id &f{id}&c."
+  "help-header": "&8&m      &r &bSourceMinions &8&m      "
+  "help":
+  - "&f/minions &7- Menú principal"
+  - "&f/minions list &7- Tus minions"
+  - "&f/minions stats &7- Estadísticas globales"
+  - "&f/minions production &7- Producción"
+  - "&f/minions collection &7- Colección"
+  - "&f/minions recipes [tipo] &7- Recetas"
+  - "&f/minions guide &7- Guía"
+  - "&f/minions settings &7- Ajustes"
+  - "&f/minions language [código] &7- Idioma"
+  - "&f/minions trust|untrust <jugador> &7- Acceso compartido"
+  - "&f/minions trusted &7- Jugadores de confianza"
+  - "&f/minions remove &7- Recoge el minion al que miras"
+  "help-admin":
+  - "&c/minions give <jugador> <minion|fuel|upgrade|storage> <id> [tier|cantidad] [cantidad]"
+  - "&c/minions reload &7- Recarga la configuración"
+  - "&c/minions remove <id> &7- Elimina un minion"
+  - "&c/minions admin <info|perf|save|setslots|near|tp|open|wake|stands>"
+  "reloaded": "&aConfiguración recargada. Los datos y los minions activos no se han tocado."
+  "reload-failed": "&cNo se pudo recargar: {error}"
+  "language-list": "&7Idiomas disponibles: &f{langs}"
+  "language-set": "&aIdioma cambiado a &f{lang}&a."
+  "language-invalid": "&cIdioma no disponible. Opciones: &f{langs}"
+  "trust-disabled": "&cEl acceso compartido está desactivado."
+  "trust-self": "&cNo puedes añadirte a ti mismo."
+  "trust-added": "&aAhora confías en &f{player}&a."
+  "trust-removed": "&aYa no confías en &f{player}&a."
+  "trust-already": "&e{player} ya está en tu lista."
+  "trust-not": "&e{player} no está en tu lista."
+  "trusted-empty": "&7No has añadido a nadie."
+  "trusted-list": "&7Jugadores de confianza: &f{list}"
+  "give-ok": "&aEntregado &f{amount}x {item}&a a &f{player}&a."
+  "give-received": "&aHas recibido &f{amount}x {item}&a."
+  "give-unknown-id": "&cId desconocido: &f{id}"
+  "remove-look": "&cMira directamente a un minion (hasta 6 bloques)."
+  "remove-deleted": "&aMinion &f{id}&a eliminado definitivamente."
+  "admin-info":
+  - "&bSourceMinions &f{version}"
+  - "&7Tipos: &f{types}&7, minions: &f{minions} &7(colocados: &f{placed}&7)"
+  - "&7Jugadores con datos: &f{players}&7, pendientes de guardar: &f{dirty}"
+  - "&7Archivos escritos: &f{files}"
+  "admin-minion":
+  - "&7Id: &f{id}"
+  - "&7Tipo: &f{type} &7(conocido: {known}) Tier: &f{tier}"
+  - "&7Dueño: &f{owner}"
+  - "&7Estado: &f{status}"
+  - "&7Posición: &f{world} {x}, {y}, {z} &7(colocado: {placed})"
+  - "&7Almacén: &f{used}&7/&f{size}&7, producido: &f{produced}"
+  - "&7Revisión del objeto: &f{rev}"
+  "admin-perf":
+  - "&bRendimiento"
+  - "&7Factor: &f{factor}&7, TPS: &f{tps}"
+  - "&7Ejecuciones: &f{runs}&7, tick medio: &f{avg} ms&7, máx: &f{max} ms&7, último: &f{last} ms"
+  - "&7Acciones: &f{actions}&7, puestas al día: &f{catchups}"
+  - "&7Cola: &f{queue}&7, puestas al día: &f{catchupq}&7, stands: &f{standq}"
+  - "&7Operaciones pesadas aplazadas: &f{deferred}&7, pendientes: &f{backlog}"
+  "admin-saved": "&aSe pusieron en cola &f{n}&a archivos de jugador para guardar."
+  "admin-slots": "&aEspacios extra de &f{player}&a: &f{n}"
+  "admin-none": "&7No hay minions cerca."
+  "admin-near-header": "&b{n} minions en {radius} bloques:"
+  "admin-near-entry": "&8- &f{id} &7{type} T{tier} &8({owner}) &7{x}, {y}, {z}"
+  "admin-not-placed": "&cEse minion no está colocado."
+  "admin-tp": "&aTeletransportado al minion &f{id}&a."
+  "admin-woke": "&aMinion &f{id}&a reactivado."
+  "admin-stands": "&aSe pidió regenerar los soportes de &f{n}&a minions."

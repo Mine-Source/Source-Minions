@@ -1,0 +1,62 @@
+name: SourceMinions
+version: "${project.version}"
+main: com.minesource.sourceminions.SourceMinionsPlugin
+api-version: "1.21"
+author: MineSource
+authors: [MineSource]
+description: Advanced, self-contained minion system with offline simulation, logistics and adaptive performance.
+website: https://github.com/minesource
+load: POSTWORLD
+
+commands:
+  minions:
+    description: Open the minions menu or run a sub-command.
+    usage: /<command> [help|list|stats|collection|give|reload|admin|remove|trust|untrust|language|guide|recipes]
+    aliases: [minion, sminions]
+
+permissions:
+  sourceminions.use:
+    description: Open the menus and manage own minions.
+    default: true
+  sourceminions.place:
+    description: Place minions.
+    default: true
+  sourceminions.craft:
+    description: Craft minions, fuels and upgrades.
+    default: true
+  sourceminions.list:
+    description: Use /minions list.
+    default: true
+  sourceminions.stats:
+    description: Use /minions stats.
+    default: true
+  sourceminions.collection:
+    description: Use /minions collection.
+    default: true
+  sourceminions.share:
+    description: Trust other players on own minions.
+    default: true
+  sourceminions.remote:
+    description: Open the menu of a minion from the list without being nearby.
+    default: true
+  sourceminions.give:
+    description: Give minions and items.
+    default: op
+  sourceminions.reload:
+    description: Reload the configuration.
+    default: op
+  sourceminions.admin:
+    description: Administrative commands.
+    default: op
+  sourceminions.remove.admin:
+    description: Permanently remove any minion.
+    default: op
+  sourceminions.bypass.limit:
+    description: Ignore the minion slot limit.
+    default: false
+  sourceminions.bypass.access:
+    description: Open and manage minions of other players.
+    default: op
+  sourceminions.slots.*:
+    description: Documentation node. Grant sourceminions.slots.<n> to set a permission-based slot limit.
+    default: false
