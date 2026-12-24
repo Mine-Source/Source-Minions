@@ -19,9 +19,11 @@
 - Añadida cola persistente de excedentes offline para la política DROP; solo se generan cuando el chunk del minion está cargado y con presupuesto por ejecución.
 - Player data format elevado a 2; format 1 sigue siendo legible sin migración destructiva.
 - El drenaje se ejecuta tras catch-up y al cargar el chunk/iniciar con el chunk ya cargado.
-- Pendiente: validación runtime de reinicios, entregas parciales y estadísticas.
+- Recarga segura: valida sintaxis de todos los YAML editables y prepara Settings, catálogos e idioma antes de sustituir el estado activo.
+- Pendiente: validación semántica exhaustiva y rollback transaccional de recetas.
+- Pendiente: validación runtime de reinicios, entregas parciales, estadísticas y límites de entrega tras apagados abruptos.
 
-## Siguiente fase (requiere autorización)
-1. Compilar con `mvn clean package` (o por GitHub Actions) y corregir errores.
+## Siguiente fase
+1. Revisar CI de los últimos cambios y corregir cualquier error de compilación.
 2. Probar en Paper 1.21.x: colocar/recoger, combustible, mejoras, logística, offline, reinicio con datos.
 3. Medir rendimiento con muchos minions y ajustar `performance.yml`.
