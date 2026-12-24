@@ -169,3 +169,9 @@ specializations:
     cooldown-minutes: 120
     cost: ["EMERALD:16"]
     effects: { rare-mult: 3.0, speed: -0.15 }             # rare drops x3, much slower
+
+# ----------------------------------------------------------------------------
+# Update notifications
+# ----------------------------------------------------------------------------
+updates:
+  enabled: true                 # Checks the latest stable GitHub Release asynchronously.
