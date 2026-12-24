@@ -29,6 +29,63 @@ public final class ItemRegistry {
     private volatile Map<Material, Material> smelting = Map.of();
     private volatile Map<Material, Compact> compacting = Map.of();
 
+    /** Validates editable item catalogs before a reload can replace the active registry. */
+    public void loadStrict(YamlConfiguration fuelsYml, YamlConfiguration upgradesYml, Logger log) {
+        ConfigurationSection fs = fuelsYml.getConfigurationSection("fuels");
+        if (fs != null) {
+            for (String id : fs.getKeys(false)) {
+                ConfigurationSection fuel = fs.getConfigurationSection(id);
+                if (fuel == null) throw new IllegalArgumentException("fuels.yml: fuels." + id + " must be a section");
+                Material material = Items.material(fuel.getString("material"), null);
+                if (material == null || material.isAir()) {
+                    throw new IllegalArgumentException("fuels.yml: fuels." + id + ".material is invalid");
+                }
+                if (!fuel.getBoolean("permanent", false) && fuel.getDouble("duration-minutes", 30) <= 0) {
+                    throw new IllegalArgumentException("fuels.yml: fuels." + id + ".duration-minutes must be positive");
+                }
+            }
+        }
+        ConfigurationSection us = upgradesYml.getConfigurationSection("upgrades");
+        if (us != null) {
+            for (String id : us.getKeys(false)) {
+                ConfigurationSection upgrade = us.getConfigurationSection(id);
+                if (upgrade == null) throw new IllegalArgumentException("upgrades.yml: upgrades." + id + " must be a section");
+                Material material = Items.material(upgrade.getString("material"), null);
+                if (material == null || material.isAir()) {
+                    throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".material is invalid");
+                }
+                for (String category : upgrade.getStringList("categories")) {
+                    if (!category.equalsIgnoreCase("ALL") && Category.parse(category, null) == null) {
+                        throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".categories contains invalid value '" + category + "'");
+                    }
+                }
+            }
+        }
+        ConfigurationSection smelting = upgradesYml.getConfigurationSection("processing.smelting");
+        if (smelting != null) {
+            for (String key : smelting.getKeys(false)) {
+                Material input = Items.material(key, null);
+                Material output = Items.material(smelting.getString(key), null);
+                if (input == null || input.isAir() || output == null || output.isAir()) {
+                    throw new IllegalArgumentException("upgrades.yml: invalid processing.smelting rule '" + key + "'");
+                }
+            }
+        }
+        ConfigurationSection compacting = upgradesYml.getConfigurationSection("processing.compacting");
+        if (compacting != null) {
+            for (String key : compacting.getKeys(false)) {
+                ConfigurationSection rule = compacting.getConfigurationSection(key);
+                Material input = Items.material(key, null);
+                Material output = rule == null ? null : Items.material(rule.getString("to"), null);
+                int amount = rule == null ? 0 : rule.getInt("amount", 9);
+                if (input == null || input.isAir() || output == null || output.isAir() || input == output || amount < 2) {
+                    throw new IllegalArgumentException("upgrades.yml: invalid processing.compacting rule '" + key + "'");
+                }
+            }
+        }
+        load(fuelsYml, upgradesYml, log);
+    }
+
     public void load(YamlConfiguration fuelsYml, YamlConfiguration upgradesYml, Logger log) {
         Map<String, FuelDef> f = new LinkedHashMap<>();
         ConfigurationSection fs = fuelsYml.getConfigurationSection("fuels");
