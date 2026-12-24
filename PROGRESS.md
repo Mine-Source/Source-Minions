@@ -21,7 +21,7 @@
 - Player data format elevado a 2; format 1 sigue siendo legible sin migración destructiva.
 - El drenaje se ejecuta tras catch-up y al cargar el chunk/iniciar con el chunk ya cargado.
 - Recarga segura: valida sintaxis de todos los YAML editables, valida catálogos de minions/fuels/upgrades/procesamiento y prepara Settings, catálogos e idioma antes de sustituir el estado activo.
-- Pendiente: validación de rangos escalares de Settings y rollback transaccional de recetas.
+- Fase de recarga segura completada por CI; queda pendiente la validación funcional en servidor.
 - Pendiente: validación runtime de reinicios, entregas parciales, estadísticas y límites de entrega tras apagados abruptos.
 
 ## Siguiente fase
