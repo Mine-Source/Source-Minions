@@ -183,11 +183,23 @@ public final class SourceMinionsPlugin extends JavaPlugin {
         nextLang.load(nextSettings.language, nextSettings.prefix);
 
         // Commit the validated snapshot only after all staged components have loaded.
+        Settings previousSettings = settings;
+        TypeRegistry previousTypes = types;
+        ItemRegistry previousItems = items;
+        Lang previousLang = lang;
         settings = nextSettings;
         types = nextTypes;
         items = nextItems;
         lang = nextLang;
-        recipes.reload();
+        try {
+            recipes.reload();
+        } catch (RuntimeException ex) {
+            settings = previousSettings;
+            types = previousTypes;
+            items = previousItems;
+            lang = previousLang;
+            throw ex;
+        }
         if (started) {
             minions.onReload();
             menus.refreshAll();
