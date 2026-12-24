@@ -470,7 +470,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
                     "status", plugin.lang().tr(plugin.lang().langOf(s), "status." + m.status.name()),
                     "world", String.valueOf(m.worldName), "x", String.valueOf(m.x), "y", String.valueOf(m.y), "z", String.valueOf(m.z),
                     "placed", String.valueOf(m.placed), "used", String.valueOf(m.vault.used()), "size", String.valueOf(m.vault.size()),
-                    "produced", Text.num(m.stats.totalProduced), "rev", String.valueOf(m.itemRev),
+                    "produced", Text.num(m.stats.totalProduced), "pending", Text.num(m.pendingDrops.values().stream().mapToLong(Long::longValue).sum()), "rev", String.valueOf(m.itemRev),
                     "known", String.valueOf(t != null))) {
                 s.sendMessage(line);
             }
