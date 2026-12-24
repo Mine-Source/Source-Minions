@@ -62,10 +62,10 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 
 ## Track B — market-average parity (1.2.x)
 
-### B1. Progression that rewards play
-- Resource collections with milestones, unlocks and rewards.
-- Per-minion XP/levels and optional owner skill XP.
-- Discovery rewards and configurable slot progression.
+### B1. Progression that rewards play — IN PROGRESS
+- Existing baseline: per-minion XP/levels, discovered type/tier collection and discovery-based slot progression.
+- B1.1 implemented: cumulative lifetime production milestones grant additional minion slots; thresholds are configurable, strictly validated, visible in the collection GUI and can be disabled. No new player-data fields or migration are needed because rewards derive from the persisted production total.
+- Remaining: per-material collection tiers, milestone unlocks beyond slots, optional owner skill XP and broader configurable reward definitions.
 - Acceptance: progression is configurable, data-driven and can be disabled by server owners.
 
 ### B2. Better upgrade system
