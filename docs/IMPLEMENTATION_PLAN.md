@@ -64,7 +64,8 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 
 ### B1. Progression that rewards play — IN PROGRESS
 - Existing baseline: per-minion XP/levels, discovered type/tier collection and discovery-based slot progression.
-- B1.1 implemented and CI-verified (JDK 21 build + artifact): cumulative lifetime production milestones grant additional minion slots; thresholds are configurable, strictly validated, visible in the collection GUI and can be disabled. No new player-data fields or migration are needed because rewards derive from the persisted production total.
+- B1.1 implemented and CI-verified (run #108, JDK 21 build + artifact): cumulative lifetime production milestones grant additional minion slots; thresholds are configurable, strictly validated, visible in the collection GUI and can be disabled. No new player-data fields or migration are needed because rewards derive from the persisted production total.
+- Progression hardening: XP gains reject non-finite values and saturate safely at the long limit; lifetime and per-material production counters also saturate instead of wrapping negative.
 - Remaining: per-material collection tiers, milestone unlocks beyond slots, optional owner skill XP and broader configurable reward definitions.
 - Acceptance: progression is configurable, data-driven and can be disabled by server owners.
 
