@@ -714,6 +714,7 @@
   - "&7Estado: &f{status}"
   - "&7Posición: &f{world} {x}, {y}, {z} &7(colocado: {placed})"
   - "&7Almacén: &f{used}&7/&f{size}&7, producido: &f{produced}"
+  - "&7Excedente DROP pendiente: &f{pending}"
   - "&7Revisión del objeto: &f{rev}"
   "admin-perf":
   - "&bRendimiento"
