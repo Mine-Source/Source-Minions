@@ -26,9 +26,21 @@ public final class TypeRegistry {
     private volatile Map<String, TypeDef> types = Map.of();
 
     public void load(YamlConfiguration y, Logger log) {
+        load(y, log, false);
+    }
+
+    /** Strict staged load used by /minions reload: reject the whole catalog instead of silently skipping entries. */
+    public void loadStrict(YamlConfiguration y, Logger log) {
+        load(y, log, true);
+    }
+
+    private void load(YamlConfiguration y, Logger log, boolean strict) {
         Map<String, TypeDef> next = new LinkedHashMap<>();
         ConfigurationSection cats = y.getConfigurationSection("categories");
         ConfigurationSection ts = y.getConfigurationSection("types");
+        if (strict && ts == null) {
+            throw new IllegalArgumentException("minion-types.yml: missing 'types' section");
+        }
         if (ts != null) {
             for (String id : ts.getKeys(false)) {
                 ConfigurationSection s = ts.getConfigurationSection(id);
@@ -38,9 +50,15 @@ public final class TypeRegistry {
                 try {
                     next.put(id.toLowerCase(Locale.ROOT), parse(id.toLowerCase(Locale.ROOT), s, cats));
                 } catch (Exception ex) {
+                    if (strict) {
+                        throw new IllegalArgumentException("minion-types.yml: types." + id + ": " + ex.getMessage(), ex);
+                    }
                     log.warning("Minion type '" + id + "' skipped: " + ex.getMessage());
                 }
             }
+        }
+        if (strict && next.isEmpty()) {
+            throw new IllegalArgumentException("minion-types.yml: no enabled, valid minion types");
         }
         types = next;
         log.info("Loaded " + next.size() + " minion types.");
@@ -62,12 +80,15 @@ public final class TypeRegistry {
         List<ResourceDef> res = new ArrayList<>();
         for (Map<?, ?> m : s.getMapList("resources")) {
             Material mat = Items.material(String.valueOf(m.get("item")), null);
-            if (mat == null) {
-                throw new IllegalArgumentException("unknown resource item " + m.get("item"));
+            if (mat == null || mat.isAir()) {
+                throw new IllegalArgumentException("unknown or empty resource item " + m.get("item"));
             }
             int min = num(m.get("min"), 1);
-            int max = Math.max(min, num(m.get("max"), min));
-            int weight = Math.max(1, num(m.get("weight"), 100));
+            int max = num(m.get("max"), min);
+            int weight = num(m.get("weight"), 100);
+            if (min < 1 || max < min || weight < 1) {
+                throw new IllegalArgumentException("invalid min/max/weight for resource " + mat.name());
+            }
             boolean rare = m.get("rare") != null && Boolean.parseBoolean(String.valueOf(m.get("rare")));
             res.add(new ResourceDef(mat, min, max, weight, rare));
         }
