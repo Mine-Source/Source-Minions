@@ -318,7 +318,7 @@ public final class PlayerDataCodec {
             for (String key : pendingDrops.getKeys(false)) {
                 Material material = Material.matchMaterial(key);
                 long amount = pendingDrops.getLong(key, 0);
-                if (material != null && amount > 0) {
+                if (material != null && !material.isAir() && amount > 0) {
                     m.pendingDrops.put(material, amount);
                 }
             }
