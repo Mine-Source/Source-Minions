@@ -13,7 +13,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 - GitHub Actions now creates releases only from explicit version tags (v*).
 - Player data format 2 persists overflow drops; format 1 remains readable.
 - Configuration reload validates YAML syntax, Settings ranges and minion/fuel/upgrade/processing catalogs; recipe changes are validated and rolled back together with the staged plugin snapshot.
-- `/minions admin info <id>` reports pending DROP overflow.
+- `/minions admin info <id>` reports pending DROP overflow; `/minions admin perf` reports its scheduler queue.
 - Ordinary pushes and pull requests build and upload an artifact without creating releases.
 - Release tags are checked for semantic-version format and exact `pom.xml` version match; superseded CI runs on the same ref are cancelled.
 
