@@ -154,6 +154,12 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
                 "version", plugin.getDescription().getVersion(),
                 "server", Bukkit.getName() + " " + Bukkit.getBukkitVersion(),
                 "java", System.getProperty("java.version", "unknown"));
+        if (s.hasPermission("sourceminions.admin") && plugin.updates() != null
+                && plugin.updates().isUpdateAvailable()) {
+            plugin.lang().send(s, "cmd.update-available",
+                    "current", plugin.getDescription().getVersion(),
+                    "latest", plugin.updates().latestVersion());
+        }
     }
 
     private void help(CommandSender s) {
