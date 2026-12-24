@@ -159,8 +159,8 @@ public final class ProductionService {
         m.stats.addProduced(out, counted, offline);
         PlayerData pd = plugin.store().get(m.owner);
         if (pd != null && counted > 0) {
-            pd.produced.merge(out, counted, Long::sum);
-            pd.totalProduced += counted;
+            pd.produced.merge(out, counted, ProductionService::saturatingAdd);
+            pd.totalProduced = saturatingAdd(pd.totalProduced, counted);
         }
         plugin.store().markDirty(m.owner);
         return accepted;
