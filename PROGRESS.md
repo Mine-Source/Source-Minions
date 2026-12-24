@@ -19,11 +19,12 @@
 - README enlaza los documentos de actualización.
 - Añadido /minions version y alias /minions about, con versión del plugin, servidor y Java; mensajes ES/EN.
 - Añadida cola persistente de excedentes live/offline para la política DROP; se generan solo con el chunk del minion cargado, con presupuesto por ejecución y drenaje central continuado (máximo configurado 256).
+- /minions admin info <id> muestra el total de excedentes DROP pendientes; /minions admin perf muestra el tamaño de la cola de drenaje.
 - El menú ya cubría todos los estados con descripciones ES/EN; registrado como requisito cerrado de la línea base.
 - Player data format elevado a 2; format 1 sigue siendo legible sin migración destructiva.
 - El drenaje se ejecuta tras catch-up y al cargar el chunk/iniciar con el chunk ya cargado.
 - Recarga segura: valida sintaxis de todos los YAML editables, valida catálogos de minions/fuels/upgrades/procesamiento y prepara Settings, catálogos e idioma antes de sustituir el estado activo.
-- Fase de recarga segura completada por CI; queda pendiente la validación funcional en servidor.
+- Fase de recarga segura completada por CI: valida rangos escalares, catálogos y rollback transaccional de recetas; queda pendiente la validación funcional en servidor.
 - Pendiente: validación runtime de reinicios, entregas parciales, estadísticas y límites de entrega tras apagados abruptos.
 
 ## Siguiente fase
