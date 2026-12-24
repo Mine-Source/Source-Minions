@@ -171,6 +171,7 @@ public final class MinionManager {
                 World w = world(m);
                 if (w != null && w.isChunkLoaded(m.x >> 4, m.z >> 4)) {
                     plugin.scheduler().requestStand(m);
+                    plugin.production().flushPendingDrops(m);
                 }
                 plugin.scheduler().wake(m);
             }
@@ -418,6 +419,7 @@ public final class MinionManager {
         for (Minion m : new ArrayList<>(list)) {
             if (m.placed && (m.x >> 4) == cx && (m.z >> 4) == cz) {
                 plugin.scheduler().requestStand(m);
+                plugin.production().flushPendingDrops(m);
             }
             plugin.scheduler().wake(m);
         }
