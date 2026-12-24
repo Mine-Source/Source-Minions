@@ -27,6 +27,12 @@
 - Fase de recarga segura completada por CI: valida rangos escalares, catálogos y rollback transaccional de recetas; queda pendiente la validación funcional en servidor.
 - Pendiente: validación runtime de reinicios, entregas parciales, estadísticas y límites de entrega tras apagados abruptos.
 
+## Progresión B1
+- B1.1 implementado: hitos configurables de producción acumulada otorgan espacios adicionales de minions; se muestran en la GUI de colección y se pueden desactivar.
+- Los hitos se derivan de total-produced ya persistido; no requieren migración de datos.
+- La recarga segura valida que los hitos sean números enteros positivos y estrictamente crecientes.
+- Pendiente: CI de esta subfase y validación runtime; después, colección por material, desbloqueos y recompensas configurables más amplias.
+
 ## Siguiente fase
 1. Revisar CI de los últimos cambios y corregir cualquier error de compilación.
 2. Probar en Paper 1.21.x: colocar/recoger, combustible, mejoras, logística, offline, reinicio con datos.
