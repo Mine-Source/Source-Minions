@@ -38,7 +38,8 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 - Define explicit offline semantics for STOP, DISCARD and DROP.
 - Never spawn entities or modify unloaded worlds during catch-up.
 - Persist offline DROP overflow per material on the minion and drain it only when the minion's own chunk is loaded, with a per-call spawn budget.
-- Ensure statistics count accepted, discarded and pending items separately.
+- Keep production statistics tied to generated output; pending delivery remains separately visible in persistent state.
+- Document and validate the unavoidable crash window between spawning a world item and saving the cleared pending queue.
 - Implemented: pending DROP items are serialized in player YAML (format 2), and chunk-load/startup draining is bounded by `max-drop-items-per-action`.
 - Remaining: verify live/offline statistics semantics, data migration/recovery and repeated chunk-load draining on a server.
 - Acceptance: no silent loss, duplication or world mutation during offline catch-up; pending amounts survive restart and are eventually delivered.
