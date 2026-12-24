@@ -13,7 +13,8 @@
 - Añadido CHANGELOG.md y política de versiones semánticas.
 - Añadido docs/RELEASE_PROCESS.md con el ciclo de desarrollo, compatibilidad de datos/configuración y checklist de publicación.
 - Añadido docs/IMPLEMENTATION_PLAN.md con prioridades 1.1.x, paridad de mercado, diferenciación y fiabilidad.
-- CI ajustado para compilar todas las ramas y PRs; las releases estables solo se crean con tags v*.
+- CI ajustado para compilar todas las ramas y PRs; las releases estables solo se crean con tags semánticos vMAJOR.MINOR.PATCH que coinciden con pom.xml.
+- Los builds antiguos de la misma referencia se cancelan para evitar colas de CI innecesarias.
 - README enlaza los documentos de actualización.
 - Añadido /minions version y alias /minions about, con versión del plugin, servidor y Java; mensajes ES/EN.
 - Añadida cola persistente de excedentes live/offline para la política DROP; se generan solo con el chunk del minion cargado, con presupuesto por ejecución y drenaje central continuado (máximo configurado 256).
