@@ -74,6 +74,10 @@ public final class MinionScheduler implements Runnable {
         return catchupQueue.size();
     }
 
+    public int dropQueueSize() {
+        return dropQueue.size();
+    }
+
     public int standQueueSize() {
         return standQueue.size();
     }
