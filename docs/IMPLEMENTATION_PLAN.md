@@ -24,7 +24,7 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 ### A2. Operator diagnostics — DONE
 - Added /minions version (also /minions about) with plugin version, server implementation/version and Java version.
 - Existing `/minions admin info` reports plugin version, type/minion counts, placed minions, loaded players, dirty saves and written files.
-- Existing `/minions admin perf` reports TPS, performance factor, run timing, actions, catch-ups, scheduler queues, deferred work and backlog.
+- Existing `/minions admin perf` reports TPS, performance factor, run timing, actions, catch-ups, scheduler queues (including pending DROP delivery), deferred work and backlog.
 - `/minions version` and `/minions about` expose plugin, server and Java versions; admin diagnostics remain permission-protected and read-only.
 - Acceptance: operators can identify the build and inspect scheduler/persistence health without exposing player inventory or private data.
 
