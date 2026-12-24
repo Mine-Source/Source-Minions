@@ -6,11 +6,13 @@ All notable changes to SourceMinions are documented here. This project follows S
 
 ### Added
 - Versioned implementation roadmap and release process documentation.
-- Persistent pending-drop delivery for offline DROP-policy overflow.
+- Persistent, bounded pending-drop delivery for live and offline DROP-policy overflow.
 - /minions version (alias: /minions about) showing plugin, server and Java versions.
 
 ### Changed
 - GitHub Actions now creates releases only from explicit version tags (v*).
+- Player data format 2 persists overflow drops; format 1 remains readable.
+- Configuration reload validates YAML syntax and stages settings, catalogs and translations before swapping live state.
 - Reload rejects malformed YAML before changing active settings and stages core registries/language before swapping them.
 - Ordinary pushes and pull requests build and upload an artifact without creating releases.
 
