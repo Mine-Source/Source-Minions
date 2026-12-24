@@ -9,6 +9,14 @@
 - Compilación, pruebas, simulaciones y benchmarks. **Nada ha sido compilado ni ejecutado.**
   Pueden existir errores de compilación o de ejecución que solo aparecerán al validar.
 
+## Trabajo de gestión de versiones (rama work/update-system-v1)
+- Añadido CHANGELOG.md y política de versiones semánticas.
+- Añadido docs/RELEASE_PROCESS.md con el ciclo de desarrollo, compatibilidad de datos/configuración y checklist de publicación.
+- Añadido docs/IMPLEMENTATION_PLAN.md con prioridades 1.1.x, paridad de mercado, diferenciación y fiabilidad.
+- CI ajustado para compilar todas las ramas y PRs; las releases estables solo se crean con tags v*.
+- README enlaza los documentos de actualización.
+- Estos cambios documentales/CI no alteran el formato de datos ni el comportamiento del plugin.
+
 ## Siguiente fase (requiere autorización)
 1. Compilar con `mvn clean package` (o por GitHub Actions) y corregir errores.
 2. Probar en Paper 1.21.x: colocar/recoger, combustible, mejoras, logística, offline, reinicio con datos.
