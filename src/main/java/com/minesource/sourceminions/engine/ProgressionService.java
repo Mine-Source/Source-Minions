@@ -107,12 +107,44 @@ public final class ProgressionService {
     /** Total simultaneous placed minions allowed. Pass the online player (if any) to include permission slots. */
     public int slotLimit(PlayerData pd, Player online) {
         Settings s = plugin.settings();
-        int auto = s.baseSlots + discoverySlots(pd);
+        int auto = s.baseSlots + discoverySlots(pd) + collectionSlots(pd);
         int total = Math.max(auto, permissionSlots(online)) + pd.bonusSlots;
         return Math.min(s.maxSlots, Math.max(0, total));
     }
 
     // ------------------------------------------------------------- collection
+    /** Number of resource-production milestones reached; each grants one additional slot. */
+    public int collectionSlots(PlayerData pd) {
+        Settings s = plugin.settings();
+        if (!s.collectionEnabled) {
+            return 0;
+        }
+        long produced = Math.max(0L, pd.totalProduced);
+        int reached = 0;
+        for (long milestone : s.collectionSlotMilestones) {
+            if (produced < milestone) {
+                break;
+            }
+            reached++;
+        }
+        return reached;
+    }
+
+    /** Next resource milestone, or zero when disabled/all milestones are complete. */
+    public long nextCollectionMilestone(PlayerData pd) {
+        Settings s = plugin.settings();
+        if (!s.collectionEnabled) {
+            return 0;
+        }
+        long produced = Math.max(0L, pd.totalProduced);
+        for (long milestone : s.collectionSlotMilestones) {
+            if (produced < milestone) {
+                return milestone;
+            }
+        }
+        return 0;
+    }
+
     /** Registers a (type,tier) as discovered. Returns true when it is new. */
     public boolean discover(PlayerData pd, String typeId, int tier) {
         boolean added = pd.discovered.add(key(typeId, tier));
