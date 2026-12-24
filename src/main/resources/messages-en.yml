@@ -722,6 +722,7 @@
   - "&7Runs: &f{runs}&7, average tick: &f{avg} ms&7, max: &f{max} ms&7, last: &f{last} ms"
   - "&7Actions: &f{actions}&7, catch-ups: &f{catchups}"
   - "&7Queue: &f{queue}&7, catch-up queue: &f{catchupq}&7, stands: &f{standq}"
+  - "&7Pending DROP queue: &f{dropq}"
   - "&7Deferred heavy operations: &f{deferred}&7, backlog: &f{backlog}"
   "admin-saved": "&aQueued &f{n}&a player files for saving."
   "admin-slots": "&aExtra slots of &f{player}&a: &f{n}"
