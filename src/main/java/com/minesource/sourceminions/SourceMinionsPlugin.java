@@ -28,6 +28,7 @@ import com.minesource.sourceminions.registry.ItemRegistry;
 import com.minesource.sourceminions.registry.RecipeManager;
 import com.minesource.sourceminions.registry.TypeRegistry;
 import com.minesource.sourceminions.storage.DataStore;
+import com.minesource.sourceminions.update.VersionChecker;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
@@ -62,6 +63,7 @@ public final class SourceMinionsPlugin extends JavaPlugin {
     private RecipeManager recipes;
     private MenuManager menus;
     private boolean started;
+    private VersionChecker updates;
 
     @Override
     public void onEnable() {
@@ -123,12 +125,17 @@ public final class SourceMinionsPlugin extends JavaPlugin {
                 recipes.discoverFor(p);
             }
             started = true;
+            updates = new VersionChecker(this);
+            updates.start();
             getLogger().info("SourceMinions ready: " + types.size() + " types, " + minions.size() + " minions.");
         });
     }
 
     @Override
     public void onDisable() {
+        if (updates != null) {
+            updates.stop();
+        }
         if (scheduler != null) {
             scheduler.stop();
         }
@@ -207,6 +214,10 @@ public final class SourceMinionsPlugin extends JavaPlugin {
                 recipes.discoverFor(p);
             }
         }
+    }
+
+    public VersionChecker updates() {
+        return updates;
     }
 
     public boolean isStarted() {
