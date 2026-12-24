@@ -16,7 +16,10 @@
 - CI ajustado para compilar todas las ramas y PRs; las releases estables solo se crean con tags v*.
 - README enlaza los documentos de actualización.
 - Añadido /minions version y alias /minions about, con versión del plugin, servidor y Java; mensajes ES/EN.
-- Estos cambios documentales/CI no alteran el formato de datos ni el comportamiento del plugin.
+- Añadida cola persistente de excedentes offline para la política DROP; solo se generan cuando el chunk del minion está cargado y con presupuesto por ejecución.
+- Player data format elevado a 2; format 1 sigue siendo legible sin migración destructiva.
+- El drenaje se ejecuta tras catch-up y al cargar el chunk/iniciar con el chunk ya cargado.
+- Pendiente: validación runtime de reinicios, entregas parciales y estadísticas.
 
 ## Siguiente fase (requiere autorización)
 1. Compilar con `mvn clean package` (o por GitHub Actions) y corregir errores.
