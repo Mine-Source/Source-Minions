@@ -44,11 +44,11 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 - Remaining: verify live/offline statistics semantics, data migration/recovery and repeated chunk-load draining on a server.
 - Acceptance: no silent loss, duplication or world mutation during offline catch-up; pending amounts survive restart and are eventually delivered.
 
-### A5. Player-facing clarity — PLANNED
-- Explain why a minion is idle and show the actionable requirement in its menu.
-- Make storage overflow, fuel exhaustion, unloaded chunks and scheduler throttling understandable.
-- Ensure Spanish and English message keys stay in sync.
-- Acceptance: every non-working status gives a useful next action.
+### A5. Player-facing clarity — DONE (baseline coverage)
+- Existing minion menu shows a localized status and matching explanation for every `MinionStatus` value.
+- Storage-full, blocked-area, missing-requirement, entity-limit, owner-offline, unloaded-area and scheduler-throttling states have Spanish and English descriptions.
+- Both language bundles contain the same status keys.
+- Future status additions must add both translations and an actionable explanation.
 
 ## Track B — market-average parity (1.2.x)
 
