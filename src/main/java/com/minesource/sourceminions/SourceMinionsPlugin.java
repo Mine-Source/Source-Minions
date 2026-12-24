@@ -169,12 +169,12 @@ public final class SourceMinionsPlugin extends JavaPlugin {
         nextSettings.intervalTicks = oldSettings.intervalTicks;
 
         TypeRegistry nextTypes = new TypeRegistry();
-        nextTypes.load(ConfigFiles.load(this, "minion-types.yml"), getLogger());
+        nextTypes.loadStrict(ConfigFiles.load(this, "minion-types.yml"), getLogger());
         if (nextTypes.size() == 0 && types.size() > 0) {
             throw new IllegalStateException("minion-types.yml produced no valid minion types; previous configuration kept");
         }
         ItemRegistry nextItems = new ItemRegistry();
-        nextItems.load(ConfigFiles.load(this, "fuels.yml"), ConfigFiles.load(this, "upgrades.yml"), getLogger());
+        nextItems.loadStrict(ConfigFiles.load(this, "fuels.yml"), ConfigFiles.load(this, "upgrades.yml"), getLogger());
         Lang nextLang = new Lang(this, id -> {
             PlayerData pd = store == null ? null : store.get(id);
             return pd == null ? null : pd.lang;
