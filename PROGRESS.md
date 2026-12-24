@@ -5,9 +5,9 @@
 - Revisión estática: claves de mensajes (todas las claves usadas existen en ambos idiomas), imports, firmas.
 - Workflow de GitHub Actions para compilar y publicar el JAR.
 
-## NO hecho (por instrucción: fase de validación sin autorizar)
-- Compilación, pruebas, simulaciones y benchmarks. **Nada ha sido compilado ni ejecutado.**
-  Pueden existir errores de compilación o de ejecución que solo aparecerán al validar.
+## Validación
+- GitHub Actions ha compilado con éxito los checkpoints de implementación indicados en sus ejecuciones; los cambios posteriores siguen pendientes de CI.
+- No se han ejecutado pruebas de servidor, simulaciones de juego ni benchmarks. La compilación no demuestra todavía el comportamiento runtime.
 
 ## Trabajo de gestión de versiones (rama work/update-system-v1)
 - Añadido CHANGELOG.md y política de versiones semánticas.
@@ -16,12 +16,12 @@
 - CI ajustado para compilar todas las ramas y PRs; las releases estables solo se crean con tags v*.
 - README enlaza los documentos de actualización.
 - Añadido /minions version y alias /minions about, con versión del plugin, servidor y Java; mensajes ES/EN.
-- Añadida cola persistente de excedentes live/offline para la política DROP; se generan solo con el chunk del minion cargado, con presupuesto por ejecución y drenaje central continuado.
+- Añadida cola persistente de excedentes live/offline para la política DROP; se generan solo con el chunk del minion cargado, con presupuesto por ejecución y drenaje central continuado (máximo configurado 256).
 - El menú ya cubría todos los estados con descripciones ES/EN; registrado como requisito cerrado de la línea base.
 - Player data format elevado a 2; format 1 sigue siendo legible sin migración destructiva.
 - El drenaje se ejecuta tras catch-up y al cargar el chunk/iniciar con el chunk ya cargado.
-- Recarga segura: valida sintaxis de todos los YAML editables y prepara Settings, catálogos e idioma antes de sustituir el estado activo.
-- Pendiente: validación semántica exhaustiva y rollback transaccional de recetas.
+- Recarga segura: valida sintaxis de todos los YAML editables, valida catálogos de minions/fuels/upgrades/procesamiento y prepara Settings, catálogos e idioma antes de sustituir el estado activo.
+- Pendiente: validación de rangos escalares de Settings y rollback transaccional de recetas.
 - Pendiente: validación runtime de reinicios, entregas parciales, estadísticas y límites de entrega tras apagados abruptos.
 
 ## Siguiente fase
