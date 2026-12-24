@@ -57,7 +57,7 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 - Notifies online administrators with `sourceminions.admin`; `/minions version` repeats the notice when an update is available.
 - Controlled by `updates.enabled` in config.yml (enabled by default).
 - Uses GitHub's latest-release endpoint, which excludes drafts and prereleases. It never downloads, replaces or restarts the server JAR.
-- Remaining: compile/CI verification and runtime verification with network disabled, rate-limited and with a newer stable release available.
+- CI verification: successful JDK 21 build and artifact upload. Remaining: runtime verification with network disabled, rate-limited and with a newer stable release available.
 - Acceptance: no network request blocks the server thread; feature can be disabled; prereleases are ignored.
 
 ## Track B — market-average parity (1.2.x)
