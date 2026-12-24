@@ -6,6 +6,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 
 ### Added
 - Versioned implementation roadmap and release process documentation.
+- /minions version (alias: /minions about) showing plugin, server and Java versions.
 
 ### Changed
 - GitHub Actions now creates releases only from explicit version tags (v*).
