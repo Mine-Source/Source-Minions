@@ -3,8 +3,7 @@
 Sistema avanzado de minions para **Paper / Spigot 1.21+** (Java 21). Plugin independiente: no necesita
 ningún otro plugin ni base de datos externa, ni NMS.
 
-> Estado: el código está **escrito y revisado estáticamente, pero NO compilado ni probado** (fase de
-> validación pendiente de autorización expresa). Ver `PROGRESS.md`.
+> Estado: las mejoras de la rama de trabajo están implementadas y se validan mediante CI; todavía no se han ejecutado pruebas de servidor ni benchmarks. Ver `PROGRESS.md`.
 
 ## Funciones
 
