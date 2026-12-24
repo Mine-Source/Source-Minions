@@ -27,11 +27,12 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 - Keep diagnostics read-only and permission-aware.
 - Acceptance: console and players can identify the running build without exposing player data. Advanced queue/save/performance diagnostics remain planned.
 
-### A3. Safer configuration reload — PLANNED
-- Validate all configuration files before replacing active settings.
+### A3. Safer configuration reload — IN PROGRESS
+- Validate syntax of all existing editable YAML files before changing live settings; stage Settings, type/item registries and language before committing the new snapshot.
 - Report invalid keys/materials/IDs with file and path.
-- Keep the previous working configuration if reload validation fails.
-- Acceptance: malformed config cannot leave the plugin half-reloaded.
+- Keep the previous working configuration if YAML validation fails or the staged type catalog contains no valid types.
+- Remaining: validate semantic constraints for every config/catalog entry and make recipe registration rollback fully transactional.
+- Acceptance: malformed config cannot leave the plugin half-reloaded; invalid reload preserves current settings, registries, language and recipes.
 
 ### A4. Offline overflow correctness — IN PROGRESS / HIGH
 - Define explicit offline semantics for STOP, DISCARD and DROP.
