@@ -51,12 +51,14 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 - Both language bundles contain the same status keys.
 - Future status additions must add both translations and an actionable explanation.
 
-### A6. Update availability notifications — PLANNED
-- Optional asynchronous check of the latest stable GitHub Release.
-- Notify authorized administrators and show the current/latest version in diagnostics.
-- Cache results, use conservative timeouts and fail silently when GitHub is unavailable or rate-limited.
-- Never download, replace or restart the server JAR automatically.
-- Acceptance: no network request blocks the server thread; feature can be disabled; prereleases are ignored unless explicitly enabled.
+### A6. Update availability notifications — IN PROGRESS
+- Added an optional asynchronous check of the latest stable GitHub Release, scheduled after startup and repeated every six hours.
+- Uses short connect/read timeouts; network failures and rate limits are silent and never block the server thread.
+- Notifies online administrators with `sourceminions.admin`; `/minions version` repeats the notice when an update is available.
+- Controlled by `updates.enabled` in config.yml (enabled by default).
+- Uses GitHub's latest-release endpoint, which excludes drafts and prereleases. It never downloads, replaces or restarts the server JAR.
+- Remaining: compile/CI verification and runtime verification with network disabled, rate-limited and with a newer stable release available.
+- Acceptance: no network request blocks the server thread; feature can be disabled; prereleases are ignored.
 
 ## Track B — market-average parity (1.2.x)
 
