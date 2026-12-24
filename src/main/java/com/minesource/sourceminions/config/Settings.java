@@ -66,6 +66,89 @@ public final class Settings {
     public boolean keepBackups;
     public long rescanMs;
 
+    /** Validates operator-controlled numeric and enum ranges before a reload is committed. */
+    public static void validate(JavaPlugin plugin) {
+        YamlConfiguration c = ConfigFiles.load(plugin, "config.yml");
+        YamlConfiguration st = ConfigFiles.load(plugin, "storage.yml");
+        YamlConfiguration pf = ConfigFiles.load(plugin, "performance.yml");
+
+        range(c.getInt("slots.base", 5), 0, 1000, "config.yml: slots.base");
+        range(c.getInt("slots.max", 60), 1, 1000, "config.yml: slots.max");
+        if (c.getInt("slots.max", 60) < c.getInt("slots.base", 5)) {
+            throw new IllegalArgumentException("config.yml: slots.max must be greater than or equal to slots.base");
+        }
+        range(c.getInt("slots.discoveries-per-slot", 4), 1, 10000, "config.yml: slots.discoveries-per-slot");
+        range(c.getInt("slots.discovery-slot-cap", 25), 0, 1000, "config.yml: slots.discovery-slot-cap");
+        range(c.getInt("minions.area-radius", 2), 1, 3, "config.yml: minions.area-radius");
+        range(c.getInt("minions.upgrade-slots", 2), 0, 3, "config.yml: minions.upgrade-slots");
+        range(c.getInt("minions.max-per-chunk", 16), 1, 1000, "config.yml: minions.max-per-chunk");
+        decimal(c.getDouble("offline.max-hours", 24), 0, 720, "config.yml: offline.max-hours");
+        decimal(c.getDouble("offline.min-gap-seconds", 20), 0, 86400, "config.yml: offline.min-gap-seconds");
+        decimal(c.getDouble("limits.min-delay-seconds", 1.5), 0.2, 3600, "config.yml: limits.min-delay-seconds");
+        decimal(c.getDouble("limits.max-speed-bonus", 3), 0, 100, "config.yml: limits.max-speed-bonus");
+        decimal(c.getDouble("limits.min-speed-bonus", -0.5), -0.99, 0, "config.yml: limits.min-speed-bonus");
+        decimal(c.getDouble("limits.max-output-chance", 1), 0, 100, "config.yml: limits.max-output-chance");
+        decimal(c.getDouble("progression.xp-base", 120), 1, 1.0E12, "config.yml: progression.xp-base");
+        decimal(c.getDouble("progression.xp-growth", 1.3), 1, 100, "config.yml: progression.xp-growth");
+        range(c.getInt("progression.max-level", 30), 1, 10000, "config.yml: progression.max-level");
+        decimal(c.getDouble("progression.speed-bonus-per-level", 0.004), 0, 1, "config.yml: progression.speed-bonus-per-level");
+
+        ConfigurationSection profiles = c.getConfigurationSection("profiles");
+        if (profiles != null) {
+            for (String id : profiles.getKeys(false)) {
+                ConfigurationSection profile = profiles.getConfigurationSection(id);
+                if (profile == null) continue;
+                decimal(profile.getDouble("speed", 1), 0.01, 100, "config.yml: profiles." + id + ".speed");
+                decimal(profile.getDouble("fuel-use", 1), 0, 100, "config.yml: profiles." + id + ".fuel-use");
+                decimal(profile.getDouble("output-chance", 0), 0, 100, "config.yml: profiles." + id + ".output-chance");
+                range(profile.getInt("deposit-threshold", 85), 0, 100, "config.yml: profiles." + id + ".deposit-threshold");
+            }
+        }
+
+        range(st.getInt("depot.slots", 108), 9, 540, "storage.yml: depot.slots");
+        String policy = st.getString("full-policy.default", "STOP");
+        try {
+            FullPolicy.valueOf(policy.toUpperCase(Locale.ROOT));
+        } catch (RuntimeException ex) {
+            throw new IllegalArgumentException("storage.yml: full-policy.default must be STOP, DISCARD or DROP");
+        }
+        range(st.getInt("full-policy.max-drop-items-per-action", 16), 1, 256, "storage.yml: full-policy.max-drop-items-per-action");
+        range(st.getInt("alerts.cooldown-seconds", 300), 0, 86400, "storage.yml: alerts.cooldown-seconds");
+        range(st.getInt("logistics.interval-seconds", 10), 1, 86400, "storage.yml: logistics.interval-seconds");
+        range(st.getInt("logistics.max-items-per-transfer", 256), 1, 100000, "storage.yml: logistics.max-items-per-transfer");
+        range(st.getInt("logistics.container-link-radius", 48), 1, 512, "storage.yml: logistics.container-link-radius");
+
+        range(pf.getInt("scheduler.interval-ticks", 1), 1, 1200, "performance.yml: scheduler.interval-ticks");
+        range(pf.getInt("scheduler.max-cost-per-tick", 40), 1, 100000, "performance.yml: scheduler.max-cost-per-tick");
+        decimal(pf.getDouble("scheduler.max-millis-per-tick", 3), 0.2, 50, "performance.yml: scheduler.max-millis-per-tick");
+        range(pf.getInt("scheduler.catchups-per-tick", 8), 1, 256, "performance.yml: scheduler.catchups-per-tick");
+        range(pf.getInt("scheduler.stand-spawns-per-tick", 6), 1, 256, "performance.yml: scheduler.stand-spawns-per-tick");
+        range(pf.getInt("scheduler.data-parse-per-tick", 6), 1, 256, "performance.yml: scheduler.data-parse-per-tick");
+        decimal(pf.getDouble("adaptive.tps-low", 18.5), 0, 20, "performance.yml: adaptive.tps-low");
+        decimal(pf.getDouble("adaptive.tps-critical", 16), 0, 20, "performance.yml: adaptive.tps-critical");
+        if (pf.getDouble("adaptive.tps-critical", 16) > pf.getDouble("adaptive.tps-low", 18.5)) {
+            throw new IllegalArgumentException("performance.yml: adaptive.tps-critical must not exceed adaptive.tps-low");
+        }
+        decimal(pf.getDouble("adaptive.min-factor", 0.2), 0.05, 1, "performance.yml: adaptive.min-factor");
+        decimal(pf.getDouble("adaptive.recover-per-second", 0.1), 0.001, 10, "performance.yml: adaptive.recover-per-second");
+        range(pf.getInt("saving.autosave-seconds", 120), 10, 86400, "performance.yml: saving.autosave-seconds");
+        range(pf.getInt("saving.serializations-per-tick", 2), 1, 256, "performance.yml: saving.serializations-per-tick");
+        range(pf.getInt("cache.area-rescan-seconds", 60), 5, 86400, "performance.yml: cache.area-rescan-seconds");
+        range(pf.getInt("menus.refresh-ticks", 20), 5, 1200, "performance.yml: menus.refresh-ticks");
+    }
+
+    private static void range(int value, int min, int max, String path) {
+        if (value < min || value > max) {
+            throw new IllegalArgumentException(path + " must be between " + min + " and " + max);
+        }
+    }
+
+    private static void decimal(double value, double min, double max, String path) {
+        if (!Double.isFinite(value) || value < min || value > max) {
+            throw new IllegalArgumentException(path + " must be between " + min + " and " + max);
+        }
+    }
+
     public static Settings load(JavaPlugin plugin) {
         Settings s = new Settings();
         s.readConfig(ConfigFiles.load(plugin, "config.yml"));
