@@ -79,6 +79,12 @@ progression:
   max-level: 30
   speed-bonus-per-level: 0.004    # +0.4% speed per level (30 levels = +12%)
 
+# Resource collection rewards. Each reached total-production milestone grants +1 minion slot.
+# Milestones are cumulative lifetime production and must be strictly increasing.
+collection:
+  enabled: true
+  slot-milestones: [1000, 5000, 15000, 50000, 150000]
+
 # ----------------------------------------------------------------------------
 # Shared access ("trusted" players, /minions trust <player>)
 # ----------------------------------------------------------------------------
