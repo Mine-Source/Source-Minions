@@ -203,6 +203,9 @@ public final class ProductionService {
             m.log("pending-drops:" + spawned);
             plugin.store().markDirty(m.owner);
         }
+        if (!m.pendingDrops.isEmpty()) {
+            plugin.scheduler().requestDropFlush(m);
+        }
         return spawned;
     }
 
