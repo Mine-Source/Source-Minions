@@ -31,7 +31,7 @@
 - B1.1 implementado: hitos configurables de producción acumulada otorgan espacios adicionales de minions; se muestran en la GUI de colección y se pueden desactivar.
 - Los hitos se derivan de total-produced ya persistido; no requieren migración de datos.
 - La recarga segura valida que los hitos sean números enteros positivos y estrictamente crecientes.
-- CI de B1.1 completado con éxito: compilación Java 21 y artefacto generado (run #102).
+- CI de B1.1 y las correcciones de límites de XP/producción completado con éxito: compilación Java 21 y artefacto generado (run #108).
 - Pendiente: validación runtime en servidor; después, colección por material, desbloqueos y recompensas configurables más amplias.
 
 ## Siguiente fase
