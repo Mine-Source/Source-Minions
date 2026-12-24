@@ -6,6 +6,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 
 ### Added
 - Versioned implementation roadmap and release process documentation.
+- Persistent pending-drop delivery for offline DROP-policy overflow.
 - /minions version (alias: /minions about) showing plugin, server and Java versions.
 
 ### Changed
