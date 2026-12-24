@@ -461,7 +461,11 @@
     "summary-lore":
     - "&7Descubiertos: &f{found}&7/&f{total}"
     - "{bar}"
-    - "&7Espacios ganados: &f{slots}"
+    - "&7Espacios por descubrimientos: &f{slots}"
+    - "&7Espacios por producción: &f{resource-slots}"
+    - "&7Producción acumulada: &f{produced}"
+    - "&7Siguiente recompensa: &f{next-milestone}"
+    "complete": "Completado"
   "production":
     "title": "&8Producción"
     "entry-lore":
