@@ -15,6 +15,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 - Configuration reload validates YAML syntax, Settings ranges and minion/fuel/upgrade/processing catalogs; recipe changes are validated and rolled back together with the staged plugin snapshot.
 - `/minions admin info <id>` reports pending DROP overflow.
 - Ordinary pushes and pull requests build and upload an artifact without creating releases.
+- Release tags are checked for semantic-version format and exact `pom.xml` version match; superseded CI runs on the same ref are cancelled.
 
 ### Planned
 - Complete runtime validation of pending offline DROP delivery, including abrupt shutdown boundaries.
