@@ -466,6 +466,7 @@
     - "&7Producción acumulada: &f{produced}"
     - "&7Siguiente recompensa: &f{next-milestone}"
     "complete": "Completado"
+    "disabled": "Desactivado"
   "production":
     "title": "&8Producción"
     "entry-lore":
