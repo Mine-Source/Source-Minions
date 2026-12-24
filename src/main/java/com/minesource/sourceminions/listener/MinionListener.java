@@ -9,6 +9,7 @@ import com.minesource.sourceminions.manager.MinionOps.Result;
 import com.minesource.sourceminions.model.Destination;
 import com.minesource.sourceminions.model.Minion;
 import com.minesource.sourceminions.model.PlayerData;
+import com.minesource.sourceminions.util.Blocks;
 import com.minesource.sourceminions.util.Text;
 import org.bukkit.block.Block;
 import org.bukkit.block.Container;
@@ -73,7 +74,7 @@ public final class MinionListener implements Listener {
             return;                     // the player meant to use the block
         }
         e.setCancelled(true);
-        Block target = clicked.isReplaceable() ? clicked : clicked.getRelative(e.getBlockFace());
+        Block target = Blocks.replaceable(clicked) ? clicked : clicked.getRelative(e.getBlockFace());
         PlaceResult r = plugin.minions().place(p, info, target.getLocation());
         PlayerData pd = plugin.store().getOrCreate(p.getUniqueId(), p.getName());
         plugin.lang().send(p, "place." + r.name(),

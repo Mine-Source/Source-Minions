@@ -10,6 +10,7 @@ import com.minesource.sourceminions.model.MinionStatus;
 import com.minesource.sourceminions.model.PlayerData;
 import com.minesource.sourceminions.model.TypeDef;
 import com.minesource.sourceminions.util.Area;
+import com.minesource.sourceminions.util.Blocks;
 import com.minesource.sourceminions.util.Items;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -230,7 +231,7 @@ public final class MinionManager {
         }
         Block spot = target.getBlock();
         BlockKey key = BlockKey.of(spot);
-        if (positions.containsKey(key) || !(spot.getType().isAir() || spot.isReplaceable())
+        if (positions.containsKey(key) || !(spot.getType().isAir() || Blocks.replaceable(spot))
                 || !(spot.getRelative(0, 1, 0).getType().isAir() || spot.getRelative(0, 1, 0).isPassable())) {
             return PlaceResult.OCCUPIED;
         }
