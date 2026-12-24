@@ -34,8 +34,9 @@ todos sus chunks, así que cualquier carga de chunk lo despierta.
 
 `OfflineSimulator.catchUp`: mueve `lastUpdate` a «ahora» **antes** de producir (nada se duplica), limita el
 tiempo a `offline.max-hours`, produce solo si `areaOk` (última comprobación real) es verdadero y nunca toca el
-mundo. Si la política es `DROP`, los excedentes se guardan por material en el registro del minion y se generan
-en el mundo posteriormente, en lotes limitados por `max-drop-items-per-action`, solo cuando su chunk está
+mundo. Si la política es `DROP`, los excedentes live y offline se guardan por material en el registro del minion
+y se generan en el mundo en lotes limitados por `max-drop-items-per-action`, solo cuando su chunk está
+cargado. La cola central del scheduler continúa drenando los lotes mientras quede excedente y el chunk siga
 cargado. Los pendientes sobreviven reinicios mediante el formato de datos 2; los archivos de formato 1 siguen
 siendo válidos sin migración destructiva. Divide el tiempo en tramo con combustible y sin él, calcula ciclos con acarreo fraccionario, usa
 `Random(id ^ lastUpdate ^ ciclos)` (determinista), expectativa con redondeo probabilístico, hasta 8 lotes con
