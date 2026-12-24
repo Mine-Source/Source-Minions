@@ -466,6 +466,7 @@
     - "&7Lifetime production: &f{produced}"
     - "&7Next reward: &f{next-milestone}"
     "complete": "Complete"
+    "disabled": "Disabled"
   "production":
     "title": "&8Production"
     "entry-lore":
