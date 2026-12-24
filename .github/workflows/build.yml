@@ -33,16 +33,7 @@ jobs:
           path: target/SourceMinions-*.jar
           if-no-files-found: error
 
-      - name: Publish Release (every push to main/master)
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ github.run_number }}
-          name: SourceMinions build ${{ github.run_number }}
-          files: target/SourceMinions-*.jar
-          generate_release_notes: true
-
-      - name: Publish Release (version tags)
+      - name: Publish stable release (version tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
