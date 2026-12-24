@@ -19,6 +19,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -40,6 +41,8 @@ public final class Settings {
     public double minDelaySeconds, maxSpeedBonus, minSpeedBonus, maxOutputChance;
     public double xpBase, xpGrowth, levelSpeedBonus;
     public int maxLevel;
+    public boolean collectionEnabled;
+    public List<Long> collectionSlotMilestones = List.of();
     public boolean sharingEnabled, trustedCollect, trustedInsert, trustedUpgrade;
     public boolean particles, sounds;
     public final Map<AutomationProfile, ProfileDef> profiles = new EnumMap<>(AutomationProfile.class);
@@ -92,6 +95,13 @@ public final class Settings {
         decimal(c.getDouble("progression.xp-growth", 1.3), 1, 100, "config.yml: progression.xp-growth");
         range(c.getInt("progression.max-level", 30), 1, 10000, "config.yml: progression.max-level");
         decimal(c.getDouble("progression.speed-bonus-per-level", 0.004), 0, 1, "config.yml: progression.speed-bonus-per-level");
+        long previousMilestone = 0;
+        for (long milestone : c.getLongList("collection.slot-milestones")) {
+            if (milestone <= previousMilestone) {
+                throw new IllegalArgumentException("config.yml: collection.slot-milestones must contain strictly increasing positive totals");
+            }
+            previousMilestone = milestone;
+        }
 
         ConfigurationSection profiles = c.getConfigurationSection("profiles");
         if (profiles != null) {
@@ -188,6 +198,8 @@ public final class Settings {
         xpGrowth = Math.max(1.0, c.getDouble("progression.xp-growth", 1.30));
         maxLevel = Math.max(1, c.getInt("progression.max-level", 30));
         levelSpeedBonus = c.getDouble("progression.speed-bonus-per-level", 0.004);
+        collectionEnabled = c.getBoolean("collection.enabled", true);
+        collectionSlotMilestones = List.copyOf(c.getLongList("collection.slot-milestones"));
         sharingEnabled = c.getBoolean("sharing.enabled", true);
         trustedCollect = c.getBoolean("sharing.trusted-can-collect", true);
         trustedInsert = c.getBoolean("sharing.trusted-can-insert", true);
