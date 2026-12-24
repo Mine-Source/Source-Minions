@@ -29,7 +29,7 @@ import java.util.logging.Logger;
  */
 public final class PlayerDataCodec {
 
-    public static final int FORMAT_VERSION = 1;
+    public static final int FORMAT_VERSION = 2;
 
     private final Settings settings;
     private final Logger log;
@@ -136,6 +136,11 @@ public final class PlayerDataCodec {
             y.set(p + ".stats.produced." + e.getKey().name(), e.getValue());
         }
         y.set(p + ".history", new ArrayList<>(m.history));
+        for (Map.Entry<Material, Long> e : m.pendingDrops.entrySet()) {
+            if (e.getValue() > 0) {
+                y.set(p + ".pending-drops." + e.getKey().name(), e.getValue());
+            }
+        }
         writeVault(y, p + ".vault", m.vault);
     }
 
@@ -194,7 +199,8 @@ public final class PlayerDataCodec {
     }
 
     private void migrate(YamlConfiguration y, int from) {
-        // format 1 is the first public format. Future versions: add `if (from < 2) { ... }` steps here.
+        // Format 1 -> 2 adds optional pending-drops data. Missing values safely default to empty.
+        // No destructive migration is required; old player files remain readable.
     }
 
     private Vault readVault(ConfigurationSection s, int minSize, boolean forceMin) {
@@ -304,6 +310,16 @@ public final class PlayerDataCodec {
                 Material mat = Material.matchMaterial(k);
                 if (mat != null) {
                     st.produced.put(mat, pr.getLong(k));
+                }
+            }
+        }
+        ConfigurationSection pendingDrops = s.getConfigurationSection("pending-drops");
+        if (pendingDrops != null) {
+            for (String key : pendingDrops.getKeys(false)) {
+                Material material = Material.matchMaterial(key);
+                long amount = pendingDrops.getLong(key, 0);
+                if (material != null && amount > 0) {
+                    m.pendingDrops.put(material, amount);
                 }
             }
         }
