@@ -1,0 +1,128 @@
+# SourceMinions — implementation and update roadmap
+
+**Baseline:** 1.0.0 source snapshot  
+**Planning target:** 1.1.x quality release, followed by feature releases  
+**Principle:** deliver quick, low-risk improvements first; defer large systems with explicit designs.
+
+This roadmap is a living source of truth. Each item must be marked DONE, IN PROGRESS, BLOCKED or PLANNED. Do not mark an item done from documentation or static inspection alone when it requires runtime validation.
+
+## Current baseline assessment
+
+The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
+
+It is not yet ready to claim production-grade reliability: the repository's own progress record says it has not been compiled or run. The known offline DROP policy mismatch is also a correctness issue. The first release goal is therefore reliability and usability, not simply adding more minion types.
+
+## Track A — low effort / high value (1.1.x)
+
+### A1. Release and update discipline — DONE
+- Explicit semantic versions and a changelog.
+- CI artifacts on ordinary pushes/PRs.
+- GitHub Releases only from explicit vX.Y.Z tags.
+- Release checklist and data/config compatibility rules.
+- Acceptance: a normal push cannot create a stable release; a version tag can.
+
+### A2. Operator diagnostics — PLANNED
+- Add /minions version with plugin version, server implementation/version and Java version.
+- Add a concise diagnostics summary with loaded minion count, queued tasks, save state and performance factor.
+- Keep diagnostics read-only and permission-aware.
+- Acceptance: console and authorized admins can identify the running build without exposing player data.
+
+### A3. Safer configuration reload — PLANNED
+- Validate all configuration files before replacing active settings.
+- Report invalid keys/materials/IDs with file and path.
+- Keep the previous working configuration if reload validation fails.
+- Acceptance: malformed config cannot leave the plugin half-reloaded.
+
+### A4. Offline overflow correctness — PLANNED / HIGH
+- Define explicit offline semantics for STOP, DISCARD and DROP.
+- Never spawn entities or modify unloaded worlds during catch-up.
+- Preserve overflow in a bounded, persistent pending-delivery buffer, or reject offline DROP with a clear documented fallback.
+- Ensure statistics count accepted, discarded and pending items separately.
+- Acceptance: no silent loss, duplication or world mutation during offline catch-up.
+
+### A5. Player-facing clarity — PLANNED
+- Explain why a minion is idle and show the actionable requirement in its menu.
+- Make storage overflow, fuel exhaustion, unloaded chunks and scheduler throttling understandable.
+- Ensure Spanish and English message keys stay in sync.
+- Acceptance: every non-working status gives a useful next action.
+
+## Track B — market-average parity (1.2.x)
+
+### B1. Progression that rewards play
+- Resource collections with milestones, unlocks and rewards.
+- Per-minion XP/levels and optional owner skill XP.
+- Discovery rewards and configurable slot progression.
+- Acceptance: progression is configurable, data-driven and can be disabled by server owners.
+
+### B2. Better upgrade system
+- Modular upgrade definitions with category/type restrictions, costs and effects.
+- More than two configurable sockets where balance permits.
+- Upgrade presets and clear conflict/stacking rules.
+- Acceptance: admins can add an upgrade in YAML without editing Java.
+
+### B3. Economy and processing
+- Optional Vault economy bridge; no hard dependency.
+- Auto-sell with configurable prices, multipliers, tax/sinks and transaction history.
+- Compactor/processor recipes and overflow controls.
+- Acceptance: disabled/missing integrations never prevent startup; prices and payouts are auditable.
+
+### B4. Server protection integrations
+- Optional WorldGuard and common land/island integrations.
+- Separate place, use, pickup and automation permissions.
+- Respect region and island ownership rules for both online and offline actions.
+- Acceptance: minions cannot bypass protection plugins.
+
+### B5. Better server-owner controls
+- Per-player, per-world, per-chunk and per-island limits.
+- Permission-based limits and world/type blacklists.
+- Admin GUI and bulk inspection/repair tools.
+- Acceptance: operators can locate and diagnose minions without editing player YAML manually.
+
+## Track C — differentiation (1.3.x+)
+
+### C1. Automation networks
+- Minion-to-minion pipelines, shared storage and routing rules.
+- Filter, priority, overflow and failover rules.
+- Bounded work per tick and cycle-safe routing.
+- Acceptance: networks cannot create item duplication loops or unbounded scheduler work.
+
+### C2. Advanced production
+- Environmental requirements, biome/height modifiers and custom resource tables.
+- Tool durability/enchantments where meaningful and configurable.
+- Custom blocks/items integration adapters.
+- Acceptance: integrations are optional and have safe fallbacks.
+
+### C3. Presentation and customization
+- Configurable skins, names, holograms, particles and animations.
+- Cosmetic-only options separated from production logic.
+- Acceptance: cosmetics automatically degrade or disable under server load.
+
+### C4. Developer ecosystem
+- Stable public API, events, service registration and examples.
+- PlaceholderAPI adapter and documented placeholders.
+- Optional integrations isolated behind adapters.
+- Acceptance: external plugins can inspect and extend minions without depending on internal classes.
+
+## Track D — reliability and scale (required before stable production claims)
+
+- Resolve all known correctness issues, including offline overflow.
+- Validate save/load, backup recovery, corrupt files and shutdown persistence.
+- Measure scheduler cost with increasing minion counts and report reproducible results.
+- Verify chunk-unload/load and server restart behaviour.
+- Verify supported Paper and Spigot versions; do not claim Folia support until scheduler and entity/world access are implemented with Folia-safe schedulers.
+- Review inventory movement, item signing, crafting, pickup and duplication boundaries.
+- Add targeted automated tests where feasible and a repeatable manual test matrix.
+
+## Priority order
+
+1. A1 release discipline — completed in this change-set.
+2. A4 offline overflow correctness — next correctness priority.
+3. A3 safe config reload and A2 diagnostics.
+4. Track D validation and reliability.
+5. B1 progression, B2 upgrades, B3 economy.
+6. B4 protection, B5 admin controls.
+7. C1 automation networks, C2 advanced production, C3 cosmetics, C4 API.
+
+## Definition of done
+
+An item is complete only when its code, configuration defaults, language messages, documentation, compatibility notes and relevant validation evidence agree. A feature is not complete merely because it compiles or because its GUI exists.
