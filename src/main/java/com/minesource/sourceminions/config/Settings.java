@@ -137,7 +137,7 @@ public final class Settings {
     private void readStorage(YamlConfiguration c) {
         depotSlots = Math.max(9, Math.min(540, c.getInt("depot.slots", 108)));
         defaultFullPolicy = FullPolicy.parse(c.getString("full-policy.default", "STOP"), FullPolicy.STOP);
-        maxDropItems = Math.max(1, c.getInt("full-policy.max-drop-items-per-action", 16));
+        maxDropItems = Math.max(1, Math.min(256, c.getInt("full-policy.max-drop-items-per-action", 16)));
         alertFull = c.getBoolean("alerts.storage-full", true);
         alertCooldownMs = c.getLong("alerts.cooldown-seconds", 300) * 1000L;
         storages.clear();
