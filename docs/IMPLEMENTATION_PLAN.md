@@ -28,12 +28,12 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 - `/minions version` and `/minions about` expose plugin, server and Java versions; admin diagnostics remain permission-protected and read-only.
 - Acceptance: operators can identify the build and inspect scheduler/persistence health without exposing player inventory or private data.
 
-### A3. Safer configuration reload — IN PROGRESS
+### A3. Safer configuration reload — DONE
 - Validate syntax of all existing editable YAML files before changing live settings; strictly validate enabled minion types, fuel/upgrade materials, categories, processing rules and durations; stage Settings, type/item registries and language before committing the new snapshot.
 - Report invalid keys/materials/IDs with file and path.
 - Keep the previous working configuration if YAML validation fails or the staged type catalog contains no valid types.
-- Remaining: validate all scalar Settings ranges and make recipe registration rollback fully transactional.
-- Acceptance: malformed config cannot leave the plugin half-reloaded; invalid reload preserves current settings, registries, language and recipes.
+- Settings ranges are validated; invalid recipe candidates are rejected before old recipes are removed, and unexpected registration failures restore the previous recipe set and plugin snapshot.
+- Acceptance: malformed or semantically invalid config cannot leave the plugin half-reloaded; invalid reload preserves current settings, registries, language and recipes.
 
 ### A4. Overflow delivery correctness — IN PROGRESS / HIGH
 - Define explicit offline semantics for STOP, DISCARD and DROP.
