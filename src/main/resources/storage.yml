@@ -14,7 +14,7 @@ depot:
 # Players can change it per minion from the minion menu.
 full-policy:
   default: STOP
-  max-drop-items-per-action: 16
+  max-drop-items-per-action: 16 # hard-capped at 256 per minion per scheduler pass
 
 # Chat alerts for owners when a minion's storage becomes full.
 alerts:
