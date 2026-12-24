@@ -15,6 +15,7 @@
 - Añadido docs/IMPLEMENTATION_PLAN.md con prioridades 1.1.x, paridad de mercado, diferenciación y fiabilidad.
 - CI ajustado para compilar todas las ramas y PRs; las releases estables solo se crean con tags v*.
 - README enlaza los documentos de actualización.
+- Añadido /minions version y alias /minions about, con versión del plugin, servidor y Java; mensajes ES/EN.
 - Estos cambios documentales/CI no alteran el formato de datos ni el comportamiento del plugin.
 
 ## Siguiente fase (requiere autorización)
