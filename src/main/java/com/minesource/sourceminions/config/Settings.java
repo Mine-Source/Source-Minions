@@ -87,7 +87,7 @@ public final class Settings {
         decimal(c.getDouble("limits.min-delay-seconds", 1.5), 0.2, 3600, "config.yml: limits.min-delay-seconds");
         decimal(c.getDouble("limits.max-speed-bonus", 3), 0, 100, "config.yml: limits.max-speed-bonus");
         decimal(c.getDouble("limits.min-speed-bonus", -0.5), -0.99, 0, "config.yml: limits.min-speed-bonus");
-        decimal(c.getDouble("limits.max-output-chance", 1), 0, 100, "config.yml: limits.max-output-chance");
+        decimal(c.getDouble("limits.max-output-chance", 1), 0, 1, "config.yml: limits.max-output-chance");
         decimal(c.getDouble("progression.xp-base", 120), 1, 1.0E12, "config.yml: progression.xp-base");
         decimal(c.getDouble("progression.xp-growth", 1.3), 1, 100, "config.yml: progression.xp-growth");
         range(c.getInt("progression.max-level", 30), 1, 10000, "config.yml: progression.max-level");
@@ -100,7 +100,7 @@ public final class Settings {
                 if (profile == null) continue;
                 decimal(profile.getDouble("speed", 1), 0.01, 100, "config.yml: profiles." + id + ".speed");
                 decimal(profile.getDouble("fuel-use", 1), 0, 100, "config.yml: profiles." + id + ".fuel-use");
-                decimal(profile.getDouble("output-chance", 0), 0, 100, "config.yml: profiles." + id + ".output-chance");
+                decimal(profile.getDouble("output-chance", 0), 0, 1, "config.yml: profiles." + id + ".output-chance");
                 range(profile.getInt("deposit-threshold", 85), 0, 100, "config.yml: profiles." + id + ".deposit-threshold");
             }
         }
@@ -130,6 +130,8 @@ public final class Settings {
             throw new IllegalArgumentException("performance.yml: adaptive.tps-critical must not exceed adaptive.tps-low");
         }
         decimal(pf.getDouble("adaptive.min-factor", 0.2), 0.05, 1, "performance.yml: adaptive.min-factor");
+        decimal(pf.getDouble("adaptive.heavy-suspend-below", 0.5), 0, 1, "performance.yml: adaptive.heavy-suspend-below");
+        decimal(pf.getDouble("adaptive.cosmetics-suspend-below", 0.75), 0, 1, "performance.yml: adaptive.cosmetics-suspend-below");
         decimal(pf.getDouble("adaptive.recover-per-second", 0.1), 0.001, 10, "performance.yml: adaptive.recover-per-second");
         range(pf.getInt("saving.autosave-seconds", 120), 10, 86400, "performance.yml: saving.autosave-seconds");
         range(pf.getInt("saving.serializations-per-tick", 2), 1, 256, "performance.yml: saving.serializations-per-tick");
