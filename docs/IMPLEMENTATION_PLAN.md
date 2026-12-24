@@ -35,13 +35,13 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 - Remaining: validate all scalar Settings ranges and make recipe registration rollback fully transactional.
 - Acceptance: malformed config cannot leave the plugin half-reloaded; invalid reload preserves current settings, registries, language and recipes.
 
-### A4. Offline overflow correctness — IN PROGRESS / HIGH
+### A4. Overflow delivery correctness — IN PROGRESS / HIGH
 - Define explicit offline semantics for STOP, DISCARD and DROP.
 - Never spawn entities or modify unloaded worlds during catch-up.
-- Persist offline DROP overflow per material on the minion and drain it only when the minion's own chunk is loaded, with a per-call spawn budget.
+- Persist live and offline DROP overflow per material on the minion and drain it only when the minion's own chunk is loaded, with a per-call spawn budget and central scheduler queue.
 - Keep production statistics tied to generated output; pending delivery remains separately visible in persistent state.
 - Document and validate the unavoidable crash window between spawning a world item and saving the cleared pending queue.
-- Implemented: pending DROP items are serialized in player YAML (format 2), and chunk-load/startup draining is bounded by `max-drop-items-per-action`.
+- Implemented: pending DROP items are serialized in player YAML (format 2), delivered in bounded batches (hard cap 256 items per minion per pass), and drained after catch-up, on chunk load, after placement and through the central scheduler.
 - Remaining: verify live/offline statistics semantics, data migration/recovery and repeated chunk-load draining on a server.
 - Acceptance: no silent loss, duplication or world mutation during offline catch-up; pending amounts survive restart and are eventually delivered.
 
