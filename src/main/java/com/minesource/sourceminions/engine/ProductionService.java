@@ -144,8 +144,14 @@ public final class ProductionService {
         Material out = outputOf(b, mat);
         long left = m.vault.addMaterial(out, amount);
         long accepted = amount - left;
-        if (left > 0 && m.fullPolicy == FullPolicy.DROP && !offline) {
-            dropInWorld(m, out, left);
+        if (left > 0 && m.fullPolicy == FullPolicy.DROP) {
+            if (offline) {
+                // Offline catch-up must never touch worlds. Persist overflow until the minion's
+                // own chunk is loaded again, then drain it in bounded batches.
+                m.pendingDrops.merge(out, left, Long::sum);
+            } else {
+                dropInWorld(m, out, left);
+            }
         }
         if (accepted > 0 && b.compact()) {
             compact(m, out);
@@ -159,6 +165,46 @@ public final class ProductionService {
         }
         plugin.store().markDirty(m.owner);
         return accepted;
+    }
+
+    /**
+     * Delivers persisted DROP-policy overflow only while the minion's own chunk is loaded.
+     * The per-call item budget bounds entity creation after long offline periods.
+     * @return number of items spawned into the world
+     */
+    public long flushPendingDrops(Minion m) {
+        if (m.pendingDrops.isEmpty() || !m.placed) {
+            return 0;
+        }
+        World world = plugin.minions().world(m);
+        if (world == null || !world.isChunkLoaded(m.x >> 4, m.z >> 4)) {
+            return 0;
+        }
+        Location location = new Location(world, m.x + 0.5, m.y + 0.3, m.z + 0.5);
+        long budget = plugin.settings().maxDropItems;
+        long spawned = 0;
+        for (Material material : new java.util.ArrayList<>(m.pendingDrops.keySet())) {
+            if (budget <= 0) break;
+            long pending = m.pendingDrops.getOrDefault(material, 0L);
+            long batch = Math.min(pending, budget);
+            int maxStack = material.getMaxStackSize();
+            long remaining = batch;
+            while (remaining > 0) {
+                int stack = (int) Math.min(maxStack, remaining);
+                world.dropItemNaturally(location, new ItemStack(material, stack));
+                remaining -= stack;
+            }
+            long left = pending - batch;
+            if (left <= 0) m.pendingDrops.remove(material);
+            else m.pendingDrops.put(material, left);
+            spawned += batch;
+            budget -= batch;
+        }
+        if (spawned > 0) {
+            m.log("pending-drops:" + spawned);
+            plugin.store().markDirty(m.owner);
+        }
+        return spawned;
     }
 
     private void dropInWorld(Minion m, Material mat, long left) {
