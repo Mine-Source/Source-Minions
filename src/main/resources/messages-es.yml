@@ -722,6 +722,7 @@
   - "&7Ejecuciones: &f{runs}&7, tick medio: &f{avg} ms&7, máx: &f{max} ms&7, último: &f{last} ms"
   - "&7Acciones: &f{actions}&7, puestas al día: &f{catchups}"
   - "&7Cola: &f{queue}&7, puestas al día: &f{catchupq}&7, stands: &f{standq}"
+  - "&7Cola de excedentes DROP: &f{dropq}"
   - "&7Operaciones pesadas aplazadas: &f{deferred}&7, pendientes: &f{backlog}"
   "admin-saved": "&aSe pusieron en cola &f{n}&a archivos de jugador para guardar."
   "admin-slots": "&aEspacios extra de &f{player}&a: &f{n}"
