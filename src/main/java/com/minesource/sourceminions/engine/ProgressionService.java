@@ -28,7 +28,7 @@ public final class ProgressionService {
         Settings s = plugin.settings();
         int lvl = 1;
         double need = s.xpBase;
-        double rem = xp;
+        double rem = Math.max(0L, xp);
         while (lvl < s.maxLevel && rem >= need) {
             rem -= need;
             lvl++;
@@ -42,7 +42,7 @@ public final class ProgressionService {
         Settings s = plugin.settings();
         int lvl = 1;
         double need = s.xpBase;
-        double rem = xp;
+        double rem = Math.max(0L, xp);
         while (lvl < s.maxLevel && rem >= need) {
             rem -= need;
             lvl++;
@@ -53,7 +53,7 @@ public final class ProgressionService {
 
     /** Adds xp with probabilistic rounding. Invalidates cached bonuses on level up. Returns true on level up. */
     public boolean addXp(Minion m, double amount, Random rnd) {
-        if (amount <= 0) {
+        if (!Double.isFinite(amount) || amount <= 0) {
             return false;
         }
         long gain = (long) amount;
@@ -67,8 +67,9 @@ public final class ProgressionService {
         if (gain <= 0) {
             return false;
         }
-        int before = level(m.xp);
-        m.xp += gain;
+        long current = Math.max(0L, m.xp);
+        int before = level(current);
+        m.xp = Long.MAX_VALUE - current < gain ? Long.MAX_VALUE : current + gain;
         int after = level(m.xp);
         if (after != before) {
             m.invalidate();
