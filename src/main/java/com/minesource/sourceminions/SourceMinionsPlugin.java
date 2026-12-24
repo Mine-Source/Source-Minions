@@ -160,6 +160,7 @@ public final class SourceMinionsPlugin extends JavaPlugin {
         // must leave the currently working configuration, registries and language intact.
         try {
             ConfigFiles.validateAll(this);
+            Settings.validate(this);
         } catch (Exception ex) {
             throw new IllegalStateException("Invalid configuration YAML: " + ex.getMessage(), ex);
         }
