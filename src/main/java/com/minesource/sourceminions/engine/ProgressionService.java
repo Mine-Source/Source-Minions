@@ -56,6 +56,9 @@ public final class ProgressionService {
         if (!Double.isFinite(amount) || amount <= 0) {
             return false;
         }
+        if (amount >= Long.MAX_VALUE) {
+            return addXpRaw(m, Long.MAX_VALUE);
+        }
         long gain = (long) amount;
         if (rnd.nextDouble() < amount - gain) {
             gain++;
