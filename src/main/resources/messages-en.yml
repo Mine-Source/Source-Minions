@@ -461,7 +461,11 @@
     "summary-lore":
     - "&7Discovered: &f{found}&7/&f{total}"
     - "{bar}"
-    - "&7Slots earned: &f{slots}"
+    - "&7Discovery slots: &f{slots}"
+    - "&7Production slots: &f{resource-slots}"
+    - "&7Lifetime production: &f{produced}"
+    - "&7Next reward: &f{next-milestone}"
+    "complete": "Complete"
   "production":
     "title": "&8Production"
     "entry-lore":
