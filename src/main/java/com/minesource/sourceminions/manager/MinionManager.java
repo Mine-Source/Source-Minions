@@ -299,6 +299,7 @@ public final class MinionManager {
         m.log(fresh ? "placed" : "placed-again");
         index(m);
         plugin.runner().evaluate(m, t, w);
+        plugin.production().flushPendingDrops(m);
         plugin.progression().discover(placer, t.id, m.tier);
         plugin.store().markDirty(p.getUniqueId());
         plugin.scheduler().requestStand(m);
