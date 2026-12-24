@@ -248,6 +248,7 @@ public final class MinionScheduler implements Runnable {
                 // we fell behind (lag or throttling): account the missed time in closed form
                 try {
                     plugin.simulator().catchUp(m, now);
+                    plugin.production().flushPendingDrops(m);
                 } catch (RuntimeException ex) {
                     fail(m, ex);
                     continue;
@@ -293,6 +294,7 @@ public final class MinionScheduler implements Runnable {
         // refresh the real conditions first (read-only), then account the gap virtually
         plugin.runner().evaluate(m, t, w);
         plugin.simulator().catchUp(m, now);
+        plugin.production().flushPendingDrops(m);
         Bonuses b = plugin.bonuses().current(m);
         schedule(m, now + 1000L + rnd.nextInt(500));
         if (b.autoDeposit()) {
