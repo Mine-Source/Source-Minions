@@ -4,6 +4,7 @@ import com.minesource.sourceminions.SourceMinionsPlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.plugin.IllegalPluginAccessException;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -59,21 +60,32 @@ public final class VersionChecker {
         if (found == null) {
             return; // Network/API failures are intentionally silent.
         }
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        if (!plugin.isEnabled()) {
+            return;
+        }
+        try {
+            Bukkit.getScheduler().runTask(plugin, () -> {
             latestVersion = found;
             checked = true;
             if (isUpdateAvailable() && !found.equals(lastNotifiedVersion)) {
                 lastNotifiedVersion = found;
                 for (Player player : Bukkit.getOnlinePlayers()) {
-                    if (player.hasPermission("sourceminions.admin")) {
-                        plugin.lang().send(player, "cmd.update-available",
-                                "current", currentVersion, "latest", found);
-                    }
+                    notifyIfAvailable(player);
                 }
                 plugin.getLogger().info("A newer stable SourceMinions release is available: "
                         + found + " (current: " + currentVersion + ").");
             }
-        });
+            });
+        } catch (IllegalPluginAccessException ignored) {
+            // The plugin may be shutting down while the asynchronous request finishes.
+        }
+    }
+
+    public void notifyIfAvailable(Player player) {
+        if (player != null && player.hasPermission("sourceminions.admin") && isUpdateAvailable()) {
+            plugin.lang().send(player, "cmd.update-available",
+                    "current", currentVersion, "latest", latestVersion);
+        }
     }
 
     private String fetchLatestVersion() {
