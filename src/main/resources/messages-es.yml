@@ -667,6 +667,7 @@
   "help-header": "&8&m      &r &bSourceMinions &8&m      "
   "help":
   - "&f/minions &7- Menú principal"
+  - "&f/minions version &7- Versión del plugin, servidor y Java"
   - "&f/minions list &7- Tus minions"
   - "&f/minions stats &7- Estadísticas globales"
   - "&f/minions production &7- Producción"
