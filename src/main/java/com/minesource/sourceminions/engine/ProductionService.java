@@ -145,12 +145,11 @@ public final class ProductionService {
         long left = m.vault.addMaterial(out, amount);
         long accepted = amount - left;
         if (left > 0 && m.fullPolicy == FullPolicy.DROP) {
-            if (offline) {
-                // Offline catch-up must never touch worlds. Persist overflow until the minion's
-                // own chunk is loaded again, then drain it in bounded batches.
-                m.pendingDrops.merge(out, left, Long::sum);
-            } else {
-                dropInWorld(m, out, left);
+            // Both live and offline overflow use the same durable queue. Live production drains
+            // immediately when safe; offline simulation only records it and never touches worlds.
+            m.pendingDrops.merge(out, left, Long::sum);
+            if (!offline) {
+                flushPendingDrops(m);
             }
         }
         if (accepted > 0 && b.compact()) {
@@ -207,20 +206,6 @@ public final class ProductionService {
         return spawned;
     }
 
-    private void dropInWorld(Minion m, Material mat, long left) {
-        World w = plugin.minions().world(m);
-        if (w == null || !w.isChunkLoaded(m.x >> 4, m.z >> 4)) {
-            return;
-        }
-        Location loc = new Location(w, m.x + 0.5, m.y + 0.3, m.z + 0.5);
-        long n = Math.min(left, plugin.settings().maxDropItems);
-        int max = mat.getMaxStackSize();
-        while (n > 0) {
-            int k = (int) Math.min(max, n);
-            w.dropItemNaturally(loc, new ItemStack(mat, k));
-            n -= k;
-        }
-    }
 
     /** Packs stacked ingredients into their compact form (e.g. 9 ingots -> 1 block). */
     private void compact(Minion m, Material mat) {
