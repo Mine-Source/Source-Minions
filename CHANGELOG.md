@@ -20,6 +20,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 ### Planned
 - Complete runtime validation of pending offline DROP delivery, including abrupt shutdown boundaries.
 - Complete runtime validation of DROP overflow delivery and abrupt-shutdown recovery.
+- Add optional asynchronous notifications when a new stable GitHub Release is available (no automatic JAR replacement).
 - Add a safe, opt-in update notification.
 - Add configurable economy, protection, island and placeholder integrations.
 - Expand progression, minion levels, collection rewards, upgrades and automation.
