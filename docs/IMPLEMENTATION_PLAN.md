@@ -33,12 +33,14 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 - Keep the previous working configuration if reload validation fails.
 - Acceptance: malformed config cannot leave the plugin half-reloaded.
 
-### A4. Offline overflow correctness — PLANNED / HIGH
+### A4. Offline overflow correctness — IN PROGRESS / HIGH
 - Define explicit offline semantics for STOP, DISCARD and DROP.
 - Never spawn entities or modify unloaded worlds during catch-up.
-- Preserve overflow in a bounded, persistent pending-delivery buffer, or reject offline DROP with a clear documented fallback.
+- Persist offline DROP overflow per material on the minion and drain it only when the minion's own chunk is loaded, with a per-call spawn budget.
 - Ensure statistics count accepted, discarded and pending items separately.
-- Acceptance: no silent loss, duplication or world mutation during offline catch-up.
+- Implemented: pending DROP items are serialized in player YAML (format 2), and chunk-load/startup draining is bounded by `max-drop-items-per-action`.
+- Remaining: verify live/offline statistics semantics, data migration/recovery and repeated chunk-load draining on a server.
+- Acceptance: no silent loss, duplication or world mutation during offline catch-up; pending amounts survive restart and are eventually delivered.
 
 ### A5. Player-facing clarity — PLANNED
 - Explain why a minion is idle and show the actionable requirement in its menu.
