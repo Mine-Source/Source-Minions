@@ -27,7 +27,7 @@ The Maven version in pom.xml, generated plugin metadata and Git tag must match. 
 
 ## Release channels
 
-- Development: branch/PR builds; CI artifact only.
+- Development: branch/PR builds; CI artifact only. Superseded runs on the same ref are cancelled to avoid wasting build capacity.
 - Stable: explicit semantic-version tag; GitHub Release with JAR and generated notes.
 - No automatic download or replacement of a server JAR. Administrators stay in control of installation and backups.
 
