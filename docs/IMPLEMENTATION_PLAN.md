@@ -21,17 +21,18 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 - Release checklist and data/config compatibility rules.
 - Acceptance: a normal push cannot create a stable release; a version tag can.
 
-### A2. Operator diagnostics — DONE (basic version command)
+### A2. Operator diagnostics — DONE
 - Added /minions version (also /minions about) with plugin version, server implementation/version and Java version.
-- Add a concise diagnostics summary with loaded minion count, queued tasks, save state and performance factor.
-- Keep diagnostics read-only and permission-aware.
-- Acceptance: console and players can identify the running build without exposing player data. Advanced queue/save/performance diagnostics remain planned.
+- Existing `/minions admin info` reports plugin version, type/minion counts, placed minions, loaded players, dirty saves and written files.
+- Existing `/minions admin perf` reports TPS, performance factor, run timing, actions, catch-ups, scheduler queues, deferred work and backlog.
+- `/minions version` and `/minions about` expose plugin, server and Java versions; admin diagnostics remain permission-protected and read-only.
+- Acceptance: operators can identify the build and inspect scheduler/persistence health without exposing player inventory or private data.
 
 ### A3. Safer configuration reload — IN PROGRESS
-- Validate syntax of all existing editable YAML files before changing live settings; stage Settings, type/item registries and language before committing the new snapshot.
+- Validate syntax of all existing editable YAML files before changing live settings; strictly validate enabled minion types, fuel/upgrade materials, categories, processing rules and durations; stage Settings, type/item registries and language before committing the new snapshot.
 - Report invalid keys/materials/IDs with file and path.
 - Keep the previous working configuration if YAML validation fails or the staged type catalog contains no valid types.
-- Remaining: validate semantic constraints for every config/catalog entry and make recipe registration rollback fully transactional.
+- Remaining: validate all scalar Settings ranges and make recipe registration rollback fully transactional.
 - Acceptance: malformed config cannot leave the plugin half-reloaded; invalid reload preserves current settings, registries, language and recipes.
 
 ### A4. Offline overflow correctness — IN PROGRESS / HIGH
