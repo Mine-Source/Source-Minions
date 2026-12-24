@@ -41,7 +41,9 @@ public final class MinionScheduler implements Runnable {
     private final SourceMinionsPlugin plugin;
     private final PriorityQueue<Entry> heap = new PriorityQueue<>(Comparator.comparingLong(Entry::key).thenComparingLong(Entry::seq));
     private final ArrayDeque<Minion> catchupQueue = new ArrayDeque<>();
+    private final ArrayDeque<Minion> dropQueue = new ArrayDeque<>();
     private final Set<UUID> catchupPending = new HashSet<>();
+    private final Set<UUID> dropPending = new HashSet<>();
     private final Set<Minion> standQueue = new LinkedHashSet<>();
     private final Map<UUID, Integer> errors = new HashMap<>();
     private final Random rnd = new Random();
@@ -152,6 +154,13 @@ public final class MinionScheduler implements Runnable {
         standQueue.add(m);
     }
 
+    /** Queues a minion whose persisted DROP overflow needs another bounded delivery pass. */
+    public void requestDropFlush(Minion m) {
+        if (m != null && m.placed && dropPending.add(m.id)) {
+            dropQueue.add(m);
+        }
+    }
+
     private void schedule(Minion m, long due) {
         m.queued = true;
         m.nextDue = due;
@@ -195,7 +204,19 @@ public final class MinionScheduler implements Runnable {
             spawned++;
         }
 
-        // 2) catch-up simulations (offline / unloaded gaps)
+        // 2) persisted overflow drops; each job is bounded by storage.yml's per-action budget.
+        int dropLimit = Math.max(1, (int) Math.round(s.spawnsPerTick * factor));
+        int dropJobs = 0;
+        while (!dropQueue.isEmpty() && dropJobs < dropLimit && System.nanoTime() - startN < nsBudget) {
+            Minion m = dropQueue.poll();
+            dropPending.remove(m.id);
+            if (m.placed && !m.pendingDrops.isEmpty()) {
+                plugin.production().flushPendingDrops(m);
+            }
+            dropJobs++;
+        }
+
+        // 3) catch-up simulations (offline / unloaded gaps)
         int cuLimit = Math.max(1, (int) Math.round(s.catchupsPerTick * factor));
         while (!catchupQueue.isEmpty() && catchups < cuLimit && System.nanoTime() - startN < nsBudget * 2) {
             Minion m = catchupQueue.poll();
@@ -208,7 +229,7 @@ public final class MinionScheduler implements Runnable {
             }
         }
 
-        // 3) due actions
+        // 4) due actions
         while (!heap.isEmpty()) {
             Entry e = heap.peek();
             if (e.key() > now) {
