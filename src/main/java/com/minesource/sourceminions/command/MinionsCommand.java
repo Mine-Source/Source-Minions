@@ -60,6 +60,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         switch (sub) {
             case "" -> menu(s, a);
             case "help", "?" -> help(s);
+            case "version", "about" -> version(s);
             case "list" -> list(s, a);
             case "stats" -> gui(s, "sourceminions.stats", p -> new GlobalStatsMenu(plugin, p, null).open());
             case "production" -> gui(s, "sourceminions.stats", p -> new ProductionMenu(plugin, p, null).open());
@@ -146,6 +147,13 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
     // =================================================================== player commands
     private void menu(CommandSender s, String[] a) {
         gui(s, "sourceminions.use", p -> new MainMenu(plugin, p).open());
+    }
+
+    private void version(CommandSender s) {
+        plugin.lang().send(s, "cmd.version",
+                "version", plugin.getDescription().getVersion(),
+                "server", Bukkit.getName() + " " + Bukkit.getBukkitVersion(),
+                "java", System.getProperty("java.version", "unknown"));
     }
 
     private void help(CommandSender s) {
@@ -613,7 +621,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
-            List<String> subs = new ArrayList<>(List.of("help", "list", "stats", "production", "collection", "guide", "settings", "recipes",
+            List<String> subs = new ArrayList<>(List.of("help", "version", "list", "stats", "production", "collection", "guide", "settings", "recipes",
                     "language", "trust", "untrust", "trusted", "remove"));
             if (s.hasPermission("sourceminions.give")) {
                 subs.add("give");
