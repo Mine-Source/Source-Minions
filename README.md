@@ -57,6 +57,10 @@ sobre él, y con shift+clic derecho recoges su producción. Recógelo con `/mini
 `config.yml`, `minion-types.yml`, `upgrades.yml`, `fuels.yml`, `recipes.yml`, `storage.yml`, `performance.yml`,
 `messages-es.yml`, `messages-en.yml`. Todos comentados.
 
+## Versiones y actualizaciones
+
+El proyecto usa versiones semánticas y publica versiones estables únicamente mediante etiquetas Git `vMAJOR.MINOR.PATCH`. Los pushes y pull requests generan artefactos de CI, no releases estables. Consulta el [registro de cambios](CHANGELOG.md), el [proceso de publicación](docs/RELEASE_PROCESS.md) y el [plan de implementación](docs/IMPLEMENTATION_PLAN.md).
+
 ## Limitaciones conocidas
 
 - Los objetos de minion **recién fabricados** (sin vincular) son intercambiables por diseño; al colocarlos se crea el registro. Los objetos obtenidos al recoger un minion están vinculados a él y solo el más reciente es válido.
