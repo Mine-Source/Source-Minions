@@ -659,6 +659,7 @@
   "players-only": "&cOnly players can use this command."
   "unknown": "&cUnknown sub-command. Use &f/minions help&c."
   "version": "&bSourceMinions &f{version}\n&7Server: &f{server}\n&7Java: &f{java}"
+  "update-available": "&eA new stable SourceMinions version is available: &f{latest}&e (current: {current}). Download it from GitHub."
   "usage": "&cUsage: &f{usage}"
   "player-not-found": "&cPlayer not found: &f{player}"
   "number-invalid": "&cInvalid number."
