@@ -156,12 +156,36 @@ public final class SourceMinionsPlugin extends JavaPlugin {
      * state are untouched. The scheduler interval needs a restart and is kept.
      */
     public void reloadAll() {
-        Settings old = settings;
-        Settings next = Settings.load(this);
-        next.intervalTicks = old.intervalTicks;
-        settings = next;
-        lang.load(settings.language, settings.prefix);
-        loadCatalogs();
+        // Parse all editable YAML files before changing any live service. A malformed file
+        // must leave the currently working configuration, registries and language intact.
+        try {
+            ConfigFiles.validateAll(this);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Invalid configuration YAML: " + ex.getMessage(), ex);
+        }
+
+        Settings oldSettings = settings;
+        Settings nextSettings = Settings.load(this);
+        nextSettings.intervalTicks = oldSettings.intervalTicks;
+
+        TypeRegistry nextTypes = new TypeRegistry();
+        nextTypes.load(ConfigFiles.load(this, "minion-types.yml"), getLogger());
+        if (nextTypes.size() == 0 && types.size() > 0) {
+            throw new IllegalStateException("minion-types.yml produced no valid minion types; previous configuration kept");
+        }
+        ItemRegistry nextItems = new ItemRegistry();
+        nextItems.load(ConfigFiles.load(this, "fuels.yml"), ConfigFiles.load(this, "upgrades.yml"), getLogger());
+        Lang nextLang = new Lang(this, id -> {
+            PlayerData pd = store == null ? null : store.get(id);
+            return pd == null ? null : pd.lang;
+        });
+        nextLang.load(nextSettings.language, nextSettings.prefix);
+
+        // Commit the validated snapshot only after all staged components have loaded.
+        settings = nextSettings;
+        types = nextTypes;
+        items = nextItems;
+        lang = nextLang;
         recipes.reload();
         if (started) {
             minions.onReload();
