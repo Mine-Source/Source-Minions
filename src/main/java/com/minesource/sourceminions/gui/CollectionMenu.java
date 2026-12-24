@@ -113,7 +113,12 @@ public final class CollectionMenu extends Menu {
         set(48, Items.named(Material.KNOWLEDGE_BOOK, t("gui.collection.summary-name"), tl("gui.collection.summary-lore",
                 "found", String.valueOf(foundTiers), "total", String.valueOf(totalTiers),
                 "bar", Text.bar(totalTiers == 0 ? 0 : (double) foundTiers / totalTiers, 20, "&a", "&8"),
-                "slots", String.valueOf(plugin.progression().discoverySlots(pd)))));
+                "slots", String.valueOf(plugin.progression().discoverySlots(pd)),
+                "resource-slots", String.valueOf(plugin.progression().collectionSlots(pd)),
+                "produced", Text.num(pd.totalProduced),
+                "next-milestone", plugin.progression().nextCollectionMilestone(pd) == 0
+                        ? t("gui.collection.complete")
+                        : Text.num(plugin.progression().nextCollectionMilestone(pd)))));
         if (back != null) {
             backButton(46, back);
         }
