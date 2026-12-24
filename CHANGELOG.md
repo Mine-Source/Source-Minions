@@ -11,11 +11,13 @@ All notable changes to SourceMinions are documented here. This project follows S
 
 ### Changed
 - GitHub Actions now creates releases only from explicit version tags (v*).
+- Reload rejects malformed YAML before changing active settings and stages core registries/language before swapping them.
 - Ordinary pushes and pull requests build and upload an artifact without creating releases.
 
 ### Planned
-- Resolve the offline DROP overflow policy without touching unloaded worlds.
-- Add version diagnostics and a safe, opt-in update notification.
+- Complete runtime validation of pending offline DROP delivery, including abrupt shutdown boundaries.
+- Complete semantic config validation and transactional recipe rollback.
+- Add a safe, opt-in update notification.
 - Add configurable economy, protection, island and placeholder integrations.
 - Expand progression, minion levels, collection rewards, upgrades and automation.
 
