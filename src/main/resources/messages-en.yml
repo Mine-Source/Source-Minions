@@ -658,6 +658,7 @@
   "no-permission": "&cYou do not have permission to do that."
   "players-only": "&cOnly players can use this command."
   "unknown": "&cUnknown sub-command. Use &f/minions help&c."
+  "version": "&bSourceMinions &f{version}\n&7Server: &f{server}\n&7Java: &f{java}"
   "usage": "&cUsage: &f{usage}"
   "player-not-found": "&cPlayer not found: &f{player}"
   "number-invalid": "&cInvalid number."
