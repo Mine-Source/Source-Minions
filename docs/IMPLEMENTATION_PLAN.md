@@ -51,6 +51,13 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 - Both language bundles contain the same status keys.
 - Future status additions must add both translations and an actionable explanation.
 
+### A6. Update availability notifications — PLANNED
+- Optional asynchronous check of the latest stable GitHub Release.
+- Notify authorized administrators and show the current/latest version in diagnostics.
+- Cache results, use conservative timeouts and fail silently when GitHub is unavailable or rate-limited.
+- Never download, replace or restart the server JAR automatically.
+- Acceptance: no network request blocks the server thread; feature can be disabled; prereleases are ignored unless explicitly enabled.
+
 ## Track B — market-average parity (1.2.x)
 
 ### B1. Progression that rewards play
