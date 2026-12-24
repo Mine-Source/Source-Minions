@@ -492,7 +492,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
                 "avg", Text.dec(perf.avgMs()), "max", Text.dec(perf.maxMs()), "last", Text.dec(perf.lastMs()),
                 "actions", Text.num(perf.totalActions()), "catchups", Text.num(perf.totalCatchups()),
                 "queue", String.valueOf(plugin.scheduler().queueSize()), "catchupq", String.valueOf(plugin.scheduler().catchupQueueSize()),
-                "standq", String.valueOf(plugin.scheduler().standQueueSize()), "deferred", Text.num(perf.deferredHeavy()),
+                "standq", String.valueOf(plugin.scheduler().standQueueSize()), "dropq", String.valueOf(plugin.scheduler().dropQueueSize()), "deferred", Text.num(perf.deferredHeavy()),
                 "backlog", String.valueOf(perf.backlog()))) {
             s.sendMessage(line);
         }
