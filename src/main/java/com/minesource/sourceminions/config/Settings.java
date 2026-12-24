@@ -95,12 +95,23 @@ public final class Settings {
         decimal(c.getDouble("progression.xp-growth", 1.3), 1, 100, "config.yml: progression.xp-growth");
         range(c.getInt("progression.max-level", 30), 1, 10000, "config.yml: progression.max-level");
         decimal(c.getDouble("progression.speed-bonus-per-level", 0.004), 0, 1, "config.yml: progression.speed-bonus-per-level");
+        Object rawMilestones = c.get("collection.slot-milestones");
+        if (rawMilestones != null && !(rawMilestones instanceof List<?>)) {
+            throw new IllegalArgumentException("config.yml: collection.slot-milestones must be a list of positive whole numbers");
+        }
         long previousMilestone = 0;
-        for (long milestone : c.getLongList("collection.slot-milestones")) {
-            if (milestone <= previousMilestone) {
-                throw new IllegalArgumentException("config.yml: collection.slot-milestones must contain strictly increasing positive totals");
+        if (rawMilestones instanceof List<?> milestones) {
+            for (Object value : milestones) {
+                if (!(value instanceof Number number)) {
+                    throw new IllegalArgumentException("config.yml: collection.slot-milestones must contain only whole numbers");
+                }
+                double numeric = number.doubleValue();
+                long milestone = number.longValue();
+                if (!Double.isFinite(numeric) || numeric != milestone || milestone <= previousMilestone) {
+                    throw new IllegalArgumentException("config.yml: collection.slot-milestones must contain strictly increasing positive whole numbers");
+                }
+                previousMilestone = milestone;
             }
-            previousMilestone = milestone;
         }
 
         ConfigurationSection profiles = c.getConfigurationSection("profiles");
