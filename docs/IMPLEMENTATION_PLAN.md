@@ -21,11 +21,11 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 - Release checklist and data/config compatibility rules.
 - Acceptance: a normal push cannot create a stable release; a version tag can.
 
-### A2. Operator diagnostics — PLANNED
-- Add /minions version with plugin version, server implementation/version and Java version.
+### A2. Operator diagnostics — DONE (basic version command)
+- Added /minions version (also /minions about) with plugin version, server implementation/version and Java version.
 - Add a concise diagnostics summary with loaded minion count, queued tasks, save state and performance factor.
 - Keep diagnostics read-only and permission-aware.
-- Acceptance: console and authorized admins can identify the running build without exposing player data.
+- Acceptance: console and players can identify the running build without exposing player data. Advanced queue/save/performance diagnostics remain planned.
 
 ### A3. Safer configuration reload — PLANNED
 - Validate all configuration files before replacing active settings.
