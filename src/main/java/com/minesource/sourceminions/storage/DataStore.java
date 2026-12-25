@@ -53,6 +53,7 @@ public final class DataStore {
     private BukkitTask loadTask;
     private long lastBatch = System.currentTimeMillis();
     private volatile boolean ready;
+    private boolean incompatiblePlayerData;
 
     // metrics
     private volatile long filesWritten;
@@ -157,9 +158,17 @@ public final class DataStore {
             return;
         }
         loadTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (incompatiblePlayerData || !plugin.isEnabled()) {
+                loadTask.cancel();
+                return;
+            }
             int budget = plugin.settings().parsePerTick;
-            while (budget-- > 0 && !queue.isEmpty()) {
+            while (budget-- > 0 && !queue.isEmpty() && !incompatiblePlayerData && plugin.isEnabled()) {
                 parseOne(queue.poll());
+            }
+            if (incompatiblePlayerData || !plugin.isEnabled()) {
+                loadTask.cancel();
+                return;
             }
             if (queue.isEmpty()) {
                 loadTask.cancel();
@@ -187,8 +196,12 @@ public final class DataStore {
                 }
             }
         } catch (UnsupportedPlayerDataVersionException ex) {
+            incompatiblePlayerData = true;
             plugin.getLogger().log(Level.SEVERE,
-                    "Refusing to start with incompatible player data. No files were modified. " + ex.getMessage(), ex);
+                    "Refusing to start with incompatible player data. No player files will be loaded or rewritten. " + ex.getMessage(), ex);
+            if (loadTask != null) {
+                loadTask.cancel();
+            }
             Bukkit.getPluginManager().disablePlugin(plugin);
             return;
         }
