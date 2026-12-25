@@ -20,16 +20,26 @@ public final class MinionStats {
         if (amount <= 0) {
             return;
         }
-        produced.merge(m, amount, Long::sum);
-        totalProduced += amount;
+        produced.merge(m, amount, MinionStats::saturatingAdd);
+        totalProduced = saturatingAdd(totalProduced, amount);
         if (offline) {
-            offlineProduced += amount;
+            offlineProduced = saturatingAdd(offlineProduced, amount);
         }
     }
 
     /** Fraction of tracked time spent working (1.0 when nothing tracked yet). */
     public double efficiency() {
-        long t = workedMs + idleMs;
-        return t <= 0 ? 1.0 : (double) workedMs / t;
+        double worked = Math.max(0L, workedMs);
+        double idle = Math.max(0L, idleMs);
+        double total = worked + idle;
+        return total <= 0.0 ? 1.0 : worked / total;
+    }
+
+    private static long saturatingAdd(long current, long amount) {
+        long safeCurrent = Math.max(0L, current);
+        if (amount <= 0L) {
+            return safeCurrent;
+        }
+        return Long.MAX_VALUE - safeCurrent < amount ? Long.MAX_VALUE : safeCurrent + amount;
     }
 }
