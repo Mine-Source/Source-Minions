@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Recent checkpoints have compiled successfully in GitHub Actions. The collection milestone GUI fix has a successful JDK 21 build; the newer type-restricted upgrade changes are awaiting CI. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Latest branch checkpoint 89d9b00 compiled successfully in GitHub Actions (run #183, JDK 21 build and artifact upload). Subsequent configuration-hardening commits are awaiting their own CI run. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -32,7 +32,7 @@ Recent checkpoints have compiled successfully in GitHub Actions. The collection 
 - Validate syntax of all existing editable YAML files before changing live settings; strictly validate enabled minion types, fuel/upgrade materials, categories, processing rules and durations; stage Settings, type/item registries and language before committing the new snapshot.
 - Report invalid keys/materials/IDs with file and path.
 - Keep the previous working configuration if YAML validation fails or the staged type catalog contains no valid types.
-- Settings ranges are validated, including specialization tier/cooldown and every specialization cost entry; specialization costs are aggregated by material before deduction so duplicate cost lines cannot bypass inventory checks. Invalid recipe candidates are rejected before old recipes are removed, and unexpected registration failures restore the previous recipe set and plugin snapshot.
+- Settings ranges are validated, including specialization tier/cooldown, every specialization cost entry and all specialization bonus effects. Fuel and upgrade catalogs reject malformed IDs, duplicate/conflicting categories, malformed effect sections, unknown effect keys, non-boolean flags, non-finite/out-of-range bonuses and invalid fuel durations before replacing the live registry. Specialization effects use the same bounded validation; specialization costs are aggregated by material before deduction so duplicate cost lines cannot bypass inventory checks. Invalid recipe candidates are rejected before old recipes are removed, and unexpected registration failures restore the previous recipe set and plugin snapshot.
 - Acceptance: malformed or semantically invalid config cannot leave the plugin half-reloaded; invalid reload preserves current settings, registries, language and recipes.
 
 ### A4. Overflow delivery correctness — IN PROGRESS / HIGH
