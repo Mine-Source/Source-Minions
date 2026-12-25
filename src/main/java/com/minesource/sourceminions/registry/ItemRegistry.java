@@ -30,7 +30,7 @@ public final class ItemRegistry {
     private volatile Map<Material, Compact> compacting = Map.of();
 
     /** Validates editable item catalogs before a reload can replace the active registry. */
-    public void loadStrict(YamlConfiguration fuelsYml, YamlConfiguration upgradesYml, Logger log) {
+    public void loadStrict(YamlConfiguration fuelsYml, YamlConfiguration upgradesYml, Logger log, Set<String> knownTypeIds) {
         ConfigurationSection fs = fuelsYml.getConfigurationSection("fuels");
         if (fs != null) {
             for (String id : fs.getKeys(false)) {
@@ -62,6 +62,9 @@ public final class ItemRegistry {
                 for (String type : upgrade.getStringList("types")) {
                     if (type == null || !type.matches("[a-zA-Z0-9_-]+")) {
                         throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".types contains an invalid type id");
+                    }
+                    if (knownTypeIds == null || !knownTypeIds.contains(type.toLowerCase(Locale.ROOT))) {
+                        throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".types references unknown minion type '" + type + "'");
                     }
                 }
                 if (upgrade.getInt("min-tier", 1) < 1 || upgrade.getInt("min-tier", 1) > 10000) {
