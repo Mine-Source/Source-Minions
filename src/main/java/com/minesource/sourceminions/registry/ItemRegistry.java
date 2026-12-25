@@ -10,6 +10,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -38,13 +39,18 @@ public final class ItemRegistry {
             for (String id : fs.getKeys(false)) {
                 ConfigurationSection fuel = fs.getConfigurationSection(id);
                 if (fuel == null) throw new IllegalArgumentException("fuels.yml: fuels." + id + " must be a section");
+                validateId(id, "fuels.yml: fuels");
                 Material material = Items.material(fuel.getString("material"), null);
                 if (material == null || material.isAir()) {
                     throw new IllegalArgumentException("fuels.yml: fuels." + id + ".material is invalid");
                 }
-                if (!fuel.getBoolean("permanent", false) && fuel.getDouble("duration-minutes", 30) <= 0) {
-                    throw new IllegalArgumentException("fuels.yml: fuels." + id + ".duration-minutes must be positive");
+                if (!fuel.getBoolean("permanent", false)) {
+                    double duration = fuel.getDouble("duration-minutes", 30);
+                    if (!Double.isFinite(duration) || duration < 0.1 || duration > 525600) {
+                        throw new IllegalArgumentException("fuels.yml: fuels." + id + ".duration-minutes must be between 0.1 and 525600");
+                    }
                 }
+                validateEffects(fuel.getConfigurationSection("effects"), "fuels.yml: fuels." + id + ".effects");
             }
         }
         ConfigurationSection us = upgradesYml.getConfigurationSection("upgrades");
@@ -52,13 +58,28 @@ public final class ItemRegistry {
             for (String id : us.getKeys(false)) {
                 ConfigurationSection upgrade = us.getConfigurationSection(id);
                 if (upgrade == null) throw new IllegalArgumentException("upgrades.yml: upgrades." + id + " must be a section");
+                validateId(id, "upgrades.yml: upgrades");
                 Material material = Items.material(upgrade.getString("material"), null);
                 if (material == null || material.isAir()) {
                     throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".material is invalid");
                 }
-                for (String category : upgrade.getStringList("categories")) {
-                    if (!category.equalsIgnoreCase("ALL") && Category.parse(category, null) == null) {
-                        throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".categories contains invalid value '" + category + "'");
+                Object rawCategories = upgrade.get("categories");
+                if (rawCategories != null && !(rawCategories instanceof List<?>)) {
+                    throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".categories must be a list");
+                }
+                Set<String> seenCategories = new HashSet<>();
+                if (rawCategories instanceof List<?> categoryList) {
+                    for (Object rawCategory : categoryList) {
+                        if (!(rawCategory instanceof String category) ||
+                                (!category.equalsIgnoreCase("ALL") && Category.parse(category, null) == null)) {
+                            throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".categories contains invalid value '" + rawCategory + "'");
+                        }
+                        if (!seenCategories.add(category.toUpperCase(Locale.ROOT))) {
+                            throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".categories contains duplicate '" + category + "'");
+                        }
+                    }
+                    if (seenCategories.contains("ALL") && seenCategories.size() > 1) {
+                        throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".categories cannot combine ALL with specific categories");
                     }
                 }
                 Object rawTypes = upgrade.get("types");
@@ -83,6 +104,11 @@ public final class ItemRegistry {
                 if (upgrade.getInt("min-tier", 1) < 1 || upgrade.getInt("min-tier", 1) > 10000) {
                     throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".min-tier must be between 1 and 10000");
                 }
+                String group = upgrade.getString("group");
+                if (group != null && (group.isBlank() || group.length() > 64)) {
+                    throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".group must be 1-64 nonblank characters");
+                }
+                validateEffects(upgrade.getConfigurationSection("effects"), "upgrades.yml: upgrades." + id + ".effects");
             }
         }
         ConfigurationSection smelting = upgradesYml.getConfigurationSection("processing.smelting");
@@ -108,6 +134,50 @@ public final class ItemRegistry {
             }
         }
         load(fuelsYml, upgradesYml, log);
+    }
+
+
+    private static void validateId(String id, String path) {
+        if (id == null || !id.matches("[a-zA-Z0-9_-]{1,64}")) {
+            throw new IllegalArgumentException(path + " contains invalid id '" + id + "' (use 1-64 letters, digits, '_' or '-')");
+        }
+    }
+
+    /** Rejects misspelled, mistyped, non-finite or unbounded bonus values before registry replacement. */
+    private static void validateEffects(ConfigurationSection effects, String path) {
+        if (effects == null) return;
+        Set<String> allowed = Set.of("speed", "output-chance", "storage-slots", "fuel-saving", "xp",
+                "waste-reduction", "auto-smelt", "compact", "auto-deposit", "rare-mult");
+        for (String key : effects.getKeys(false)) {
+            if (!allowed.contains(key)) throw new IllegalArgumentException(path + " contains unknown key '" + key + "'");
+        }
+        validateEffectNumber(effects, "speed", -0.99, 100, path);
+        validateEffectNumber(effects, "output-chance", -1, 100, path);
+        validateEffectNumber(effects, "fuel-saving", -10, 0.99, path);
+        validateEffectNumber(effects, "xp", -1, 1000, path);
+        validateEffectNumber(effects, "waste-reduction", -1, 1, path);
+        validateEffectNumber(effects, "rare-mult", 0.1, 10, path);
+        if (effects.contains("storage-slots")) {
+            Object raw = effects.get("storage-slots");
+            if (!(raw instanceof Number number) || !Double.isFinite(number.doubleValue())
+                    || number.doubleValue() != number.intValue() || number.intValue() < 0 || number.intValue() > 10000) {
+                throw new IllegalArgumentException(path + ".storage-slots must be a whole number between 0 and 10000");
+            }
+        }
+        for (String key : List.of("auto-smelt", "compact", "auto-deposit")) {
+            if (effects.contains(key) && !(effects.get(key) instanceof Boolean)) {
+                throw new IllegalArgumentException(path + "." + key + " must be true or false");
+            }
+        }
+    }
+
+    private static void validateEffectNumber(ConfigurationSection section, String key, double min, double max, String path) {
+        if (!section.contains(key)) return;
+        Object raw = section.get(key);
+        if (!(raw instanceof Number number) || !Double.isFinite(number.doubleValue())
+                || number.doubleValue() < min || number.doubleValue() > max) {
+            throw new IllegalArgumentException(path + "." + key + " must be a finite number between " + min + " and " + max);
+        }
     }
 
     public void load(YamlConfiguration fuelsYml, YamlConfiguration upgradesYml, Logger log) {
