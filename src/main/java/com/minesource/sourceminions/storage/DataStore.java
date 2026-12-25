@@ -176,13 +176,21 @@ public final class DataStore {
 
     private void parseOne(Raw raw) {
         PlayerDataCodec codec = codec();
-        PlayerData pd = tryParse(codec, raw.main(), raw.uuid(), "main file");
-        if (pd == null && raw.bak() != null) {
-            pd = tryParse(codec, raw.bak(), raw.uuid(), "backup");
-            if (pd != null) {
-                plugin.getLogger().warning("Recovered " + raw.uuid() + " from its .bak backup.");
-                markDirty(raw.uuid());
+        PlayerData pd;
+        try {
+            pd = tryParse(codec, raw.main(), raw.uuid(), "main file");
+            if (pd == null && raw.bak() != null) {
+                pd = tryParse(codec, raw.bak(), raw.uuid(), "backup");
+                if (pd != null) {
+                    plugin.getLogger().warning("Recovered " + raw.uuid() + " from its .bak backup.");
+                    markDirty(raw.uuid());
+                }
             }
+        } catch (UnsupportedPlayerDataVersionException ex) {
+            plugin.getLogger().log(Level.SEVERE,
+                    "Refusing to start with incompatible player data. No files were modified. " + ex.getMessage(), ex);
+            Bukkit.getPluginManager().disablePlugin(plugin);
+            return;
         }
         if (pd == null) {
             plugin.getLogger().severe("Player file " + raw.uuid() + " is unreadable and has no usable backup. Quarantining it.");
@@ -198,6 +206,8 @@ public final class DataStore {
         }
         try {
             return codec.deserialize(text, id);
+        } catch (UnsupportedPlayerDataVersionException ex) {
+            throw ex;
         } catch (Exception ex) {
             plugin.getLogger().warning("Could not parse " + what + " of " + id + ": " + ex.getMessage());
             return null;
