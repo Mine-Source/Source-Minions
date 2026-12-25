@@ -101,6 +101,9 @@ public final class ItemFactory {
         String cats = u.categories().isEmpty() ? lang.get().tr(l, "common.all")
                 : String.join(", ", u.categories().stream().map(c -> lang.get().tr(l, "category." + c.name())).toList());
         lore.add(lang.get().tr(l, "item.upgrade.categories", "categories", cats));
+        if (!u.types().isEmpty()) {
+            lore.add(lang.get().tr(l, "item.upgrade.types", "types", String.join(", ", u.types())));
+        }
         meta.setLore(lore);
         meta.addItemFlags(ItemFlag.values());
         meta.setEnchantmentGlintOverride(true);
