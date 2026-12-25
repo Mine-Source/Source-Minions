@@ -58,7 +58,8 @@ Latest branch checkpoint 7a809b3 compiled successfully in GitHub Actions (run #1
 - Notifies online administrators with `sourceminions.admin`; `/minions version` repeats the notice when an update is available.
 - Controlled by `updates.enabled` in config.yml (enabled by default).
 - Uses GitHub's latest-release endpoint, which excludes drafts and prereleases. It never downloads, replaces or restarts the server JAR.
-- CI verification: successful JDK 21 build and artifact upload. Remaining: runtime verification with network disabled, rate-limited and with a newer stable release available.
+- Hardening: lifecycle-safe/idempotent start-stop, no overlapping HTTP requests, bounded 64 KiB response reads, redirects/cache disabled, short connect/read timeouts, and safe shutdown handling when an async request finishes while the plugin is disabling. Semantic-version comparison now handles prereleases/build metadata and arbitrarily large numeric components without integer overflow; malformed current versions fail closed. GitHub latest-release tags remain restricted to stable `v?MAJOR.MINOR.PATCH` values.
+- CI verification: JDK 21 compilation and artifact upload are required for this code change. Remaining: runtime verification with network disabled, rate-limited and with a newer stable release available.
 - Acceptance: no network request blocks the server thread; feature can be disabled; prereleases are ignored.
 
 ## Track B — market-average parity (1.2.x)
