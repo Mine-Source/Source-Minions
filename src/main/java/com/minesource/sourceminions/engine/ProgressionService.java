@@ -4,6 +4,7 @@ import com.minesource.sourceminions.SourceMinionsPlugin;
 import com.minesource.sourceminions.config.Settings;
 import com.minesource.sourceminions.model.Minion;
 import com.minesource.sourceminions.model.PlayerData;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionAttachmentInfo;
 
@@ -132,6 +133,28 @@ public final class ProgressionService {
             reached++;
         }
         return reached;
+    }
+
+    /** Number of collection tiers reached for one material, based on lifetime production. */
+    public int materialCollectionTier(PlayerData pd, Material material) {
+        if (!plugin.settings().collectionEnabled || material == null) return 0;
+        long produced = Math.max(0L, pd.produced.getOrDefault(material, 0L));
+        int tier = 0;
+        for (long milestone : plugin.settings().collectionMaterialMilestones) {
+            if (produced < milestone) break;
+            tier++;
+        }
+        return tier;
+    }
+
+    /** Total material collection tiers reached across all produced resources. */
+    public long totalMaterialCollectionTiers(PlayerData pd) {
+        if (!plugin.settings().collectionEnabled) return 0;
+        long total = 0;
+        for (Material material : pd.produced.keySet()) {
+            total += materialCollectionTier(pd, material);
+        }
+        return total;
     }
 
     /** Next resource milestone, or zero when disabled/all milestones are complete. */
