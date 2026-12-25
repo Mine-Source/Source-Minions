@@ -74,7 +74,7 @@ public final class OfflineSimulator {
         long whole = (long) Math.floor(cycles);
         m.carryCycles = cycles - whole;
         if (whole <= 0) {
-            m.stats.idleMs += elapsed;
+            m.stats.addIdleMs(elapsed);
             return 0;
         }
         double share = (cf + cp) <= 0 ? 0 : cf / (cf + cp);
