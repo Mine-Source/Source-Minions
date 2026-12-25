@@ -380,6 +380,19 @@ public final class DataStore {
         if (loadTask != null) {
             loadTask.cancel();
         }
+        if (incompatiblePlayerData) {
+            // A future-format file was detected. Do not flush even previously parsed players:
+            // a backup-recovery dirty flag must never rewrite any file during this failed startup.
+            io.shutdown();
+            try {
+                if (!io.awaitTermination(60, TimeUnit.SECONDS)) {
+                    plugin.getLogger().severe("Timed out while stopping player IO after an incompatible data format was detected.");
+                }
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            return;
+        }
         Set<UUID> all = new LinkedHashSet<>(pendingSave);
         all.addAll(dirty);
         pendingSave.clear();
