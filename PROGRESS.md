@@ -25,7 +25,7 @@
 - El drenaje se ejecuta tras catch-up y al cargar el chunk/iniciar con el chunk ya cargado.
 - Recarga segura: valida sintaxis de todos los YAML editables, valida catálogos de minions/fuels/upgrades/procesamiento y prepara Settings, catálogos e idioma antes de sustituir el estado activo.
 - Fase de recarga segura completada por CI: valida rangos escalares, catálogos y rollback transaccional de recetas; queda pendiente la validación funcional en servidor.
-- La entrega DROP reconoce cada stack únicamente después de que Bukkit crea su entidad; los fallos parciales conservan el resto pendiente y marcan el archivo como dirty en finally. El riesgo de duplicación entre spawn y guardado durable sigue documentado.
+- La entrega DROP reconoce cada stack únicamente después de que Bukkit crea su entidad; los fallos parciales conservan el resto pendiente y marcan el archivo como dirty en finally. Las excepciones de spawn quedan contenidas para no interrumpir el tick del scheduler ni el conteo de producción; se registra un aviso por sesión y el resto se reintenta. El riesgo de duplicación entre spawn y guardado durable sigue documentado.
 - La validación de recarga también comprueba secciones, IDs, materiales y slots de almacenes extra, además de tipos numéricos y booleanos de almacenamiento/logística.
 - Pendiente: validación runtime de reinicios, entregas parciales, estadísticas y límites de entrega tras apagados abruptos.
 
