@@ -466,7 +466,8 @@
     - "&7Lifetime production: &f{produced}"
     - "&7Resource collection tiers: &f{material-tiers}"
     - "&7Slots from resource collection: &f{collection-bonus}"
-    - "&7Next reward: &f{next-milestone}"
+    - "&7Next production milestone: &f{next-milestone}"
+    - "&7Next resource-tier milestone: &f{next-material-milestone}"
     "complete": "Complete"
     "disabled": "Disabled"
   "production":
