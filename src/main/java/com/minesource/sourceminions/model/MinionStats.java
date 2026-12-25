@@ -16,6 +16,22 @@ public final class MinionStats {
     public long offlineProduced;
     public final Map<Material, Long> produced = new EnumMap<>(Material.class);
 
+    public void addActions(long amount) {
+        actions = saturatingAdd(actions, amount);
+    }
+
+    public void addWorkedMs(long amount) {
+        workedMs = saturatingAdd(workedMs, amount);
+    }
+
+    public void addIdleMs(long amount) {
+        idleMs = saturatingAdd(idleMs, amount);
+    }
+
+    public void addFuelConsumedMs(long amount) {
+        fuelConsumedMs = saturatingAdd(fuelConsumedMs, amount);
+    }
+
     public void addProduced(Material m, long amount, boolean offline) {
         if (amount <= 0) {
             return;
