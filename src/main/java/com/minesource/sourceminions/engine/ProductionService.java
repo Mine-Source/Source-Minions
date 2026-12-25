@@ -15,11 +15,13 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
 import java.util.Random;
+import java.util.logging.Level;
 
 /** Turns work into items: picks drops, applies processing, stores them and enforces the full-storage policy. */
 public final class ProductionService {
 
     private final SourceMinionsPlugin plugin;
+    private boolean dropFailureWarningLogged;
 
     public ProductionService(SourceMinionsPlugin plugin) {
         this.plugin = plugin;
@@ -207,6 +209,14 @@ public final class ProductionService {
                     spawned += stack;
                     budget -= stack;
                 }
+            }
+        } catch (RuntimeException ex) {
+            // A broken spawn hook must not abort the scheduler tick or skip production accounting.
+            // The acknowledged stacks stay removed; the unspawned remainder stays queued.
+            if (!dropFailureWarningLogged) {
+                dropFailureWarningLogged = true;
+                plugin.getLogger().log(Level.WARNING,
+                        "A pending DROP batch could not be fully spawned; the remaining items stay queued.", ex);
             }
         } finally {
             if (spawned > 0) {
