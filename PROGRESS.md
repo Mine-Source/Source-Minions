@@ -43,7 +43,8 @@
 - La recarga valida que cada ID indicado exista en el catálogo de tipos habilitados que se está preparando; una referencia inválida rechaza la recarga completa.
 - La instalación aplica ambas restricciones. La descripción del objeto muestra los tipos permitidos.
 - Los grupos exclusivos y la prevención de duplicados siguen activos; hasta tres sockets configurables.
-- Pendiente: costes de adquisición configurables y presets de upgrades.
+- Costes de adquisición: ya configurables mediante recetas shaped opcionales en recipes.yml; si se omite una receta, el upgrade queda disponible solo mediante /minions give.
+- Pendiente: presets nombrados para instalar combinaciones guardadas de upgrades desde la GUI.
 
 ## Siguiente fase
 1. Revisar CI de los últimos cambios y corregir cualquier error de compilación.
