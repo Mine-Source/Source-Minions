@@ -114,7 +114,7 @@ public final class MinionOps {
         if (def == null) {
             return Result.INVALID_ITEM;
         }
-        if (!def.allows(t.category)) {
+        if (!def.allows(t.category, t.id)) {
             return Result.WRONG_CATEGORY;
         }
         if (m.tier < def.minTier()) {
