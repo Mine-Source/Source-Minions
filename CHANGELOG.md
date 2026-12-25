@@ -34,3 +34,9 @@ All notable changes to SourceMinions are documented here. This project follows S
 - Adaptive scheduler and player-data persistence.
 
 > The 1.0.0 baseline is source-reviewed but has not yet been compiled or runtime-validated.
+
+
+## Unreleased — reliability hardening
+- Prevent per-minion production statistics from wrapping on long counter overflow; calculate efficiency without overflowing the time sum.
+- Clamp negative persisted production/statistics counters to zero during player-data loading.
+- Clarify DROP delivery crash semantics and production-statistics accounting in the implementation roadmap.
