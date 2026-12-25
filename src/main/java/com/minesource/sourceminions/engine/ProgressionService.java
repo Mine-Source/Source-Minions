@@ -162,6 +162,18 @@ public final class ProgressionService {
         return total;
     }
 
+    /** Number of additional slots unlocked by aggregate material collection tiers. */
+    public int materialCollectionSlotRewards(PlayerData pd) {
+        if (!plugin.settings().collectionEnabled) return 0;
+        long tiers = totalMaterialCollectionTiers(pd);
+        int rewards = 0;
+        for (long milestone : plugin.settings().collectionMaterialSlotMilestones) {
+            if (tiers < milestone) break;
+            rewards++;
+        }
+        return rewards;
+    }
+
     /** Next resource milestone, or zero when disabled/all milestones are complete. */
     public long nextCollectionMilestone(PlayerData pd) {
         Settings s = plugin.settings();
