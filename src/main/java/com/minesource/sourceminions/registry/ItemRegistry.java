@@ -51,6 +51,9 @@ public final class ItemRegistry {
                     throw new IllegalArgumentException("fuels.yml: fuels." + id + ".effects must be a section");
                 }
                 if (!fuel.getBoolean("permanent", false)) {
+                    if (fuel.contains("duration-minutes") && !(fuel.get("duration-minutes") instanceof Number)) {
+                        throw new IllegalArgumentException("fuels.yml: fuels." + id + ".duration-minutes must be a number");
+                    }
                     double duration = fuel.getDouble("duration-minutes", 30);
                     if (!Double.isFinite(duration) || duration < 0.1 || duration > 525600) {
                         throw new IllegalArgumentException("fuels.yml: fuels." + id + ".duration-minutes must be between 0.1 and 525600");
@@ -107,8 +110,9 @@ public final class ItemRegistry {
                         }
                     }
                 }
-                if (upgrade.getInt("min-tier", 1) < 1 || upgrade.getInt("min-tier", 1) > 10000) {
-                    throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".min-tier must be between 1 and 10000");
+                validateInteger(upgrade, "min-tier", 1, 1, 10000, "upgrades.yml: upgrades." + id + ".min-tier");
+                if (upgrade.contains("group") && !(upgrade.get("group") instanceof String)) {
+                    throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".group must be text");
                 }
                 String group = upgrade.getString("group");
                 if (group != null && (group.isBlank() || group.length() > 64)) {
@@ -136,6 +140,7 @@ public final class ItemRegistry {
                 ConfigurationSection rule = compacting.getConfigurationSection(key);
                 Material input = Items.material(key, null);
                 Material output = rule == null ? null : Items.material(rule.getString("to"), null);
+                if (rule != null) validateInteger(rule, "amount", 9, 2, 100000, "upgrades.yml: processing.compacting." + key + ".amount");
                 int amount = rule == null ? 0 : rule.getInt("amount", 9);
                 if (input == null || input.isAir() || output == null || output.isAir() || input == output || amount < 2) {
                     throw new IllegalArgumentException("upgrades.yml: invalid processing.compacting rule '" + key + "'");
@@ -145,6 +150,17 @@ public final class ItemRegistry {
         load(fuelsYml, upgradesYml, log);
     }
 
+
+
+    private static void validateInteger(ConfigurationSection section, String key, int fallback,
+                                         int min, int max, String path) {
+        if (!section.contains(key)) return;
+        Object raw = section.get(key);
+        if (!(raw instanceof Number number) || !Double.isFinite(number.doubleValue())
+                || number.doubleValue() != number.intValue() || number.intValue() < min || number.intValue() > max) {
+            throw new IllegalArgumentException(path + " must be a whole number between " + min + " and " + max);
+        }
+    }
 
     private static void validateId(String id, String path) {
         if (id == null || !id.matches("[a-zA-Z0-9_-]{1,64}")) {
