@@ -7,11 +7,14 @@ import org.bukkit.Bukkit;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -52,8 +55,8 @@ public final class DataStore {
     private volatile boolean ready;
 
     // metrics
-    private long filesWritten;
-    private long lastWriteMs;
+    private volatile long filesWritten;
+    private volatile long lastWriteMs;
 
     public DataStore(SourceMinionsPlugin plugin) {
         this.plugin = plugin;
@@ -258,40 +261,79 @@ public final class DataStore {
         if (pd == null) {
             return;
         }
-        Path file = dir.resolve(id + ".yml");
-        if (pd.isEmptyData() && !Files.exists(file)) {
-            return;
-        }
+        // Snapshot Bukkit-owned state on the main thread; all filesystem checks and writes stay on IO.
         String yaml = codec().serialize(pd);
+        boolean empty = pd.isEmptyData();
         boolean backups = plugin.settings().keepBackups;
-        io.execute(() -> write(id, yaml, backups));
+        io.execute(() -> write(id, yaml, backups, empty));
     }
 
-    private void write(UUID id, String yaml, boolean backups) {
+    private void write(UUID id, String yaml, boolean backups, boolean emptySnapshot) {
         long t0 = System.nanoTime();
         Path file = dir.resolve(id + ".yml");
         Path tmp = dir.resolve(id + ".yml.tmp");
+        Path backup = dir.resolve(id + ".bak");
+        Path backupTmp = dir.resolve(id + ".bak.tmp");
         try {
             Files.createDirectories(dir);
-            Files.writeString(tmp, yaml, StandardCharsets.UTF_8);
+            if (emptySnapshot && !Files.exists(file)) {
+                return;
+            }
+
+            writeDurably(tmp, yaml);
             if (backups && Files.exists(file)) {
-                Files.copy(file, dir.resolve(id + ".bak"), StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(file, backupTmp, StandardCopyOption.REPLACE_EXISTING);
+                forceFile(backupTmp);
+                moveReplacing(backupTmp, backup);
             }
-            try {
-                Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException ex) {
-                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
-            }
+            moveReplacing(tmp, file);
             filesWritten++;
             lastWriteMs = (System.nanoTime() - t0) / 1_000_000L;
         } catch (IOException ex) {
             plugin.getLogger().log(Level.SEVERE, "Could not save player file " + id + " (will retry on the next batch)", ex);
-            // keep the data marked so the next batch retries; the main-thread set is not touched here
+            // Keep the data marked so the next batch retries; the main-thread set is not touched here.
             try {
                 Bukkit.getScheduler().runTask(plugin, () -> markDirty(id));
             } catch (IllegalStateException | org.bukkit.plugin.IllegalPluginAccessException late) {
-                // plugin is shutting down: the shutdown flush already wrote (or will retry) this player
+                plugin.getLogger().severe("Player data write failed during shutdown for " + id + "; manual recovery may be required.");
             }
+        } finally {
+            deleteQuietly(tmp);
+            deleteQuietly(backupTmp);
+        }
+    }
+
+    private static void writeDurably(Path path, String content) throws IOException {
+        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+        try (FileChannel channel = FileChannel.open(path, StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+            ByteBuffer buffer = ByteBuffer.wrap(bytes);
+            while (buffer.hasRemaining()) {
+                channel.write(buffer);
+            }
+            channel.force(true);
+        }
+    }
+
+    private static void forceFile(Path path) throws IOException {
+        try (FileChannel channel = FileChannel.open(path, StandardOpenOption.WRITE)) {
+            channel.force(true);
+        }
+    }
+
+    private static void moveReplacing(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException ex) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private static void deleteQuietly(Path path) {
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException ignored) {
+            // Stale temp files are harmless; the next save truncates/replaces them.
         }
     }
 
