@@ -33,7 +33,8 @@
 - La recarga segura valida que los hitos sean números enteros positivos y estrictamente crecientes.
 - CI de B1.1 y las correcciones de límites de XP/producción completado con éxito: compilación Java 21 y artefacto generado (run #108).
 - B1.2 implementado en código: niveles de colección por material, calculados desde el mapa `produced` ya persistido, sin migración de datos.
-- Los hitos acumulados de niveles por material desbloquean espacios adicionales: configuración predeterminada `[5, 15, 30]`. Umbrales de niveles y recompensas estrictamente validados, visibles en la GUI y sujetos al límite global `slots.max`.
+- Los hitos acumulados de niveles por material desbloquean espacios adicionales: configuración predeterminada `[5, 15, 30]`. Umbrales de niveles y recompensas estrictamente validados y sujetos al límite global `slots.max`.
+- La GUI distingue el siguiente hito de producción total del siguiente hito agregado de niveles por material, evitando mostrar la colección como completada cuando aún quedan recompensas por desbloquear.
 - `collection.enabled: false` desactiva los hitos y recompensas de colección.
 - Pendiente: CI del checkpoint actual y validación runtime; owner skill XP y recompensas más amplias quedan para una siguiente iteración.
 
