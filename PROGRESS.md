@@ -36,7 +36,7 @@
 - Los hitos acumulados de niveles por material desbloquean espacios adicionales: configuración predeterminada `[5, 15, 30]`. Umbrales de niveles y recompensas estrictamente validados y sujetos al límite global `slots.max`.
 - La GUI distingue el siguiente hito de producción total del siguiente hito agregado de niveles por material, evitando mostrar la colección como completada cuando aún quedan recompensas por desbloquear.
 - `collection.enabled: false` desactiva los hitos y recompensas de colección.
-- Pendiente: CI del checkpoint actual y validación runtime; owner skill XP y recompensas más amplias quedan para una siguiente iteración.
+- CI JDK 21 completado para la GUI de hitos (run #136); pendiente validar el nuevo sistema de restricciones de upgrades y la ejecución en servidor. Owner skill XP y recompensas más amplias quedan para una siguiente iteración.
 
 ## Mejoras B2 — sistema de upgrades
 - Los upgrades admiten restricciones por categoría y, opcionalmente, por ID exacto de minion mediante types: [diamond, iron].
