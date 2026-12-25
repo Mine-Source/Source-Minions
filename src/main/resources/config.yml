@@ -84,8 +84,11 @@ progression:
 collection:
   enabled: true
   slot-milestones: [1000, 5000, 15000, 50000, 150000]
-  # Per-material collection tiers (informational progression; no slot reward yet).
+  # Per-material lifetime production thresholds used to calculate collection tiers.
   material-milestones: [64, 256, 1024, 4096, 16384]
+  # Total reached material tiers required for each additional minion slot.
+  # Example: [5, 15, 30] grants +1 slot at 5, +1 at 15, and +1 at 30 tiers.
+  material-slot-milestones: [5, 15, 30]
 
 # ----------------------------------------------------------------------------
 # Shared access ("trusted" players, /minions trust <player>)
