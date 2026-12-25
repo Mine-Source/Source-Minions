@@ -14,6 +14,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -60,12 +61,23 @@ public final class ItemRegistry {
                         throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".categories contains invalid value '" + category + "'");
                     }
                 }
-                for (String type : upgrade.getStringList("types")) {
-                    if (type == null || !type.matches("[a-zA-Z0-9_-]+")) {
-                        throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".types contains an invalid type id");
-                    }
-                    if (knownTypeIds == null || !knownTypeIds.contains(type.toLowerCase(Locale.ROOT))) {
-                        throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".types references unknown minion type '" + type + "'");
+                Object rawTypes = upgrade.get("types");
+                if (rawTypes != null && !(rawTypes instanceof List<?>)) {
+                    throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".types must be a list of minion type IDs");
+                }
+                if (rawTypes instanceof List<?> typeList) {
+                    Set<String> seenTypes = new LinkedHashSet<>();
+                    for (Object rawType : typeList) {
+                        if (!(rawType instanceof String type) || !type.matches("[a-zA-Z0-9_-]+")) {
+                            throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".types contains an invalid type id");
+                        }
+                        String normalized = type.toLowerCase(Locale.ROOT);
+                        if (!seenTypes.add(normalized)) {
+                            throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".types contains duplicate type '" + type + "'");
+                        }
+                        if (knownTypeIds == null || !knownTypeIds.contains(normalized)) {
+                            throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".types references unknown minion type '" + type + "'");
+                        }
                     }
                 }
                 if (upgrade.getInt("min-tier", 1) < 1 || upgrade.getInt("min-tier", 1) > 10000) {
