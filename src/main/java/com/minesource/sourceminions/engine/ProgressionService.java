@@ -189,6 +189,17 @@ public final class ProgressionService {
         return 0;
     }
 
+    /** Next aggregate material-tier reward threshold, or zero when disabled/completed. */
+    public long nextMaterialCollectionSlotMilestone(PlayerData pd) {
+        Settings s = plugin.settings();
+        if (!s.collectionEnabled) return 0;
+        long tiers = totalMaterialCollectionTiers(pd);
+        for (long milestone : s.collectionMaterialSlotMilestones) {
+            if (tiers < milestone) return milestone;
+        }
+        return 0;
+    }
+
     /** Registers a (type,tier) as discovered. Returns true when it is new. */
     public boolean discover(PlayerData pd, String typeId, int tier) {
         boolean added = pd.discovered.add(key(typeId, tier));
