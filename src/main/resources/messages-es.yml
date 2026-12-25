@@ -464,6 +464,7 @@
     - "&7Espacios por descubrimientos: &f{slots}"
     - "&7Espacios por producción: &f{resource-slots}"
     - "&7Producción acumulada: &f{produced}"
+    - "&7Niveles de colección de recursos: &f{material-tiers}"
     - "&7Siguiente recompensa: &f{next-milestone}"
     "complete": "Completado"
     "disabled": "Desactivado"
