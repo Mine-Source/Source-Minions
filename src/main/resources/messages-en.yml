@@ -464,6 +464,7 @@
     - "&7Discovery slots: &f{slots}"
     - "&7Production slots: &f{resource-slots}"
     - "&7Lifetime production: &f{produced}"
+    - "&7Resource collection tiers: &f{material-tiers}"
     - "&7Next reward: &f{next-milestone}"
     "complete": "Complete"
     "disabled": "Disabled"
