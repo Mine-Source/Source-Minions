@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-It is not yet ready to claim production-grade reliability: the repository's own progress record says it has not been compiled or run. The known offline DROP policy mismatch is also a correctness issue. The first release goal is therefore reliability and usability, not simply adding more minion types.
+Recent checkpoints have compiled successfully in GitHub Actions, but the latest progression changes still require CI confirmation and no live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -66,8 +66,10 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 - Existing baseline: per-minion XP/levels, discovered type/tier collection and discovery-based slot progression.
 - B1.1 implemented and CI-verified (run #108, JDK 21 build + artifact): cumulative lifetime production milestones grant additional minion slots; thresholds are configurable, strictly validated, visible in the collection GUI and can be disabled. No new player-data fields or migration are needed because rewards derive from the persisted production total.
 - Progression hardening: XP gains reject non-finite values and saturate safely at the long limit; lifetime and per-material production counters also saturate instead of wrapping negative.
-- B1.2 implemented in code: configurable per-material collection tiers derived from the existing persisted `produced` map; default thresholds are 64, 256, 1,024, 4,096 and 16,384 items per material. The collection GUI reports the sum of reached material tiers. This is progression-only and does not grant extra slots or items, avoiding an unbalanced reward loop.
-- Remaining: meaningful configurable unlock rewards, optional owner skill XP and broader reward definitions. CI verification for B1.2 is pending; runtime validation is not performed.
+- B1.2 implemented in code: configurable per-material collection tiers derived from the existing persisted `produced` map; default thresholds are 64, 256, 1,024, 4,096 and 16,384 items per material.
+- Aggregate material-tier milestones grant additional minion slots; defaults `[5, 15, 30]` grant three bounded unlocks. Both tier thresholds and reward milestones are configurable, strictly validated and shown in the collection GUI. Rewards derive from existing persisted production counts; no player-data migration is required.
+- Collection progression can be disabled globally. The additional reward path is bounded by the configured milestone list and the existing global `slots.max` cap.
+- Remaining: optional owner skill XP and broader reward definitions. CI verification for this checkpoint is pending; runtime validation is not performed.
 - Acceptance: progression is configurable, data-driven and can be disabled by server owners.
 
 ### B2. Better upgrade system
