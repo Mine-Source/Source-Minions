@@ -182,7 +182,7 @@ public final class SourceMinionsPlugin extends JavaPlugin {
             throw new IllegalStateException("minion-types.yml produced no valid minion types; previous configuration kept");
         }
         ItemRegistry nextItems = new ItemRegistry();
-        nextItems.loadStrict(ConfigFiles.load(this, "fuels.yml"), ConfigFiles.load(this, "upgrades.yml"), getLogger());
+        nextItems.loadStrict(ConfigFiles.load(this, "fuels.yml"), ConfigFiles.load(this, "upgrades.yml"), getLogger(), Set.copyOf(nextTypes.ids()));
         Lang nextLang = new Lang(this, id -> {
             PlayerData pd = store == null ? null : store.get(id);
             return pd == null ? null : pd.lang;
