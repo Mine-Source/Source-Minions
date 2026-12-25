@@ -15,7 +15,7 @@
 - Añadido docs/IMPLEMENTATION_PLAN.md con prioridades 1.1.x, paridad de mercado, diferenciación y fiabilidad.
 - CI ajustado para compilar todas las ramas y PRs; las releases estables solo se crean con tags semánticos vMAJOR.MINOR.PATCH que coinciden con pom.xml.
 - Los builds antiguos de la misma referencia se cancelan para evitar colas de CI innecesarias.
-- A6 implementado: comprobación asíncrona opcional de GitHub Releases cada 6 horas, avisos ES/EN para administradores y consulta desde /minions version; nunca descarga ni sustituye el JAR. CI completado con éxito (JDK 21 y artefacto generado). Pendiente validación runtime (sin red, rate limit y release más nueva).
+- A6 implementado y endurecido: comprobación asíncrona opcional de GitHub Releases cada 6 horas, avisos ES/EN para administradores y consulta desde /minions version; nunca descarga ni sustituye el JAR. El ciclo de vida evita tareas duplicadas y solicitudes HTTP solapadas, limita la respuesta a 64 KiB, aplica timeouts breves y tolera el apagado durante una petición. La comparación SemVer contempla prereleases/build metadata y números grandes sin overflow; versiones actuales malformadas fallan de forma segura. Pendiente validación runtime (sin red, rate limit y release más nueva).
 - README enlaza los documentos de actualización.
 - Añadido /minions version y alias /minions about, con versión del plugin, servidor y Java; mensajes ES/EN.
 - Añadida cola persistente de excedentes live/offline para la política DROP; se generan solo con el chunk del minion cargado, con presupuesto por ejecución y drenaje central continuado (máximo configurado 256).
