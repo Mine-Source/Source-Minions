@@ -20,8 +20,6 @@ All notable changes to SourceMinions are documented here. This project follows S
 ### Planned
 - Complete runtime validation of pending offline DROP delivery, including abrupt shutdown boundaries.
 - Complete runtime validation of DROP overflow delivery and abrupt-shutdown recovery.
-- Add optional asynchronous notifications when a new stable GitHub Release is available (no automatic JAR replacement).
-- Add a safe, opt-in update notification.
 - Add configurable economy, protection, island and placeholder integrations.
 - Expand progression, minion levels, collection rewards, upgrades and automation.
 
@@ -37,6 +35,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 
 
 ## Unreleased — reliability hardening
+- Reject malformed fuel/upgrade/specialization effect sections, unknown effect keys, invalid boolean flags, non-finite or out-of-range bonus values, invalid catalog IDs, duplicate/conflicting category declarations and unreasonable fuel durations before applying a reload.
 - Aggregate repeated material costs before charging a specialization, preventing duplicate cost lines from bypassing inventory checks; strictly validate specialization cost entries, minimum tiers and cooldown bounds during config reload.
 - Stop player-file parsing immediately when a future data format is found, and suppress all shutdown writes during that failed startup so recovered files are not rewritten.
 - Move player-file existence checks off the server thread; force temporary save files and backup copies before replacing their targets, and clean stale temporary files after writes.
