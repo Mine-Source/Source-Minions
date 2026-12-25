@@ -466,7 +466,8 @@
     - "&7Producción acumulada: &f{produced}"
     - "&7Niveles de colección de recursos: &f{material-tiers}"
     - "&7Espacios por colección de recursos: &f{collection-bonus}"
-    - "&7Siguiente recompensa: &f{next-milestone}"
+    - "&7Siguiente hito de producción: &f{next-milestone}"
+    - "&7Siguiente hito por niveles de recursos: &f{next-material-milestone}"
     "complete": "Completado"
     "disabled": "Desactivado"
   "production":
