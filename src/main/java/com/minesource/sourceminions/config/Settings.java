@@ -44,6 +44,7 @@ public final class Settings {
     public boolean collectionEnabled;
     public List<Long> collectionSlotMilestones = List.of();
     public List<Long> collectionMaterialMilestones = List.of();
+    public List<Long> collectionMaterialSlotMilestones = List.of();
     public boolean sharingEnabled, trustedCollect, trustedInsert, trustedUpgrade;
     public boolean particles, sounds;
     public final Map<AutomationProfile, ProfileDef> profiles = new EnumMap<>(AutomationProfile.class);
@@ -129,6 +130,25 @@ public final class Settings {
                 long milestone = number.longValue();
                 if (!Double.isFinite(numeric) || numeric != milestone || milestone <= previousMilestone) {
                     throw new IllegalArgumentException("config.yml: collection.material-milestones must contain strictly increasing positive whole numbers");
+                }
+                previousMilestone = milestone;
+            }
+        }
+
+        Object rawMaterialSlotMilestones = c.get("collection.material-slot-milestones");
+        if (rawMaterialSlotMilestones != null && !(rawMaterialSlotMilestones instanceof List<?>)) {
+            throw new IllegalArgumentException("config.yml: collection.material-slot-milestones must be a list of positive whole numbers");
+        }
+        previousMilestone = 0;
+        if (rawMaterialSlotMilestones instanceof List<?> milestones) {
+            for (Object value : milestones) {
+                if (!(value instanceof Number number)) {
+                    throw new IllegalArgumentException("config.yml: collection.material-slot-milestones must contain only whole numbers");
+                }
+                double numeric = number.doubleValue();
+                long milestone = number.longValue();
+                if (!Double.isFinite(numeric) || numeric != milestone || milestone <= previousMilestone) {
+                    throw new IllegalArgumentException("config.yml: collection.material-slot-milestones must contain strictly increasing positive whole numbers");
                 }
                 previousMilestone = milestone;
             }
@@ -232,6 +252,7 @@ public final class Settings {
         collectionEnabled = c.getBoolean("collection.enabled", true);
         collectionSlotMilestones = List.copyOf(c.getLongList("collection.slot-milestones"));
         collectionMaterialMilestones = List.copyOf(c.getLongList("collection.material-milestones"));
+        collectionMaterialSlotMilestones = List.copyOf(c.getLongList("collection.material-slot-milestones"));
         sharingEnabled = c.getBoolean("sharing.enabled", true);
         trustedCollect = c.getBoolean("sharing.trusted-can-collect", true);
         trustedInsert = c.getBoolean("sharing.trusted-can-insert", true);
