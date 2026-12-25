@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Recent checkpoints have compiled successfully in GitHub Actions, but the latest progression changes still require CI confirmation and no live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Recent checkpoints have compiled successfully in GitHub Actions. The collection milestone GUI fix has a successful JDK 21 build; the newer type-restricted upgrade changes are awaiting CI. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -69,12 +69,12 @@ Recent checkpoints have compiled successfully in GitHub Actions, but the latest 
 - B1.2 implemented in code: configurable per-material collection tiers derived from the existing persisted `produced` map; default thresholds are 64, 256, 1,024, 4,096 and 16,384 items per material.
 - Aggregate material-tier milestones grant additional minion slots; defaults `[5, 15, 30]` grant three bounded unlocks. Both tier thresholds and reward milestones are configurable and strictly validated. The collection GUI shows the earned slot count and separate next milestones for lifetime production and aggregate material tiers. Rewards derive from existing persisted production counts; no player-data migration is required.
 - Collection progression can be disabled globally. The additional reward path is bounded by the configured milestone list and the existing global `slots.max` cap.
-- Remaining: optional owner skill XP and broader reward definitions. CI verification for this checkpoint is pending; runtime validation is not performed.
+- Remaining: optional owner skill XP and broader reward definitions. Collection progression and its separate milestone indicators compile successfully in JDK 21 CI (run #136); runtime validation is not performed.
 - Acceptance: progression is configurable, data-driven and can be disabled by server owners.
 
 ### B2. Better upgrade system — IN PROGRESS
 - Existing modular YAML upgrades support effects, category restrictions, minimum tier, duplicate prevention and exclusive groups; up to three sockets are configurable.
-- Added optional exact minion-type allow-lists (for example, types: [diamond, iron]) alongside category restrictions. Type IDs are validated against the staged enabled minion catalog during reload; installation enforces both restrictions, and item lore displays the allow-list.
+- Added optional exact minion-type allow-lists (for example, `types: [diamond, iron]`) alongside category restrictions. Type IDs are strictly validated against the staged enabled minion catalog during reload, including list shape and duplicate IDs; installation enforces both restrictions, and item lore displays the allow-list.
 - Existing exclusive groups prevent conflicting upgrades from stacking; upgrades without a group may coexist, subject to socket count and global bonus clamps.
 - Remaining: configurable upgrade acquisition costs and named upgrade presets. These need an economy-neutral item-cost flow and a player-facing preset workflow, so they remain planned rather than being represented as implemented.
 - Acceptance: admins can add an upgrade in YAML without editing Java.
