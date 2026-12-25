@@ -122,7 +122,13 @@ public final class CollectionMenu extends Menu {
                         ? t("gui.collection.disabled")
                         : plugin.progression().nextCollectionMilestone(pd) == 0
                         ? t("gui.collection.complete")
-                        : Text.num(plugin.progression().nextCollectionMilestone(pd)))));
+                        : Text.num(plugin.progression().nextCollectionMilestone(pd)),
+                "next-material-milestone", !plugin.settings().collectionEnabled
+                        ? t("gui.collection.disabled")
+                        : plugin.progression().nextMaterialCollectionSlotMilestone(pd) == 0
+                        ? t("gui.collection.complete")
+                        : Text.num(plugin.progression().totalMaterialCollectionTiers(pd)) + " / "
+                        + Text.num(plugin.progression().nextMaterialCollectionSlotMilestone(pd))));
         if (back != null) {
             backButton(46, back);
         }
