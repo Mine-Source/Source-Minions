@@ -44,6 +44,12 @@ public final class ItemRegistry {
                 if (material == null || material.isAir()) {
                     throw new IllegalArgumentException("fuels.yml: fuels." + id + ".material is invalid");
                 }
+                if (fuel.contains("permanent") && !(fuel.get("permanent") instanceof Boolean)) {
+                    throw new IllegalArgumentException("fuels.yml: fuels." + id + ".permanent must be true or false");
+                }
+                if (fuel.contains("effects") && fuel.getConfigurationSection("effects") == null) {
+                    throw new IllegalArgumentException("fuels.yml: fuels." + id + ".effects must be a section");
+                }
                 if (!fuel.getBoolean("permanent", false)) {
                     double duration = fuel.getDouble("duration-minutes", 30);
                     if (!Double.isFinite(duration) || duration < 0.1 || duration > 525600) {
@@ -107,6 +113,9 @@ public final class ItemRegistry {
                 String group = upgrade.getString("group");
                 if (group != null && (group.isBlank() || group.length() > 64)) {
                     throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".group must be 1-64 nonblank characters");
+                }
+                if (upgrade.contains("effects") && upgrade.getConfigurationSection("effects") == null) {
+                    throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".effects must be a section");
                 }
                 validateEffects(upgrade.getConfigurationSection("effects"), "upgrades.yml: upgrades." + id + ".effects");
             }
