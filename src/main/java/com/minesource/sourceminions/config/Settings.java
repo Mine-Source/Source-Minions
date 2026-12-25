@@ -223,18 +223,48 @@ public final class Settings {
             }
         }
 
-        range(st.getInt("depot.slots", 108), 9, 540, "storage.yml: depot.slots");
+        validateSection(st, "depot", "storage.yml: depot");
+        validateSection(st, "full-policy", "storage.yml: full-policy");
+        validateSection(st, "alerts", "storage.yml: alerts");
+        validateSection(st, "extra-storages", "storage.yml: extra-storages");
+        validateSection(st, "logistics", "storage.yml: logistics");
+        integerValue(st, "depot.slots", 9, 540, "storage.yml: depot.slots");
         String policy = st.getString("full-policy.default", "STOP");
         try {
             FullPolicy.valueOf(policy.toUpperCase(Locale.ROOT));
         } catch (RuntimeException ex) {
             throw new IllegalArgumentException("storage.yml: full-policy.default must be STOP, DISCARD or DROP");
         }
-        range(st.getInt("full-policy.max-drop-items-per-action", 16), 1, 256, "storage.yml: full-policy.max-drop-items-per-action");
-        range(st.getInt("alerts.cooldown-seconds", 300), 0, 86400, "storage.yml: alerts.cooldown-seconds");
-        range(st.getInt("logistics.interval-seconds", 10), 1, 86400, "storage.yml: logistics.interval-seconds");
-        range(st.getInt("logistics.max-items-per-transfer", 256), 1, 100000, "storage.yml: logistics.max-items-per-transfer");
-        range(st.getInt("logistics.container-link-radius", 48), 1, 512, "storage.yml: logistics.container-link-radius");
+        integerValue(st.getConfigurationSection("full-policy"), "max-drop-items-per-action", 1, 256, "storage.yml: full-policy.max-drop-items-per-action");
+        integerValue(st.getConfigurationSection("alerts"), "cooldown-seconds", 0, 86400, "storage.yml: alerts.cooldown-seconds");
+        integerValue(st.getConfigurationSection("logistics"), "interval-seconds", 1, 86400, "storage.yml: logistics.interval-seconds");
+        integerValue(st.getConfigurationSection("logistics"), "max-items-per-transfer", 1, 100000, "storage.yml: logistics.max-items-per-transfer");
+        integerValue(st.getConfigurationSection("logistics"), "container-link-radius", 1, 512, "storage.yml: logistics.container-link-radius");
+        if (st.contains("alerts.storage-full") && !(st.get("alerts.storage-full") instanceof Boolean)) {
+            throw new IllegalArgumentException("storage.yml: alerts.storage-full must be true or false");
+        }
+        if (st.contains("logistics.allow-containers") && !(st.get("logistics.allow-containers") instanceof Boolean)) {
+            throw new IllegalArgumentException("storage.yml: logistics.allow-containers must be true or false");
+        }
+        ConfigurationSection extraStorages = st.getConfigurationSection("extra-storages");
+        if (extraStorages != null) {
+            for (String id : extraStorages.getKeys(false)) {
+                if (!id.matches("[a-zA-Z0-9_-]{1,64}")) {
+                    throw new IllegalArgumentException("storage.yml: extra-storages contains invalid id '" + id + "'");
+                }
+                ConfigurationSection storage = extraStorages.getConfigurationSection(id);
+                if (storage == null) throw new IllegalArgumentException("storage.yml: extra-storages." + id + " must be a section");
+                String materialName = storage.getString("material");
+                Material material = materialName == null ? null : Material.matchMaterial(materialName);
+                if (material == null || material.isAir()) {
+                    throw new IllegalArgumentException("storage.yml: extra-storages." + id + ".material is invalid");
+                }
+                integerValue(storage, "slots", 1, 108, "storage.yml: extra-storages." + id + ".slots");
+                if (storage.contains("name") && !(storage.get("name") instanceof String)) {
+                    throw new IllegalArgumentException("storage.yml: extra-storages." + id + ".name must be text");
+                }
+            }
+        }
 
         range(pf.getInt("scheduler.interval-ticks", 1), 1, 1200, "performance.yml: scheduler.interval-ticks");
         range(pf.getInt("scheduler.max-cost-per-tick", 40), 1, 100000, "performance.yml: scheduler.max-cost-per-tick");
@@ -257,6 +287,13 @@ public final class Settings {
         range(pf.getInt("menus.refresh-ticks", 20), 5, 1200, "performance.yml: menus.refresh-ticks");
     }
 
+
+
+    private static void validateSection(ConfigurationSection root, String key, String path) {
+        if (root.contains(key) && root.getConfigurationSection(key) == null) {
+            throw new IllegalArgumentException(path + " must be a section");
+        }
+    }
 
     private static void validateEffects(ConfigurationSection effects, String path) {
         if (effects == null) return;
