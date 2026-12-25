@@ -71,16 +71,16 @@ public final class ActionRunner {
             case AREA_BLOCKED -> {
                 m.status = MinionStatus.AREA_BLOCKED;
                 m.areaOk = false;
-                m.stats.idleMs += dt;
+                m.stats.addIdleMs(dt);
             }
             case MISSING_REQUIREMENT -> {
                 m.status = MinionStatus.MISSING_REQUIREMENT;
                 m.areaOk = false;
-                m.stats.idleMs += dt;
+                m.stats.addIdleMs(dt);
             }
             case ENTITY_LIMIT -> {
                 m.status = MinionStatus.ENTITY_LIMIT;
-                m.stats.idleMs += dt;
+                m.stats.addIdleMs(dt);
             }
         }
         if (o == Outcome.STORAGE_FULL && prev != MinionStatus.STORAGE_FULL) {
