@@ -72,10 +72,11 @@ Recent checkpoints have compiled successfully in GitHub Actions, but the latest 
 - Remaining: optional owner skill XP and broader reward definitions. CI verification for this checkpoint is pending; runtime validation is not performed.
 - Acceptance: progression is configurable, data-driven and can be disabled by server owners.
 
-### B2. Better upgrade system
-- Modular upgrade definitions with category/type restrictions, costs and effects.
-- More than two configurable sockets where balance permits.
-- Upgrade presets and clear conflict/stacking rules.
+### B2. Better upgrade system — IN PROGRESS
+- Existing modular YAML upgrades support effects, category restrictions, minimum tier, duplicate prevention and exclusive groups; up to three sockets are configurable.
+- Added optional exact minion-type allow-lists (for example, types: [diamond, iron]) alongside category restrictions. Type IDs are validated against the staged enabled minion catalog during reload; installation enforces both restrictions, and item lore displays the allow-list.
+- Existing exclusive groups prevent conflicting upgrades from stacking; upgrades without a group may coexist, subject to socket count and global bonus clamps.
+- Remaining: configurable upgrade acquisition costs and named upgrade presets. These need an economy-neutral item-cost flow and a player-facing preset workflow, so they remain planned rather than being represented as implemented.
 - Acceptance: admins can add an upgrade in YAML without editing Java.
 
 ### B3. Economy and processing
