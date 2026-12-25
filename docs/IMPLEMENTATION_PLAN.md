@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Latest branch checkpoint 89d9b00 compiled successfully in GitHub Actions (run #183, JDK 21 build and artifact upload). Subsequent configuration-hardening commits are awaiting their own CI run. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Latest branch checkpoint 7a809b3 compiled successfully in GitHub Actions (run #193, JDK 21 build and artifact upload). No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
