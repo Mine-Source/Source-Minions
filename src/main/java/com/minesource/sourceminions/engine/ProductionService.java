@@ -147,7 +147,7 @@ public final class ProductionService {
         if (left > 0 && m.fullPolicy == FullPolicy.DROP) {
             // Both live and offline overflow use the same durable queue. Live production drains
             // immediately when safe; offline simulation only records it and never touches worlds.
-            m.pendingDrops.merge(out, left, Long::sum);
+            m.pendingDrops.merge(out, left, ProductionService::saturatingAdd);
             if (!offline) {
                 flushPendingDrops(m);
             }
