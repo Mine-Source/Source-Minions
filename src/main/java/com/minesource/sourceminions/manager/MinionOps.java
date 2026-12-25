@@ -15,8 +15,12 @@ import com.minesource.sourceminions.model.StorageDef;
 import com.minesource.sourceminions.model.TypeDef;
 import com.minesource.sourceminions.model.UpgradeDef;
 import com.minesource.sourceminions.util.Items;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Every player action on a minion (sockets, tiers, specialization, collecting...) as small
@@ -290,9 +294,17 @@ public final class MinionOps {
         if (cur != null && now - m.specChangedAt < cur.cooldownMs()) {
             return Result.SPEC_COOLDOWN;
         }
+        Map<Material, Long> aggregatedCost = new LinkedHashMap<>();
         if (def != null) {
             for (Cost c : def.cost()) {
-                if (Items.count(p, c.material()) < c.amount()) {
+                long total = aggregatedCost.getOrDefault(c.material(), 0L) + c.amount();
+                if (total > Integer.MAX_VALUE) {
+                    return Result.MISSING_ITEMS;
+                }
+                aggregatedCost.put(c.material(), total);
+            }
+            for (Map.Entry<Material, Long> entry : aggregatedCost.entrySet()) {
+                if (Items.count(p, entry.getKey()) < entry.getValue()) {
                     return Result.MISSING_ITEMS;
                 }
             }
@@ -305,9 +317,11 @@ public final class MinionOps {
             m.invalidate();
             return Result.WOULD_LOSE_ITEMS;
         }
-        if (def != null) {
-            for (Cost c : def.cost()) {
-                Items.take(p, c.material(), c.amount());
+        for (Map.Entry<Material, Long> entry : aggregatedCost.entrySet()) {
+            // The full aggregated cost was checked before any mutation; no inventory event can
+            // interleave this synchronous operation.
+            if (!Items.take(p, entry.getKey(), entry.getValue().intValue())) {
+                throw new IllegalStateException("Specialization cost changed during a synchronous transaction");
             }
         }
         m.specChangedAt = now;
