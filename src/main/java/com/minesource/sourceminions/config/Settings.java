@@ -166,6 +166,37 @@ public final class Settings {
             }
         }
 
+        ConfigurationSection specializations = c.getConfigurationSection("specializations");
+        if (specializations != null) {
+            for (String id : specializations.getKeys(false)) {
+                ConfigurationSection specialization = specializations.getConfigurationSection(id);
+                if (specialization == null) continue;
+                Object rawCost = specialization.get("cost");
+                if (rawCost != null && !(rawCost instanceof List<?>)) {
+                    throw new IllegalArgumentException("config.yml: specializations." + id + ".cost must be a list of MATERIAL:amount entries");
+                }
+                if (rawCost instanceof List<?> costs) {
+                    for (Object rawEntry : costs) {
+                        if (!(rawEntry instanceof String entry) || entry.isBlank()) {
+                            throw new IllegalArgumentException("config.yml: specializations." + id + ".cost contains an empty or non-text entry");
+                        }
+                        String[] parts = entry.trim().split(":", -1);
+                        Material material = parts.length >= 1 ? Material.matchMaterial(parts[0].trim()) : null;
+                        if (parts.length > 2 || material == null || material.isAir()) {
+                            throw new IllegalArgumentException("config.yml: specializations." + id + ".cost has invalid material entry '" + entry + "'");
+                        }
+                        if (parts.length == 2) {
+                            try {
+                                if (Integer.parseInt(parts[1].trim()) < 1) throw new NumberFormatException();
+                            } catch (NumberFormatException ex) {
+                                throw new IllegalArgumentException("config.yml: specializations." + id + ".cost amount must be a positive whole number in '" + entry + "'");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         range(st.getInt("depot.slots", 108), 9, 540, "storage.yml: depot.slots");
         String policy = st.getString("full-policy.default", "STOP");
         try {
