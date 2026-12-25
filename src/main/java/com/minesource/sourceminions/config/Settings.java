@@ -160,12 +160,17 @@ public final class Settings {
         }
         if (profiles != null) {
             for (String id : profiles.getKeys(false)) {
+                try {
+                    AutomationProfile.valueOf(id.toUpperCase(Locale.ROOT));
+                } catch (IllegalArgumentException ex) {
+                    throw new IllegalArgumentException("config.yml: profiles contains unknown profile '" + id + "'");
+                }
                 ConfigurationSection profile = profiles.getConfigurationSection(id);
                 if (profile == null) throw new IllegalArgumentException("config.yml: profiles." + id + " must be a section");
-                decimalValue(profile, "speed", 1, 0.01, 100, "config.yml: profiles." + id + ".speed");
-                decimalValue(profile, "fuel-use", 1, 0, 100, "config.yml: profiles." + id + ".fuel-use");
-                decimalValue(profile, "output-chance", 0, 0, 1, "config.yml: profiles." + id + ".output-chance");
-                integerValue(profile, "deposit-threshold", 85, 0, 100, "config.yml: profiles." + id + ".deposit-threshold");
+                decimalValue(profile, "speed", 0.01, 100, "config.yml: profiles." + id + ".speed");
+                decimalValue(profile, "fuel-use", 0, 100, "config.yml: profiles." + id + ".fuel-use");
+                decimalValue(profile, "output-chance", 0, 1, "config.yml: profiles." + id + ".output-chance");
+                integerValue(profile, "deposit-threshold", 0, 100, "config.yml: profiles." + id + ".deposit-threshold");
                 if (profile.contains("selective") && !(profile.get("selective") instanceof Boolean)) {
                     throw new IllegalArgumentException("config.yml: profiles." + id + ".selective must be true or false");
                 }
@@ -178,10 +183,16 @@ public final class Settings {
         }
         if (specializations != null) {
             for (String id : specializations.getKeys(false)) {
+                try {
+                    Specialization parsed = Specialization.valueOf(id.toUpperCase(Locale.ROOT));
+                    if (parsed == Specialization.NONE) throw new IllegalArgumentException();
+                } catch (IllegalArgumentException ex) {
+                    throw new IllegalArgumentException("config.yml: specializations contains unknown specialization '" + id + "'");
+                }
                 ConfigurationSection specialization = specializations.getConfigurationSection(id);
                 if (specialization == null) throw new IllegalArgumentException("config.yml: specializations." + id + " must be a section");
-                integerValue(specialization, "min-tier", 1, 1, 10000, "config.yml: specializations." + id + ".min-tier");
-                integerValue(specialization, "cooldown-minutes", 60, 0, 525600, "config.yml: specializations." + id + ".cooldown-minutes");
+                integerValue(specialization, "min-tier", 1, 10000, "config.yml: specializations." + id + ".min-tier");
+                integerValue(specialization, "cooldown-minutes", 0, 525600, "config.yml: specializations." + id + ".cooldown-minutes");
                 Object rawCost = specialization.get("cost");
                 if (rawCost != null && !(rawCost instanceof List<?>)) {
                     throw new IllegalArgumentException("config.yml: specializations." + id + ".cost must be a list of MATERIAL:amount entries");
@@ -284,7 +295,7 @@ public final class Settings {
     }
 
 
-    private static void decimalValue(ConfigurationSection section, String key, double fallback,
+    private static void decimalValue(ConfigurationSection section, String key,
                                       double min, double max, String path) {
         if (!section.contains(key)) return;
         Object raw = section.get(key);
@@ -294,7 +305,7 @@ public final class Settings {
         decimal(number.doubleValue(), min, max, path);
     }
 
-    private static void integerValue(ConfigurationSection section, String key, int fallback,
+    private static void integerValue(ConfigurationSection section, String key,
                                      int min, int max, String path) {
         if (!section.contains(key)) return;
         Object raw = section.get(key);
