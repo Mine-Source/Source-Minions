@@ -155,24 +155,33 @@ public final class Settings {
         }
 
         ConfigurationSection profiles = c.getConfigurationSection("profiles");
+        if (c.contains("profiles") && profiles == null) {
+            throw new IllegalArgumentException("config.yml: profiles must be a section");
+        }
         if (profiles != null) {
             for (String id : profiles.getKeys(false)) {
                 ConfigurationSection profile = profiles.getConfigurationSection(id);
-                if (profile == null) continue;
-                decimal(profile.getDouble("speed", 1), 0.01, 100, "config.yml: profiles." + id + ".speed");
-                decimal(profile.getDouble("fuel-use", 1), 0, 100, "config.yml: profiles." + id + ".fuel-use");
-                decimal(profile.getDouble("output-chance", 0), 0, 1, "config.yml: profiles." + id + ".output-chance");
-                range(profile.getInt("deposit-threshold", 85), 0, 100, "config.yml: profiles." + id + ".deposit-threshold");
+                if (profile == null) throw new IllegalArgumentException("config.yml: profiles." + id + " must be a section");
+                decimalValue(profile, "speed", 1, 0.01, 100, "config.yml: profiles." + id + ".speed");
+                decimalValue(profile, "fuel-use", 1, 0, 100, "config.yml: profiles." + id + ".fuel-use");
+                decimalValue(profile, "output-chance", 0, 0, 1, "config.yml: profiles." + id + ".output-chance");
+                integerValue(profile, "deposit-threshold", 85, 0, 100, "config.yml: profiles." + id + ".deposit-threshold");
+                if (profile.contains("selective") && !(profile.get("selective") instanceof Boolean)) {
+                    throw new IllegalArgumentException("config.yml: profiles." + id + ".selective must be true or false");
+                }
             }
         }
 
         ConfigurationSection specializations = c.getConfigurationSection("specializations");
+        if (c.contains("specializations") && specializations == null) {
+            throw new IllegalArgumentException("config.yml: specializations must be a section");
+        }
         if (specializations != null) {
             for (String id : specializations.getKeys(false)) {
                 ConfigurationSection specialization = specializations.getConfigurationSection(id);
-                if (specialization == null) continue;
-                range(specialization.getInt("min-tier", 1), 1, 10000, "config.yml: specializations." + id + ".min-tier");
-                range(specialization.getInt("cooldown-minutes", 60), 0, 525600, "config.yml: specializations." + id + ".cooldown-minutes");
+                if (specialization == null) throw new IllegalArgumentException("config.yml: specializations." + id + " must be a section");
+                integerValue(specialization, "min-tier", 1, 1, 10000, "config.yml: specializations." + id + ".min-tier");
+                integerValue(specialization, "cooldown-minutes", 60, 0, 525600, "config.yml: specializations." + id + ".cooldown-minutes");
                 Object rawCost = specialization.get("cost");
                 if (rawCost != null && !(rawCost instanceof List<?>)) {
                     throw new IllegalArgumentException("config.yml: specializations." + id + ".cost must be a list of MATERIAL:amount entries");
@@ -272,6 +281,28 @@ public final class Settings {
                 || number.doubleValue() < min || number.doubleValue() > max) {
             throw new IllegalArgumentException(path + "." + key + " must be a finite number between " + min + " and " + max);
         }
+    }
+
+
+    private static void decimalValue(ConfigurationSection section, String key, double fallback,
+                                      double min, double max, String path) {
+        if (!section.contains(key)) return;
+        Object raw = section.get(key);
+        if (!(raw instanceof Number number)) {
+            throw new IllegalArgumentException(path + " must be a number");
+        }
+        decimal(number.doubleValue(), min, max, path);
+    }
+
+    private static void integerValue(ConfigurationSection section, String key, int fallback,
+                                     int min, int max, String path) {
+        if (!section.contains(key)) return;
+        Object raw = section.get(key);
+        if (!(raw instanceof Number number) || !Double.isFinite(number.doubleValue())
+                || number.doubleValue() != number.intValue()) {
+            throw new IllegalArgumentException(path + " must be a whole number");
+        }
+        range(number.intValue(), min, max, path);
     }
 
     private static void range(int value, int min, int max, String path) {
