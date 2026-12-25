@@ -196,6 +196,9 @@ public final class Settings {
                         }
                     }
                 }
+                if (specialization.contains("effects") && specialization.getConfigurationSection("effects") == null) {
+                    throw new IllegalArgumentException("config.yml: specializations." + id + ".effects must be a section");
+                }
                 validateEffects(specialization.getConfigurationSection("effects"), "config.yml: specializations." + id + ".effects");
             }
         }
