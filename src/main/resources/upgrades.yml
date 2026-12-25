@@ -3,6 +3,7 @@
 #  Upgrades go in the upgrade sockets of a minion.
 #    categories: [ALL] or any of MINING FARMING FORAGING ANIMAL COMBAT FISHING
 #    min-tier:   minimum minion tier to install it
+#    types:      optional allow-list of minion type IDs (e.g. [diamond, iron]); omit for all types
 #    group:      only ONE upgrade of the same group per minion (anti-abuse). Optional.
 #    effects:    speed, output-chance, storage-slots, fuel-saving, xp, waste-reduction,
 #                auto-smelt, compact, auto-deposit, rare-mult
