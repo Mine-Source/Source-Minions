@@ -40,10 +40,11 @@ Recent checkpoints have compiled successfully in GitHub Actions. The collection 
 - Never spawn entities or modify unloaded worlds during catch-up.
 - Persist live and offline DROP overflow per material on the minion and drain it only when the minion's own chunk is loaded, with a per-call spawn budget and central scheduler queue.
 - Keep production statistics tied to generated output; pending delivery remains separately visible in persistent state.
-- Document and validate the unavoidable crash window between spawning a world item and saving the cleared pending queue.
-- Implemented: pending DROP items are serialized in player YAML (format 2), accumulated with saturating arithmetic to prevent long-counter overflow, delivered in bounded batches (hard cap 256 items per minion per pass), and drained after catch-up, on chunk load, after placement and through the central scheduler.
-- Remaining: verify live/offline statistics semantics, data migration/recovery and repeated chunk-load draining on a server.
-- Acceptance: no silent loss, duplication or world mutation during offline catch-up; pending amounts survive restart and are eventually delivered.
+- Crash semantics are explicitly at-least-once after the pending amount has reached a durable player-file save: a crash after spawning but before the cleared queue is saved can duplicate a batch. A crash before the new pending amount is saved can still lose recent in-memory progress, as with other player data; exactly-once world delivery is not claimed.
+- Implemented: pending DROP items are serialized in player YAML (format 2), accumulated with saturating arithmetic, delivered in bounded batches (hard cap 256 items per minion per pass), and drained after catch-up, on chunk load, after placement and through the central scheduler. Production counters use saturating arithmetic and malformed negative persisted counters are clamped to zero.
+- Statistics semantics: generated output is counted even when DROP is pending or DISCARD is applied; STOP counts only the amount accepted into storage. The offline counter is a subset of generated output produced during catch-up.
+- Remaining: validate these semantics, migration/recovery and repeated chunk-load draining on a Paper server. A durable exactly-once journal would require a separate world-item idempotency protocol and is not part of this implementation.
+- Acceptance: no world mutation during offline catch-up; valid pending amounts survive normal saves/restarts and are drained in bounded batches when the minion chunk is loaded. Crash-window duplication/loss is documented rather than hidden.
 
 ### A5. Player-facing clarity — DONE (baseline coverage)
 - Existing minion menu shows a localized status and matching explanation for every `MinionStatus` value.
