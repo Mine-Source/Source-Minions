@@ -116,6 +116,7 @@ public final class CollectionMenu extends Menu {
                 "slots", String.valueOf(plugin.progression().discoverySlots(pd)),
                 "resource-slots", String.valueOf(plugin.progression().collectionSlots(pd)),
                 "produced", Text.num(pd.totalProduced),
+                "material-tiers", Text.num(plugin.progression().totalMaterialCollectionTiers(pd)),
                 "next-milestone", !plugin.settings().collectionEnabled
                         ? t("gui.collection.disabled")
                         : plugin.progression().nextCollectionMilestone(pd) == 0
