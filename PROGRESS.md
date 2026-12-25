@@ -38,6 +38,13 @@
 - `collection.enabled: false` desactiva los hitos y recompensas de colección.
 - Pendiente: CI del checkpoint actual y validación runtime; owner skill XP y recompensas más amplias quedan para una siguiente iteración.
 
+## Mejoras B2 — sistema de upgrades
+- Los upgrades admiten restricciones por categoría y, opcionalmente, por ID exacto de minion mediante types: [diamond, iron].
+- La recarga valida que cada ID indicado exista en el catálogo de tipos habilitados que se está preparando; una referencia inválida rechaza la recarga completa.
+- La instalación aplica ambas restricciones. La descripción del objeto muestra los tipos permitidos.
+- Los grupos exclusivos y la prevención de duplicados siguen activos; hasta tres sockets configurables.
+- Pendiente: costes de adquisición configurables y presets de upgrades.
+
 ## Siguiente fase
 1. Revisar CI de los últimos cambios y corregir cualquier error de compilación.
 2. Probar en Paper 1.21.x: colocar/recoger, combustible, mejoras, logística, offline, reinicio con datos.
