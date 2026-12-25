@@ -132,6 +132,11 @@ public final class ProgressionService {
             }
             reached++;
         }
+        long materialTierCount = totalMaterialCollectionTiers(pd);
+        for (long milestone : s.collectionMaterialSlotMilestones) {
+            if (materialTierCount < milestone) break;
+            reached++;
+        }
         return reached;
     }
 
