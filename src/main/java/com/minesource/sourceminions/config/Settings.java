@@ -171,6 +171,8 @@ public final class Settings {
             for (String id : specializations.getKeys(false)) {
                 ConfigurationSection specialization = specializations.getConfigurationSection(id);
                 if (specialization == null) continue;
+                range(specialization.getInt("min-tier", 1), 1, 10000, "config.yml: specializations." + id + ".min-tier");
+                range(specialization.getInt("cooldown-minutes", 60), 0, 525600, "config.yml: specializations." + id + ".cooldown-minutes");
                 Object rawCost = specialization.get("cost");
                 if (rawCost != null && !(rawCost instanceof List<?>)) {
                     throw new IllegalArgumentException("config.yml: specializations." + id + ".cost must be a list of MATERIAL:amount entries");
