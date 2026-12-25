@@ -10,6 +10,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 - /minions version (alias: /minions about) showing plugin, server and Java versions.
 
 ### Changed
+- Update checker now has bounded HTTP response handling, lifecycle-safe scheduling, overlap protection and SemVer-aware comparisons.
 - GitHub Actions now creates releases only from explicit version tags (v*).
 - Player data format 2 persists overflow drops; format 1 remains readable.
 - Configuration reload validates YAML syntax, Settings ranges and minion/fuel/upgrade/processing catalogs; recipe changes are validated and rolled back together with the staged plugin snapshot.
