@@ -59,14 +59,14 @@ public final class ActionRunner {
             case PRODUCED, SETUP -> {
                 m.status = MinionStatus.WORKING;
                 m.areaOk = true;
-                m.stats.actions++;
-                m.stats.workedMs += dt;
+                m.stats.addActions(1L);
+                m.stats.addWorkedMs(dt);
                 m.lastActivity = now;
                 consumeFuel(m, b, dt);
             }
             case STORAGE_FULL -> {
                 m.status = MinionStatus.STORAGE_FULL;
-                m.stats.idleMs += dt;
+                m.stats.addIdleMs(dt);
             }
             case AREA_BLOCKED -> {
                 m.status = MinionStatus.AREA_BLOCKED;
@@ -104,12 +104,12 @@ public final class ActionRunner {
             return;
         }
         if (f.permanent()) {
-            m.stats.fuelConsumedMs += dt;
+            m.stats.addFuelConsumedMs(dt);
             return;
         }
         long used = (long) (dt * b.fuelUse());
         m.fuelRemainingMs -= used;
-        m.stats.fuelConsumedMs += used;
+        m.stats.addFuelConsumedMs(used);
         if (m.fuelRemainingMs <= 0) {
             m.fuelRemainingMs = 0;
             m.fuelId = null;
