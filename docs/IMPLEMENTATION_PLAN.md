@@ -32,7 +32,7 @@ Recent checkpoints have compiled successfully in GitHub Actions. The collection 
 - Validate syntax of all existing editable YAML files before changing live settings; strictly validate enabled minion types, fuel/upgrade materials, categories, processing rules and durations; stage Settings, type/item registries and language before committing the new snapshot.
 - Report invalid keys/materials/IDs with file and path.
 - Keep the previous working configuration if YAML validation fails or the staged type catalog contains no valid types.
-- Settings ranges are validated; invalid recipe candidates are rejected before old recipes are removed, and unexpected registration failures restore the previous recipe set and plugin snapshot.
+- Settings ranges are validated, including specialization tier/cooldown and every specialization cost entry; specialization costs are aggregated by material before deduction so duplicate cost lines cannot bypass inventory checks. Invalid recipe candidates are rejected before old recipes are removed, and unexpected registration failures restore the previous recipe set and plugin snapshot.
 - Acceptance: malformed or semantically invalid config cannot leave the plugin half-reloaded; invalid reload preserves current settings, registries, language and recipes.
 
 ### A4. Overflow delivery correctness — IN PROGRESS / HIGH
