@@ -41,7 +41,7 @@ Recent checkpoints have compiled successfully in GitHub Actions. The collection 
 - Persist live and offline DROP overflow per material on the minion and drain it only when the minion's own chunk is loaded, with a per-call spawn budget and central scheduler queue.
 - Keep production statistics tied to generated output; pending delivery remains separately visible in persistent state.
 - Document and validate the unavoidable crash window between spawning a world item and saving the cleared pending queue.
-- Implemented: pending DROP items are serialized in player YAML (format 2), delivered in bounded batches (hard cap 256 items per minion per pass), and drained after catch-up, on chunk load, after placement and through the central scheduler.
+- Implemented: pending DROP items are serialized in player YAML (format 2), accumulated with saturating arithmetic to prevent long-counter overflow, delivered in bounded batches (hard cap 256 items per minion per pass), and drained after catch-up, on chunk load, after placement and through the central scheduler.
 - Remaining: verify live/offline statistics semantics, data migration/recovery and repeated chunk-load draining on a server.
 - Acceptance: no silent loss, duplication or world mutation during offline catch-up; pending amounts survive restart and are eventually delivered.
 
