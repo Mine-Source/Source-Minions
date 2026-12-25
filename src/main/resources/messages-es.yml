@@ -620,6 +620,7 @@
     - ""
     "min-tier": "&7Tier mínimo: &f{tier}"
     "categories": "&7Categorías: &f{categories}"
+    "types": "&7Tipos de minion: &f{types}"
   "storage":
     "lore":
     - "&7Almacén de ampliación"
