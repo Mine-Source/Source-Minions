@@ -66,7 +66,8 @@ It is not yet ready to claim production-grade reliability: the repository's own 
 - Existing baseline: per-minion XP/levels, discovered type/tier collection and discovery-based slot progression.
 - B1.1 implemented and CI-verified (run #108, JDK 21 build + artifact): cumulative lifetime production milestones grant additional minion slots; thresholds are configurable, strictly validated, visible in the collection GUI and can be disabled. No new player-data fields or migration are needed because rewards derive from the persisted production total.
 - Progression hardening: XP gains reject non-finite values and saturate safely at the long limit; lifetime and per-material production counters also saturate instead of wrapping negative.
-- Remaining: per-material collection tiers, milestone unlocks beyond slots, optional owner skill XP and broader configurable reward definitions.
+- B1.2 implemented in code: configurable per-material collection tiers derived from the existing persisted `produced` map; default thresholds are 64, 256, 1,024, 4,096 and 16,384 items per material. The collection GUI reports the sum of reached material tiers. This is progression-only and does not grant extra slots or items, avoiding an unbalanced reward loop.
+- Remaining: meaningful configurable unlock rewards, optional owner skill XP and broader reward definitions. CI verification for B1.2 is pending; runtime validation is not performed.
 - Acceptance: progression is configurable, data-driven and can be disabled by server owners.
 
 ### B2. Better upgrade system
