@@ -180,31 +180,42 @@ public final class ProductionService {
             return 0;
         }
         Location location = new Location(world, m.x + 0.5, m.y + 0.3, m.z + 0.5);
-        long budget = plugin.settings().maxDropItems;
+        long budget = Math.max(0L, plugin.settings().maxDropItems);
         long spawned = 0;
-        for (Material material : new java.util.ArrayList<>(m.pendingDrops.keySet())) {
-            if (budget <= 0) break;
-            long pending = m.pendingDrops.getOrDefault(material, 0L);
-            long batch = Math.min(pending, budget);
-            int maxStack = material.getMaxStackSize();
-            long remaining = batch;
-            while (remaining > 0) {
-                int stack = (int) Math.min(maxStack, remaining);
-                world.dropItemNaturally(location, new ItemStack(material, stack));
-                remaining -= stack;
+        try {
+            for (Material material : new java.util.ArrayList<>(m.pendingDrops.keySet())) {
+                if (budget <= 0) break;
+                long pending = m.pendingDrops.getOrDefault(material, 0L);
+                if (pending <= 0) {
+                    m.pendingDrops.remove(material);
+                    continue;
+                }
+                long remaining = Math.min(pending, budget);
+                int maxStack = Math.max(1, material.getMaxStackSize());
+                while (remaining > 0) {
+                    int stack = (int) Math.min(maxStack, remaining);
+                    // Only acknowledge a stack after Bukkit successfully creates its item entity.
+                    // If a spawn hook throws midway, already-created stacks are removed from the
+                    // in-memory queue and the untouched remainder stays pending for the next pass.
+                    if (world.dropItemNaturally(location, new ItemStack(material, stack)) == null) {
+                        break;
+                    }
+                    long next = m.pendingDrops.getOrDefault(material, 0L) - stack;
+                    if (next <= 0) m.pendingDrops.remove(material);
+                    else m.pendingDrops.put(material, next);
+                    remaining -= stack;
+                    spawned += stack;
+                    budget -= stack;
+                }
             }
-            long left = pending - batch;
-            if (left <= 0) m.pendingDrops.remove(material);
-            else m.pendingDrops.put(material, left);
-            spawned += batch;
-            budget -= batch;
-        }
-        if (spawned > 0) {
-            m.log("pending-drops:" + spawned);
-            plugin.store().markDirty(m.owner);
-        }
-        if (!m.pendingDrops.isEmpty()) {
-            plugin.scheduler().requestDropFlush(m);
+        } finally {
+            if (spawned > 0) {
+                m.log("pending-drops:" + spawned);
+                plugin.store().markDirty(m.owner);
+            }
+            if (!m.pendingDrops.isEmpty()) {
+                plugin.scheduler().requestDropFlush(m);
+            }
         }
         return spawned;
     }
