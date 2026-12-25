@@ -48,10 +48,13 @@
 - Costes de adquisición: ya configurables mediante recetas shaped opcionales en recipes.yml; si se omite una receta, el upgrade queda disponible solo mediante /minions give.
 - Pendiente: presets nombrados para instalar combinaciones guardadas de upgrades desde la GUI.
 
-## Siguiente fase
-1. Revisar CI de los últimos cambios y corregir cualquier error de compilación.
-2. Probar en Paper 1.21.x: colocar/recoger, combustible, mejoras, logística, offline, reinicio con datos.
-3. Medir rendimiento con muchos minions y ajustar `performance.yml`.
+## Orden de ejecución acordado
+1. Terminar primero las implementaciones pendientes de código y sus revisiones estáticas; mantener la rama actual y exigir CI Java 21 verde en cada checkpoint.
+2. Completar B2 (presets de upgrades), B3 (economía/procesamiento), B4 (protecciones) y B5 (controles administrativos), junto con documentación, configuración y mensajes ES/EN.
+3. Cerrar la revisión de persistencia, recuperación, seguridad de inventario y límites del scheduler sin ejecutar todavía pruebas de servidor.
+4. Solo cuando el trabajo de código esté terminado, ejecutar la matriz final en Paper 1.21.x: colocación/recogida, combustible, mejoras, logística, offline, reinicios, protección, economía, recuperación y benchmarks.
+
+**Restricción vigente:** no ejecutar pruebas de servidor, simulaciones de juego ni benchmarks antes de completar las implementaciones de código. La compilación CI Java 21 sí está permitida.
 
 
 ## Endurecimiento de integridad — checkpoint actual
