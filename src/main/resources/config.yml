@@ -84,6 +84,8 @@ progression:
 collection:
   enabled: true
   slot-milestones: [1000, 5000, 15000, 50000, 150000]
+  # Per-material collection tiers (informational progression; no slot reward yet).
+  material-milestones: [64, 256, 1024, 4096, 16384]
 
 # ----------------------------------------------------------------------------
 # Shared access ("trusted" players, /minions trust <player>)
