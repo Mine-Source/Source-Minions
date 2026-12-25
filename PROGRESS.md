@@ -50,3 +50,11 @@
 1. Revisar CI de los últimos cambios y corregir cualquier error de compilación.
 2. Probar en Paper 1.21.x: colocar/recoger, combustible, mejoras, logística, offline, reinicio con datos.
 3. Medir rendimiento con muchos minions y ajustar `performance.yml`.
+
+
+## Endurecimiento de integridad — checkpoint actual
+- Los contadores de producción por minion saturan en Long.MAX_VALUE; el cálculo de eficiencia evita overflow al sumar tiempos.
+- Los contadores de producción/estadísticas negativos encontrados en archivos de jugador se normalizan a cero al cargar.
+- Semántica A4 documentada: DROP ofrece entrega al menos una vez después de persistir el excedente; un cierre abrupto entre spawn y guardado puede duplicar una tanda, y los cambios recientes aún no guardados pueden perderse. No se promete exactly-once.
+- Estadísticas: STOP cuenta solo lo almacenado; DROP/DISCARD cuentan lo generado; offlineProduced es subconjunto de producción generada durante catch-up.
+- Pendiente: validación runtime en Paper de reinicios, entregas parciales y estadísticas.
