@@ -76,7 +76,8 @@ Recent checkpoints have compiled successfully in GitHub Actions. The collection 
 - Existing modular YAML upgrades support effects, category restrictions, minimum tier, duplicate prevention and exclusive groups; up to three sockets are configurable.
 - Added optional exact minion-type allow-lists (for example, `types: [diamond, iron]`) alongside category restrictions. Type IDs are strictly validated against the staged enabled minion catalog during reload, including list shape and duplicate IDs; installation enforces both restrictions, and item lore displays the allow-list.
 - Existing exclusive groups prevent conflicting upgrades from stacking; upgrades without a group may coexist, subject to socket count and global bonus clamps.
-- Remaining: configurable upgrade acquisition costs and named upgrade presets. These need an economy-neutral item-cost flow and a player-facing preset workflow, so they remain planned rather than being represented as implemented.
+- Acquisition costs are already configurable through optional shaped recipes in `recipes.yml`; when a recipe is omitted, the upgrade is admin-only via `/minions give`. No Vault dependency is required.
+- Remaining: named upgrade presets that apply a saved combination through a transactional player-facing workflow.
 - Acceptance: admins can add an upgrade in YAML without editing Java.
 
 ### B3. Economy and processing
