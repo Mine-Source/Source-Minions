@@ -35,6 +35,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
+import java.util.Set;
 
 /**
  * SourceMinions by MineSource. This class only wires the services together; every rule lives in
