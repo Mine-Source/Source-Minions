@@ -32,7 +32,8 @@
 - Los hitos se derivan de total-produced ya persistido; no requieren migración de datos.
 - La recarga segura valida que los hitos sean números enteros positivos y estrictamente crecientes.
 - CI de B1.1 y las correcciones de límites de XP/producción completado con éxito: compilación Java 21 y artefacto generado (run #108).
-- Pendiente: validación runtime en servidor; después, colección por material, desbloqueos y recompensas configurables más amplias.
+- B1.2 implementado en código: niveles de colección independientes por material, con umbrales configurables y estrictamente validados; el menú de colección muestra el total de niveles alcanzados. Se calcula desde el mapa `produced` ya persistido, sin migración ni campos nuevos. No concede todavía recompensas adicionales por material.
+- Pendiente: CI de B1.2, validación runtime y diseño de desbloqueos/recompensas configurables.
 
 ## Siguiente fase
 1. Revisar CI de los últimos cambios y corregir cualquier error de compilación.
