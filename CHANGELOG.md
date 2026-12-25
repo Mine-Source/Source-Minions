@@ -42,4 +42,5 @@ All notable changes to SourceMinions are documented here. This project follows S
 - Refuse startup when a player file uses a newer unsupported data format, preventing a downgrade from silently stripping fields and overwriting the original file.
 - Prevent per-minion production statistics from wrapping on long counter overflow; calculate efficiency without overflowing the time sum.
 - Clamp negative persisted production/statistics counters to zero during player-data loading.
+- Acknowledge each DROP stack only after Bukkit successfully creates its item entity; partial spawn failures preserve the unspawned remainder in the in-memory queue and mark successfully spawned items dirty for persistence.
 - Clarify DROP delivery crash semantics and production-statistics accounting in the implementation roadmap.
