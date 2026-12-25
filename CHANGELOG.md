@@ -38,6 +38,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 
 ## Unreleased — reliability hardening
 - Move player-file existence checks off the server thread; force temporary save files and backup copies before replacing their targets, and clean stale temporary files after writes.
+- Refuse startup when a player file uses a newer unsupported data format, preventing a downgrade from silently stripping fields and overwriting the original file.
 - Prevent per-minion production statistics from wrapping on long counter overflow; calculate efficiency without overflowing the time sum.
 - Clamp negative persisted production/statistics counters to zero during player-data loading.
 - Clarify DROP delivery crash semantics and production-statistics accounting in the implementation roadmap.
