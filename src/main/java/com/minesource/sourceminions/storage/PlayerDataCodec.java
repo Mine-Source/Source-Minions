@@ -149,8 +149,11 @@ public final class PlayerDataCodec {
         YamlConfiguration y = new YamlConfiguration();
         y.loadFromString(yaml);
         int version = y.getInt("format-version", 1);
+        if (version < 1) {
+            throw new InvalidConfigurationException("unsupported player data format version: " + version);
+        }
         if (version > FORMAT_VERSION) {
-            log.warning("Player file " + expected + " was written by a newer version (format " + version + ").");
+            throw new UnsupportedPlayerDataVersionException(expected, version, FORMAT_VERSION);
         }
         migrate(y, version);
         String uid = y.getString("uuid", expected.toString());
