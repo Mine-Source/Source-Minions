@@ -53,7 +53,7 @@ public final class OfflineSimulator {
         }
         long elapsed = Math.min(raw, s.offlineMaxMs);
         if (m.paused || !m.areaOk) {
-            m.stats.idleMs += elapsed;
+            m.stats.addIdleMs(elapsed);
             return 0;
         }
 
@@ -84,21 +84,21 @@ public final class OfflineSimulator {
         Random rnd = new Random(m.id.getMostSignificantBits() ^ m.id.getLeastSignificantBits() ^ (seedBase * 31L) ^ whole);
         long[] rf = produce(m, t, bf, wf, rnd, now);
         long[] rp = produce(m, t, bn, wp, rnd, now);
-        long attempted = rf[0] + rp[0];
-        long accepted = rf[1] + rp[1];
+        long attempted = saturatingAdd(rf[0], rp[0]);
+        long accepted = saturatingAdd(rf[1], rp[1]);
 
         double ratio = (m.fullPolicy == FullPolicy.STOP && attempted > 0) ? (double) accepted / attempted : 1.0;
         long worked = (long) (elapsed * ratio);
-        m.stats.workedMs += worked;
-        m.stats.idleMs += elapsed - worked;
-        m.stats.actions += (long) (whole * ratio) * t.actionsPerCycle;
+        m.stats.addWorkedMs(worked);
+        m.stats.addIdleMs(elapsed - worked);
+        m.stats.addActions(saturatingMultiply((long) (whole * ratio), t.actionsPerCycle));
 
         if (fuelOn && !fuel.permanent()) {
             double fuelRatio = (m.fullPolicy == FullPolicy.STOP && rf[0] > 0) ? (double) rf[1] / rf[0] : 1.0;
             long consumed = (long) (fuelMs * bf.fuelUse() * fuelRatio);
             consumed = Math.min(consumed, m.fuelRemainingMs);
             m.fuelRemainingMs -= consumed;
-            m.stats.fuelConsumedMs += consumed;
+            m.stats.addFuelConsumedMs(consumed);
             if (m.fuelRemainingMs <= 0) {
                 m.fuelId = null;
                 m.fuelRemainingMs = 0;
@@ -106,7 +106,7 @@ public final class OfflineSimulator {
             }
             m.invalidate();
         } else if (fuelOn) {
-            m.stats.fuelConsumedMs += fuelMs;
+            m.stats.addFuelConsumedMs(fuelMs);
         }
 
         if (accepted > 0) {
@@ -118,6 +118,17 @@ public final class OfflineSimulator {
         }
         plugin.store().markDirty(m.owner);
         return accepted;
+    }
+
+    private static long saturatingAdd(long current, long amount) {
+        long safeCurrent = Math.max(0L, current);
+        if (amount <= 0L) return safeCurrent;
+        return Long.MAX_VALUE - safeCurrent < amount ? Long.MAX_VALUE : safeCurrent + amount;
+    }
+
+    private static long saturatingMultiply(long value, int multiplier) {
+        if (value <= 0L || multiplier <= 0) return 0L;
+        return value > Long.MAX_VALUE / multiplier ? Long.MAX_VALUE : value * multiplier;
     }
 
     /** Produces `cycles` harvests in batches. Returns {attempted items, accepted items}. */
@@ -148,8 +159,8 @@ public final class OfflineSimulator {
                 if (amount <= 0) {
                     continue;
                 }
-                attempted += amount;
-                accepted += plugin.production().deliver(m, b, res.item(), amount, true);
+                attempted = saturatingAdd(attempted, amount);
+                accepted = saturatingAdd(accepted, plugin.production().deliver(m, b, res.item(), amount, true));
             }
             if (logistics) {
                 plugin.logistics().flush(m, b, now, true);
