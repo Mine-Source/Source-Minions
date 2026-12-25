@@ -196,6 +196,7 @@ public final class Settings {
                         }
                     }
                 }
+                validateEffects(specialization.getConfigurationSection("effects"), "config.yml: specializations." + id + ".effects");
             }
         }
 
@@ -231,6 +232,43 @@ public final class Settings {
         range(pf.getInt("saving.serializations-per-tick", 2), 1, 256, "performance.yml: saving.serializations-per-tick");
         range(pf.getInt("cache.area-rescan-seconds", 60), 5, 86400, "performance.yml: cache.area-rescan-seconds");
         range(pf.getInt("menus.refresh-ticks", 20), 5, 1200, "performance.yml: menus.refresh-ticks");
+    }
+
+
+    private static void validateEffects(ConfigurationSection effects, String path) {
+        if (effects == null) return;
+        Set<String> allowed = Set.of("speed", "output-chance", "storage-slots", "fuel-saving", "xp",
+                "waste-reduction", "auto-smelt", "compact", "auto-deposit", "rare-mult");
+        for (String key : effects.getKeys(false)) {
+            if (!allowed.contains(key)) throw new IllegalArgumentException(path + " contains unknown key '" + key + "'");
+        }
+        validateEffectNumber(effects, "speed", -0.99, 100, path);
+        validateEffectNumber(effects, "output-chance", -1, 100, path);
+        validateEffectNumber(effects, "fuel-saving", -10, 0.99, path);
+        validateEffectNumber(effects, "xp", -1, 1000, path);
+        validateEffectNumber(effects, "waste-reduction", -1, 1, path);
+        validateEffectNumber(effects, "rare-mult", 0.1, 10, path);
+        if (effects.contains("storage-slots")) {
+            Object raw = effects.get("storage-slots");
+            if (!(raw instanceof Number number) || !Double.isFinite(number.doubleValue())
+                    || number.doubleValue() != number.intValue() || number.intValue() < 0 || number.intValue() > 10000) {
+                throw new IllegalArgumentException(path + ".storage-slots must be a whole number between 0 and 10000");
+            }
+        }
+        for (String key : List.of("auto-smelt", "compact", "auto-deposit")) {
+            if (effects.contains(key) && !(effects.get(key) instanceof Boolean)) {
+                throw new IllegalArgumentException(path + "." + key + " must be true or false");
+            }
+        }
+    }
+
+    private static void validateEffectNumber(ConfigurationSection section, String key, double min, double max, String path) {
+        if (!section.contains(key)) return;
+        Object raw = section.get(key);
+        if (!(raw instanceof Number number) || !Double.isFinite(number.doubleValue())
+                || number.doubleValue() < min || number.doubleValue() > max) {
+            throw new IllegalArgumentException(path + "." + key + " must be a finite number between " + min + " and " + max);
+        }
     }
 
     private static void range(int value, int min, int max, String path) {
