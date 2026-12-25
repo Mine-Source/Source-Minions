@@ -37,6 +37,8 @@ All notable changes to SourceMinions are documented here. This project follows S
 
 
 ## Unreleased — reliability hardening
+- Aggregate repeated material costs before charging a specialization, preventing duplicate cost lines from bypassing inventory checks; strictly validate specialization cost entries, minimum tiers and cooldown bounds during config reload.
+- Stop player-file parsing immediately when a future data format is found, and suppress all shutdown writes during that failed startup so recovered files are not rewritten.
 - Move player-file existence checks off the server thread; force temporary save files and backup copies before replacing their targets, and clean stale temporary files after writes.
 - Refuse startup when a player file uses a newer unsupported data format, preventing a downgrade from silently stripping fields and overwriting the original file.
 - Prevent per-minion production statistics from wrapping on long counter overflow; calculate efficiency without overflowing the time sum.
