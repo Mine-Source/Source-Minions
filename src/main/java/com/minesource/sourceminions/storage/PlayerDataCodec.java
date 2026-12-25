@@ -162,7 +162,7 @@ public final class PlayerDataCodec {
         pd.alerts = y.getBoolean("alerts", true);
         pd.sounds = y.getBoolean("sounds", true);
         pd.bonusSlots = y.getInt("bonus-slots", 0);
-        pd.totalProduced = y.getLong("total-produced", 0);
+        pd.totalProduced = Math.max(0L, y.getLong("total-produced", 0));
         pd.createdAt = y.getLong("created", System.currentTimeMillis());
         pd.lastSeen = y.getLong("last-seen", pd.createdAt);
         pd.discovered.addAll(y.getStringList("discovered"));
@@ -178,7 +178,7 @@ public final class PlayerDataCodec {
             for (String k : prod.getKeys(false)) {
                 Material mat = Material.matchMaterial(k);
                 if (mat != null) {
-                    pd.produced.put(mat, prod.getLong(k));
+                    pd.produced.put(mat, Math.max(0L, prod.getLong(k)));
                 }
             }
         }
@@ -298,18 +298,18 @@ public final class PlayerDataCodec {
         }
 
         MinionStats st = m.stats;
-        st.actions = s.getLong("stats.actions");
-        st.workedMs = s.getLong("stats.worked");
-        st.idleMs = s.getLong("stats.idle");
-        st.fuelConsumedMs = s.getLong("stats.fuel");
-        st.totalProduced = s.getLong("stats.total");
-        st.offlineProduced = s.getLong("stats.offline");
+        st.actions = Math.max(0L, s.getLong("stats.actions"));
+        st.workedMs = Math.max(0L, s.getLong("stats.worked"));
+        st.idleMs = Math.max(0L, s.getLong("stats.idle"));
+        st.fuelConsumedMs = Math.max(0L, s.getLong("stats.fuel"));
+        st.totalProduced = Math.max(0L, s.getLong("stats.total"));
+        st.offlineProduced = Math.max(0L, s.getLong("stats.offline"));
         ConfigurationSection pr = s.getConfigurationSection("stats.produced");
         if (pr != null) {
             for (String k : pr.getKeys(false)) {
                 Material mat = Material.matchMaterial(k);
                 if (mat != null) {
-                    st.produced.put(mat, pr.getLong(k));
+                    st.produced.put(mat, Math.max(0L, pr.getLong(k)));
                 }
             }
         }
