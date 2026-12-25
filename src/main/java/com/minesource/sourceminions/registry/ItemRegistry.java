@@ -12,7 +12,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
-import java.util.LinkedHashMap;
+import java.util.LinkedHashMap;\nimport java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -58,6 +58,14 @@ public final class ItemRegistry {
                     if (!category.equalsIgnoreCase("ALL") && Category.parse(category, null) == null) {
                         throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".categories contains invalid value '" + category + "'");
                     }
+                }
+                for (String type : upgrade.getStringList("types")) {
+                    if (type == null || !type.matches("[a-zA-Z0-9_-]+")) {
+                        throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".types contains an invalid type id");
+                    }
+                }
+                if (upgrade.getInt("min-tier", 1) < 1 || upgrade.getInt("min-tier", 1) > 10000) {
+                    throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".min-tier must be between 1 and 10000");
                 }
             }
         }
@@ -125,9 +133,12 @@ public final class ItemRegistry {
                 if (all) {
                     cats.clear();
                 }
+                Set<String> types = new LinkedHashSet<>();
+                for (String type : s.getStringList("types")) types.add(type.toLowerCase(Locale.ROOT));
                 String group = s.getString("group");
                 u.put(id.toLowerCase(Locale.ROOT), new UpgradeDef(id.toLowerCase(Locale.ROOT), s.getString("name", id),
-                        Items.material(s.getString("material"), Material.PAPER), cats, Math.max(1, s.getInt("min-tier", 1)),
+                        Items.material(s.getString("material"), Material.PAPER), cats, Set.copyOf(types),
+                        Math.max(1, s.getInt("min-tier", 1)),
                         group == null ? null : group.toUpperCase(Locale.ROOT), Effects.parse(s.getConfigurationSection("effects"))));
             }
         }
