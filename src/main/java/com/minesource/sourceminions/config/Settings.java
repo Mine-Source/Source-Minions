@@ -43,6 +43,7 @@ public final class Settings {
     public int maxLevel;
     public boolean collectionEnabled;
     public List<Long> collectionSlotMilestones = List.of();
+    public List<Long> collectionMaterialMilestones = List.of();
     public boolean sharingEnabled, trustedCollect, trustedInsert, trustedUpgrade;
     public boolean particles, sounds;
     public final Map<AutomationProfile, ProfileDef> profiles = new EnumMap<>(AutomationProfile.class);
@@ -211,6 +212,26 @@ public final class Settings {
         levelSpeedBonus = c.getDouble("progression.speed-bonus-per-level", 0.004);
         collectionEnabled = c.getBoolean("collection.enabled", true);
         collectionSlotMilestones = List.copyOf(c.getLongList("collection.slot-milestones"));
+        collectionMaterialMilestones = List.copyOf(c.getLongList("collection.material-milestones"));
+        Object rawMaterialMilestones = c.get("collection.material-milestones");
+        if (rawMaterialMilestones != null && !(rawMaterialMilestones instanceof List<?>)) {
+            throw new IllegalArgumentException("config.yml: collection.material-milestones must be a list of positive whole numbers");
+        }
+        previousMilestone = 0;
+        if (rawMaterialMilestones instanceof List<?> milestones) {
+            for (Object value : milestones) {
+                if (!(value instanceof Number number)) {
+                    throw new IllegalArgumentException("config.yml: collection.material-milestones must contain only whole numbers");
+                }
+                double numeric = number.doubleValue();
+                long milestone = number.longValue();
+                if (!Double.isFinite(numeric) || numeric != milestone || milestone <= previousMilestone) {
+                    throw new IllegalArgumentException("config.yml: collection.material-milestones must contain strictly increasing positive whole numbers");
+                }
+                previousMilestone = milestone;
+            }
+        }
+
         sharingEnabled = c.getBoolean("sharing.enabled", true);
         trustedCollect = c.getBoolean("sharing.trusted-can-collect", true);
         trustedInsert = c.getBoolean("sharing.trusted-can-insert", true);
