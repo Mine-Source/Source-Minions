@@ -29,6 +29,12 @@
 - La validación de recarga también comprueba secciones, IDs, materiales y slots de almacenes extra, además de tipos numéricos y booleanos de almacenamiento/logística.
 - Pendiente: validación runtime de reinicios, entregas parciales, estadísticas y límites de entrega tras apagados abruptos.
 
+## Controles de servidor B5
+- Añadidos límites opcionales por jugador y mundo mediante minions.max-per-world en config.yml; valores enteros 0..10000 validados en startup/reload.
+- El límite cuenta únicamente minions colocados del propietario en el mundo correspondiente; sourceminions.bypass.limit omite el límite mundial y el de chunk.
+- Los límites por jugador/slots, globales por chunk, permisos y listas de mundos habilitados/deshabilitados ya existían.
+- Pendiente: límites por isla, por propietario y chunk, GUI administrativa y reparación masiva. Sin pruebas de servidor.
+
 ## Economía B3
 - Puente opcional a Vault por Bukkit ServicesManager/reflection, sin dependencia compilada ni obligatoria; Vault solo aparece como softdepend.
 - `economy.yml` separado, con validación estricta, precios por material, impuesto porcentual y tope por venta; desactivado por defecto.
