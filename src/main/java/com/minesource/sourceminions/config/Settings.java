@@ -35,7 +35,7 @@ public final class Settings {
     public int areaRadius, upgradeSlots, maxPerChunk, maxPerOwnerChunk;
     public final Map<String, Integer> maxPerWorld = new LinkedHashMap<>();
     public boolean allowTransfer, workWhileOwnerOffline, protectWorkBlocks, remoteMenuAccess, standShowName;
-    public boolean worldGuardEnabled, griefPreventionEnabled, bentoBoxEnabled;
+    public boolean worldGuardEnabled, griefPreventionEnabled, bentoBoxEnabled, superiorSkyblockEnabled;
     public Set<String> enabledWorlds = new HashSet<>();
     public Set<String> disabledWorlds = new HashSet<>();
     public boolean offlineEnabled;
@@ -127,6 +127,14 @@ public final class Settings {
         if (bentoBox != null && bentoBox.contains("enabled")
                 && !(bentoBox.get("enabled") instanceof Boolean)) {
             throw new IllegalArgumentException("config.yml: protection.bentobox.enabled must be true or false");
+        }
+        ConfigurationSection superior = protection == null ? null : protection.getConfigurationSection("superiorskyblock");
+        if (protection != null && protection.contains("superiorskyblock") && superior == null) {
+            throw new IllegalArgumentException("config.yml: protection.superiorskyblock must be a section");
+        }
+        if (superior != null && superior.contains("enabled")
+                && !(superior.get("enabled") instanceof Boolean)) {
+            throw new IllegalArgumentException("config.yml: protection.superiorskyblock.enabled must be true or false");
         }
         decimal(c.getDouble("offline.max-hours", 24), 0, 720, "config.yml: offline.max-hours");
         decimal(c.getDouble("offline.min-gap-seconds", 20), 0, 86400, "config.yml: offline.min-gap-seconds");
@@ -441,6 +449,7 @@ public final class Settings {
         worldGuardEnabled = c.getBoolean("protection.worldguard.enabled", true);
         griefPreventionEnabled = c.getBoolean("protection.griefprevention.enabled", true);
         bentoBoxEnabled = c.getBoolean("protection.bentobox.enabled", true);
+        superiorSkyblockEnabled = c.getBoolean("protection.superiorskyblock.enabled", true);
         enabledWorlds = lowerSet(c.getStringList("minions.enabled-worlds"));
         disabledWorlds = lowerSet(c.getStringList("minions.disabled-worlds"));
         offlineEnabled = c.getBoolean("offline.enabled", true);
