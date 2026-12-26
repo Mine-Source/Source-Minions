@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Last fully CI-verified code checkpoint e7748b4 compiled successfully in GitHub Actions (run #227, JDK 21 build and artifact upload). Startup now validates all editable YAML, typed settings and strict type/item catalogs before enabling services. The newer optional economy, per-world-limit and WorldGuard integration changes are awaiting their consolidated CI run. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Last fully CI-verified code checkpoint dc34fbb compiled successfully in GitHub Actions (run #284, JDK 21 build and artifact upload), including optional WorldGuard protection, Vault manual sales and bounded auto-selling. The newer administrator GUI and related permission changes are awaiting CI. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -99,14 +99,15 @@ Last fully CI-verified code checkpoint e7748b4 compiled successfully in GitHub A
 - Added optional WorldGuard 7.0.13 integration using a provided API dependency and softdepend; no WorldGuard classes are bundled. The integration can be disabled with protection.worldguard.enabled.
 - Checks BUILD before placing a minion and across every work-area spot as the owner (online player or offline region-member wrapper); checks CHEST_ACCESS before transferring to linked containers.
 - Work-area decisions are cached per minion for the configured rescan interval. Queries never touch unloaded area chunks. If the optional API fails, automation fails closed and logs one warning.
-- Remaining: GriefPrevention and island plugins, separate use/pickup/automation policy flags, and runtime checks with WorldGuard absent/present plus region owner/member/non-member cases. Offline wrappers do not grant permission-based bypass.
+- Remaining: GriefPrevention and island plugins, separate use/pickup/automation policy flags, and runtime checks with WorldGuard absent/present plus region owner/member/non-member cases. WorldGuard RegionQuery does not apply the plugin's bypass permission automatically; the integration does not grant implicit bypass and keeps region checks fail-closed.
 - Acceptance: minions cannot bypass supported region protection; missing integrations do not prevent startup.
 
 ### B5. Better server-owner controls — IN PROGRESS
 - Existing per-player slot limits (discovery rewards, admin slot overrides and permission nodes), global per-chunk cap, world allow/deny lists and type enable/disable controls remain active.
 - Added optional per-player per-world caps in config.yml under minions.max-per-world; each configured world has a strict integer limit, and sourceminions.bypass.limit bypasses both world and chunk caps.
 - Existing admin diagnostics include /minions admin info, near, tp, open, wake and stands; no player YAML editing is required for common inspection/recovery.
-- Remaining: per-island caps/adapters, per-owner per-chunk limits, world/type blacklist UX, admin GUI and bulk repair tools.
+- Added a paginated administrator GUI listing all minions. Left-click opens a read-only inspection menu; right-click teleports to a placed minion. Admins receive VIEW access only, not collection, insertion or upgrade rights.
+- Remaining: per-island caps/adapters, per-owner per-chunk limits, world/type blacklist UX and bulk repair tools.
 - Acceptance: invalid world cap configuration fails before startup/reload commit; operators can locate and diagnose minions through commands.
 
 ## Track C — differentiation (1.3.x+)

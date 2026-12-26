@@ -3,7 +3,7 @@
 Sistema avanzado de minions para **Paper / Spigot 1.21+** (Java 21). Plugin independiente: no necesita
 ningún otro plugin ni base de datos externa, ni NMS.
 
-> Estado: la rama sigue en desarrollo. B2 está implementado y compilado; los cambios recientes de economía Vault, límites por mundo y WorldGuard están pendientes de CI. No se han ejecutado pruebas de servidor ni benchmarks. Ver `PROGRESS.md`.
+> Estado: la rama sigue en desarrollo. B2, ventas Vault, auto-venta y WorldGuard compilaron en CI #284. La GUI administrativa y sus permisos están pendientes de CI. No se han ejecutado pruebas de servidor ni benchmarks. Ver `PROGRESS.md`.
 
 ## Funciones
 
@@ -47,6 +47,7 @@ ningún otro plugin ni base de datos externa, ni NMS.
 | `/minions sell <id-minion>` | Dueño del minion; requiere Vault y `economy.yml` habilitado |
 | `/minions version` | Información de versión (sin permiso adicional) |
 | `/minions reload` | `sourceminions.reload` |
+| `/minions admin menu` | `sourceminions.admin` (vista global; inspección de solo lectura y teletransporte) |
 | `/minions admin info\|perf\|save\|setslots\|near\|tp\|open\|wake\|stands` | `sourceminions.admin` |
 
 Otros permisos: `sourceminions.place`, `craft`, `remote`, `bypass.limit`, `bypass.access`, `slots.<n>`.

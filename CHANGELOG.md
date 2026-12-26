@@ -5,6 +5,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 ## Unreleased
 
 ### Added
+- Paginated admin minion overview with read-only inspection and teleport shortcuts.
 - Optional WorldGuard region checks for minion placement, automation work areas and linked-container access.
 - Optional Vault manual sales and configurable per-player per-world placement limits.
 - Optional Vault manual and automatic minion sales: configurable prices, tax, fill threshold and payout cap; owner payout and inventory-safe failure handling; disabled by default.

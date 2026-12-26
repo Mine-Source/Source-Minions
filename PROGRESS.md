@@ -39,7 +39,8 @@
 - Añadidos límites opcionales por jugador y mundo mediante minions.max-per-world en config.yml; valores enteros 0..10000 validados en startup/reload.
 - El límite cuenta únicamente minions colocados del propietario en el mundo correspondiente; sourceminions.bypass.limit omite el límite mundial y el de chunk.
 - Los límites por jugador/slots, globales por chunk, permisos y listas de mundos habilitados/deshabilitados ya existían.
-- Pendiente: límites por isla, por propietario y chunk, GUI administrativa y reparación masiva. Sin pruebas de servidor.
+- Añadida GUI administrativa paginada con todos los minions; clic izquierdo abre inspección de solo lectura y clic derecho teletransporta al minion colocado. El permiso admin no concede recoger, insertar ni mejorar.
+- Pendiente: límites por isla, por propietario y chunk, UX de listas negras y reparación masiva. Sin pruebas de servidor.
 
 ## Economía B3
 - Puente opcional a Vault por Bukkit ServicesManager/reflection, sin dependencia compilada ni obligatoria; Vault solo aparece como softdepend.
