@@ -3,7 +3,7 @@
 Sistema avanzado de minions para **Paper / Spigot 1.21+** (Java 21). Plugin independiente: no necesita
 ningún otro plugin ni base de datos externa, ni NMS.
 
-> Estado: la rama sigue en desarrollo. B2, ventas Vault, auto-venta y WorldGuard compilaron en CI #284. La GUI administrativa compiló en CI #291; el límite por propietario/chunk, el comando de reparación segura y el adaptador GriefPrevention están pendientes de CI. No se han ejecutado pruebas de servidor ni benchmarks. Ver `PROGRESS.md`.
+> Estado: la rama sigue en desarrollo. B2, ventas Vault, auto-venta y WorldGuard compilaron en CI #284. La GUI administrativa compiló en CI #291; el límite por propietario/chunk, el comando de reparación segura y el adaptador BentoBox está pendiente de CI. No se han ejecutado pruebas de servidor ni benchmarks. Ver `PROGRESS.md`.
 
 ## Funciones
 
@@ -12,7 +12,7 @@ ningún otro plugin ni base de datos externa, ni NMS.
 - Combustibles temporales y permanentes, 2 espacios de mejora (configurable), almacén extra, especializaciones con compensaciones y 5 perfiles de automatización.
 - Logística: destino (depósito personal, otro minion, contenedor cercano), filtro blanco/negro, envío manual y automático. Sin hoppers.
 - Venta manual y auto-venta opcional mediante Vault: precios por material, impuesto, umbral y límite por transacción; desactivadas por defecto y sin dependencia obligatoria.
-- Integraciones opcionales con WorldGuard y GriefPrevention: protegen colocación, áreas de trabajo y contenedores enlazados.
+- Integraciones opcionales con WorldGuard, GriefPrevention y BentoBox: protegen colocación, áreas de trabajo y contenedores enlazados.
 - Simulación offline determinista y sin duplicados; nunca carga chunks.
 - Gestor de rendimiento: un único scheduler, cola por prioridad, presupuesto por tick, aplazamiento de tareas pesadas bajo carga y recuperación gradual.
 - Límites por jugador, mundo y por propietario dentro de cada chunk configurables, además del límite global por chunk y los permisos de bypass.
