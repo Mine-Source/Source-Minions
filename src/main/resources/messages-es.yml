@@ -105,6 +105,7 @@
   "NO_PERMISSION": "&cNo tienes permiso para colocar minions."
   "TYPE_UNKNOWN": "&cEse tipo de minion no existe en la configuración."
   "WORLD_DISABLED": "&cNo se pueden colocar minions en este mundo."
+  "PROTECTED": "&cWorldGuard no permite colocar un minion en esta región."
   "WORLD_LIMIT": "&cHas alcanzado el límite de minions permitido en este mundo."
   "SLOT_LIMIT": "&cHas alcanzado tu límite de minions ({limit}). Descubre nuevos tipos y tiers para ganar espacios."
   "CHUNK_LIMIT": "&cYa hay demasiados minions tuyos en este chunk (máximo {max})."
