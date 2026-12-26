@@ -35,7 +35,7 @@ import java.util.UUID;
 public final class MinionManager {
 
     public enum PlaceResult {
-        OK, NO_PERMISSION, TYPE_UNKNOWN, WORLD_DISABLED, SLOT_LIMIT, CHUNK_LIMIT, OCCUPIED, DUPLICATE, NOT_OWNER, INVALID
+        OK, NO_PERMISSION, TYPE_UNKNOWN, WORLD_DISABLED, SLOT_LIMIT, WORLD_LIMIT, CHUNK_LIMIT, OCCUPIED, DUPLICATE, NOT_OWNER, INVALID
     }
 
     public enum Access { VIEW, COLLECT, INSERT, UPGRADE, OWNER }
@@ -236,6 +236,16 @@ public final class MinionManager {
                 || !(spot.getRelative(0, 1, 0).getType().isAir() || spot.getRelative(0, 1, 0).isPassable())) {
             return PlaceResult.OCCUPIED;
         }
+        if (!p.hasPermission("sourceminions.bypass.limit")) {
+            Integer worldLimit = s.maxPerWorld.get(w.getName().toLowerCase(java.util.Locale.ROOT));
+            if (worldLimit != null) {
+                int inWorld = 0;
+                for (Minion existing : placerMinions(p)) {
+                    if (existing.placed && w.getUID().equals(existing.worldId)) inWorld++;
+                }
+                if (inWorld >= worldLimit) return PlaceResult.WORLD_LIMIT;
+            }
+        }
         ChunkKey ck = new ChunkKey(w.getUID(), spot.getX() >> 4, spot.getZ() >> 4);
         if (ownChunkCount.getOrDefault(ck, 0) >= s.maxPerChunk && !p.hasPermission("sourceminions.bypass.limit")) {
             return PlaceResult.CHUNK_LIMIT;
@@ -305,6 +315,11 @@ public final class MinionManager {
         plugin.scheduler().requestStand(m);
         plugin.scheduler().wake(m);
         return PlaceResult.OK;
+    }
+
+    private Collection<Minion> placerMinions(Player p) {
+        PlayerData data = plugin.store().get(p.getUniqueId());
+        return data == null ? List.of() : data.minions.values();
     }
 
     private boolean overLimit(Player p, PlayerData pd) {
