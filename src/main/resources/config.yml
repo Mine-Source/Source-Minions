@@ -45,6 +45,9 @@ minions:
   remote-menu-access: true
   # Limit of minions per chunk (avoids lag machines).
   max-per-chunk: 16
+  # Optional per-player caps by world name. Omit worlds to use the normal slot/chunk limits.
+  # Example: max-per-world: { world: 10, world_nether: 5 }
+  max-per-world: {}
   # World filters. enabled-worlds empty = every world.
   enabled-worlds: []
   disabled-worlds: []
