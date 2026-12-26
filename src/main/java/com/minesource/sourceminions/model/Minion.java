@@ -68,6 +68,8 @@ public final class Minion {
     public boolean nextBreak;       // place/break alternation
     public long nextDue;
     public long lastScanAt;
+    public long lastProtectionCheckAt;
+    public boolean protectionAllowed = true;
     public long lastLogisticsAt;
     public long lastFullAlertAt;
     public UUID standId;
