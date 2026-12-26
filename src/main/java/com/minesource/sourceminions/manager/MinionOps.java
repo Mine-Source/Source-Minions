@@ -14,6 +14,7 @@ import com.minesource.sourceminions.model.Specialization;
 import com.minesource.sourceminions.model.StorageDef;
 import com.minesource.sourceminions.model.TypeDef;
 import com.minesource.sourceminions.model.UpgradeDef;
+import com.minesource.sourceminions.model.UpgradePreset;
 import com.minesource.sourceminions.util.Items;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -154,6 +155,79 @@ public final class MinionOps {
         stack.setAmount(stack.getAmount() - 1);
         m.upgrades[target] = def.id();
         m.log("upgrade-add:" + def.id());
+        changed(m);
+        plugin.minions().refreshCapacity(m);
+        return Result.OK;
+    }
+
+    /**
+     * Installs the missing members of a named preset as one inventory/minion transaction.
+     * Existing matching upgrades are kept; conflicting upgrades are never silently removed.
+     */
+    public Result applyUpgradePreset(Player p, Minion m, String presetId) {
+        if (!plugin.minions().can(p, m, Access.INSERT)) {
+            return Result.NO_ACCESS;
+        }
+        UpgradePreset preset = plugin.items().preset(presetId);
+        if (preset == null) {
+            return Result.INVALID_ITEM;
+        }
+        TypeDef type = plugin.types().get(m.typeId);
+        if (type == null) {
+            return Result.TYPE_UNKNOWN;
+        }
+
+        java.util.Set<String> groups = new java.util.HashSet<>();
+        for (String installed : m.upgrades) {
+            UpgradeDef current = plugin.items().upgrade(installed);
+            if (current != null && current.group() != null) groups.add(current.group());
+        }
+
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        for (String id : preset.upgrades()) {
+            UpgradeDef def = plugin.items().upgrade(id);
+            if (def == null) return Result.INVALID_ITEM;
+            if (!def.allows(type.category, type.id)) return Result.WRONG_CATEGORY;
+            if (m.tier < def.minTier()) return Result.MIN_TIER;
+            if (m.hasUpgrade(id)) continue;
+            if (def.group() != null && !groups.add(def.group())) return Result.GROUP_CONFLICT;
+            missing.add(id);
+        }
+        if (missing.isEmpty()) return Result.NOTHING;
+
+        int free = 0;
+        for (String installed : m.upgrades) if (installed == null) free++;
+        if (missing.size() > free) return Result.NO_FREE_SOCKET;
+
+        ItemStack[] contents = p.getInventory().getStorageContents();
+        for (int i = 0; i < contents.length; i++) {
+            if (contents[i] != null) contents[i] = contents[i].clone();
+        }
+        for (String id : missing) {
+            boolean consumed = false;
+            for (int i = 0; i < contents.length; i++) {
+                ItemFactory.Info info = plugin.itemFactory().read(contents[i], ItemFactory.Kind.UPGRADE);
+                if (info == null || !id.equalsIgnoreCase(info.id())) continue;
+                int amount = contents[i].getAmount();
+                if (amount <= 1) contents[i] = null;
+                else contents[i].setAmount(amount - 1);
+                consumed = true;
+                break;
+            }
+            if (!consumed) return Result.MISSING_ITEMS;
+        }
+
+        // All requirements and sockets were validated before either side is mutated.
+        p.getInventory().setStorageContents(contents);
+        for (String id : missing) {
+            for (int slot = 0; slot < m.upgrades.length; slot++) {
+                if (m.upgrades[slot] == null) {
+                    m.upgrades[slot] = id;
+                    break;
+                }
+            }
+            m.log("upgrade-preset:" + preset.id() + ":" + id);
+        }
         changed(m);
         plugin.minions().refreshCapacity(m);
         return Result.OK;
