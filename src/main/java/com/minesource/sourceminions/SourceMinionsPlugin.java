@@ -155,8 +155,15 @@ public final class SourceMinionsPlugin extends JavaPlugin {
     }
 
     private void loadCatalogs() {
-        types.load(ConfigFiles.load(this, "minion-types.yml"), getLogger());
-        items.load(ConfigFiles.load(this, "fuels.yml"), ConfigFiles.load(this, "upgrades.yml"), getLogger());
+        try {
+            ConfigFiles.validateAll(this);
+            Settings.validate(this);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Invalid configuration: " + ex.getMessage(), ex);
+        }
+        types.loadStrict(ConfigFiles.load(this, "minion-types.yml"), getLogger());
+        items.loadStrict(ConfigFiles.load(this, "fuels.yml"), ConfigFiles.load(this, "upgrades.yml"),
+                getLogger(), Set.copyOf(types.ids()));
     }
 
     /**
