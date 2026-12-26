@@ -11,13 +11,14 @@ import org.bukkit.plugin.Plugin;
 import java.util.logging.Level;
 
 /**
- * Optional protection facade. The WorldGuard API is isolated in a separate class and loaded only
- * when that soft dependency is actually enabled.
+ * Optional protection facade. Third-party APIs are isolated in lazily loaded adapters and are
+ * consulted only when the corresponding plugin is enabled.
  */
 public final class ProtectionService {
 
     private final SourceMinionsPlugin plugin;
     private WorldGuardHook worldGuard;
+    private GriefPreventionHook griefPrevention;
     private boolean warningLogged;
 
     public ProtectionService(SourceMinionsPlugin plugin) {
@@ -25,10 +26,11 @@ public final class ProtectionService {
     }
 
     public boolean canBuild(Player player, Block block) {
-        if (!enabled()) return true;
+        if (!anyEnabled()) return true;
         try {
-            return hook().canBuild(player, block);
-        } catch (RuntimeException | LinkageError ex) {
+            if (worldGuardEnabled() && !worldGuard().canBuild(player, block)) return false;
+            return !griefPreventionEnabled() || griefPrevention().canBuild(player, block);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             warn(ex);
             return false;
         }
@@ -36,7 +38,7 @@ public final class ProtectionService {
 
     /** Checks all work spots as the owner, including when that owner is offline. */
     public boolean canWork(Minion minion) {
-        if (!enabled() || !minion.placed) return true;
+        if (!anyEnabled() || !minion.placed) return true;
         long now = System.currentTimeMillis();
         if (now - minion.lastProtectionCheckAt < plugin.settings().rescanMs) {
             return minion.protectionAllowed;
@@ -52,17 +54,22 @@ public final class ProtectionService {
                 return true; // Never touch or load an unloaded work-area chunk for a protection query.
             }
             minion.lastProtectionCheckAt = now;
-            WorldGuardHook hook = hook();
+            WorldGuardHook wg = worldGuardEnabled() ? worldGuard() : null;
+            GriefPreventionHook gp = griefPreventionEnabled() ? griefPrevention() : null;
             for (int i = 0; i < Area.spotCount(minion.radius); i++) {
                 Block block = Area.spot(world, minion, i);
-                if (!hook.canBuild(minion.owner, block)) {
+                if (wg != null && !wg.canBuild(minion.owner, block)) {
+                    minion.protectionAllowed = false;
+                    return false;
+                }
+                if (gp != null && !gp.canBuild(minion.owner, block)) {
                     minion.protectionAllowed = false;
                     return false;
                 }
             }
             minion.protectionAllowed = true;
             return true;
-        } catch (RuntimeException | LinkageError ex) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             warn(ex);
             minion.protectionAllowed = false;
             return false;
@@ -70,30 +77,45 @@ public final class ProtectionService {
     }
 
     public boolean canAccessContainer(Minion minion, Block block) {
-        if (!enabled()) return true;
+        if (!anyEnabled()) return true;
         try {
-            return hook().canAccessContainer(minion.owner, block);
-        } catch (RuntimeException | LinkageError ex) {
+            if (worldGuardEnabled() && !worldGuard().canAccessContainer(minion.owner, block)) return false;
+            return !griefPreventionEnabled() || griefPrevention().canAccessContainer(minion.owner, block);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             warn(ex);
             return false;
         }
     }
 
-    private boolean enabled() {
-        Plugin worldGuard = Bukkit.getPluginManager().getPlugin("WorldGuard");
-        return plugin.settings().worldGuardEnabled && worldGuard != null && worldGuard.isEnabled();
+    private boolean anyEnabled() {
+        return worldGuardEnabled() || griefPreventionEnabled();
     }
 
-    private WorldGuardHook hook() {
+    private boolean worldGuardEnabled() {
+        Plugin dependency = Bukkit.getPluginManager().getPlugin("WorldGuard");
+        return plugin.settings().worldGuardEnabled && dependency != null && dependency.isEnabled();
+    }
+
+    private boolean griefPreventionEnabled() {
+        Plugin dependency = Bukkit.getPluginManager().getPlugin("GriefPrevention");
+        return plugin.settings().griefPreventionEnabled && dependency != null && dependency.isEnabled();
+    }
+
+    private WorldGuardHook worldGuard() {
         if (worldGuard == null) worldGuard = new WorldGuardHook();
         return worldGuard;
+    }
+
+    private GriefPreventionHook griefPrevention() throws ReflectiveOperationException {
+        if (griefPrevention == null) griefPrevention = new GriefPreventionHook();
+        return griefPrevention;
     }
 
     private void warn(Throwable error) {
         if (!warningLogged) {
             warningLogged = true;
             plugin.getLogger().log(Level.WARNING,
-                    "WorldGuard protection check failed; automation is blocked to fail safely.", error);
+                    "A protection integration check failed; automation is blocked to fail safely.", error);
         }
     }
 }
