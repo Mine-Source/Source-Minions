@@ -89,11 +89,27 @@ public final class EconomyService {
             integerSetting(autoSell, "interval-seconds", 1, 86400, "economy.yml: auto-sell.interval-seconds");
             integerSetting(autoSell, "min-fill-percent", 0, 100, "economy.yml: auto-sell.min-fill-percent");
         }
-        validateMultiplierSection(yaml.getConfigurationSection("multipliers.default"), "economy.yml: multipliers.default", false);
-        validateMultiplierSection(yaml.getConfigurationSection("multipliers.profiles"), "economy.yml: multipliers.profiles", false);
-        validateMultiplierSection(yaml.getConfigurationSection("multipliers.types"), "economy.yml: multipliers.types", true);
-        if (yaml.contains("multipliers") && yaml.getConfigurationSection("multipliers") == null) {
+        ConfigurationSection multipliers = yaml.getConfigurationSection("multipliers");
+        if (yaml.contains("multipliers") && multipliers == null) {
             throw new IllegalArgumentException("economy.yml: multipliers must be a section");
+        }
+        if (multipliers != null) {
+            if (multipliers.contains("default")) {
+                Object raw = multipliers.get("default");
+                if (!(raw instanceof Number number) || !Double.isFinite(number.doubleValue())
+                        || number.doubleValue() < 0.01 || number.doubleValue() > 100.0) {
+                    throw new IllegalArgumentException("economy.yml: multipliers.default must be between 0.01 and 100");
+                }
+            }
+            for (String key : java.util.List.of("profiles", "types")) {
+                if (multipliers.contains(key) && multipliers.getConfigurationSection(key) == null) {
+                    throw new IllegalArgumentException("economy.yml: multipliers." + key + " must be a section");
+                }
+            }
+            validateMultiplierSection(multipliers.getConfigurationSection("profiles"),
+                    "economy.yml: multipliers.profiles", false);
+            validateMultiplierSection(multipliers.getConfigurationSection("types"),
+                    "economy.yml: multipliers.types", true);
         }
         ConfigurationSection section = yaml.getConfigurationSection("prices");
         Set<Material> seenMaterials = new HashSet<>();
