@@ -180,22 +180,59 @@ public final class MinionManager {
     }
 
     /** Repairs states that cannot be valid (unknown fuel, impossible amounts). Never deletes items. */
-    private void sanitize(Minion m) {
+    private boolean sanitize(Minion m) {
+        String oldFuel = m.fuelId;
+        long oldFuelRemaining = m.fuelRemainingMs;
+        int oldTier = m.tier;
+        int oldRadius = m.radius;
+        int oldVaultSize = m.vault.size();
+        Map<Material, Long> oldPending = new HashMap<>(m.pendingDrops);
+
         if (m.fuelId != null && plugin.items().fuel(m.fuelId) == null) {
             m.fuelId = null;
             m.fuelRemainingMs = 0;
         }
-        if (m.fuelId != null && m.fuelRemainingMs <= 0 && !plugin.items().fuel(m.fuelId).permanent()) {
-            m.fuelId = null;
-        }
-        TypeDef t = plugin.types().get(m.typeId);
-        if (t != null) {
-            m.tier = Math.min(m.tier, t.maxTier());
-            int cap = plugin.bonuses().capacity(m, t);
-            if (cap > m.vault.size()) {
-                m.vault.resize(cap);
+        if (m.fuelId != null) {
+            var fuel = plugin.items().fuel(m.fuelId);
+            if (fuel == null || (!fuel.permanent() && m.fuelRemainingMs <= 0)) {
+                m.fuelId = null;
+                m.fuelRemainingMs = 0;
             }
         }
+        m.radius = Area.clampRadius(m.radius);
+        m.pendingDrops.entrySet().removeIf(entry -> entry.getKey() == null || entry.getKey().isAir()
+                || entry.getValue() == null || entry.getValue() <= 0);
+
+        TypeDef t = plugin.types().get(m.typeId);
+        if (t != null) {
+            m.tier = Math.max(1, Math.min(m.tier, t.maxTier()));
+            int cap = plugin.bonuses().capacity(m, t);
+            if (cap > m.vault.size()) m.vault.resize(cap);
+        }
+        return !java.util.Objects.equals(oldFuel, m.fuelId) || oldFuelRemaining != m.fuelRemainingMs
+                || oldTier != m.tier || oldRadius != m.radius || oldVaultSize != m.vault.size()
+                || !oldPending.equals(m.pendingDrops);
+    }
+
+    /** Safe repair of one persisted minion; only invalid metadata is normalized and storage only grows. */
+    public boolean repair(Minion minion) {
+        if (minion == null) return false;
+        minion.invalidate();
+        boolean changed = sanitize(minion);
+        if (changed) {
+            minion.log("admin-repair");
+            plugin.store().markDirty(minion.owner);
+        }
+        return changed;
+    }
+
+    /** Repairs every loaded minion and returns the number of records that actually changed. */
+    public int repairAll() {
+        int repaired = 0;
+        for (Minion minion : new ArrayList<>(all.values())) {
+            if (repair(minion)) repaired++;
+        }
+        return repaired;
     }
 
     /** Re-applies the capacity after tier / upgrade / specialization / chest changes. Growth only. */
@@ -501,7 +538,7 @@ public final class MinionManager {
     public void onReload() {
         for (Minion m : all.values()) {
             m.invalidate();
-            sanitize(m);
+            if (sanitize(m)) plugin.store().markDirty(m.owner);
             if (m.placed) {
                 plugin.stands().refresh(m);
                 plugin.scheduler().wake(m);
