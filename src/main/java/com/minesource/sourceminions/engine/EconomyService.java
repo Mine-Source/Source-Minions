@@ -131,7 +131,17 @@ public final class EconomyService {
             return SaleResult.of(Status.PAYOUT_LIMIT);
         }
 
-        if (!provider.deposit(Bukkit.getOfflinePlayer(minion.owner), net.doubleValue())) {
+        boolean deposited;
+        try {
+            deposited = provider.deposit(Bukkit.getOfflinePlayer(minion.owner), net.doubleValue());
+        } catch (ReflectiveOperationException ex) {
+            if (!providerWarningLogged) {
+                providerWarningLogged = true;
+                plugin.getLogger().log(Level.WARNING, "Vault economy transaction failed; minion items were kept.", ex);
+            }
+            return SaleResult.of(Status.FAILED);
+        }
+        if (!deposited) {
             return SaleResult.of(Status.FAILED);
         }
 
