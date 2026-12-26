@@ -19,6 +19,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.logging.Level;
 
 /**
@@ -69,12 +71,14 @@ public final class EconomyService {
             throw new IllegalArgumentException("economy.yml: prices must be a section");
         }
         ConfigurationSection section = yaml.getConfigurationSection("prices");
+        Set<Material> seenMaterials = new HashSet<>();
         if (section != null) {
             for (String key : section.getKeys(false)) {
                 Material material = Items.material(key, null);
                 Object raw = section.get(key);
-                if (material == null || material.isAir() || !(raw instanceof Number number)
-                        || !Double.isFinite(number.doubleValue()) || number.doubleValue() <= 0) {
+                if (material == null || material.isAir() || !seenMaterials.add(material)
+                        || !(raw instanceof Number number) || !Double.isFinite(number.doubleValue())
+                        || number.doubleValue() <= 0) {
                     throw new IllegalArgumentException("economy.yml: prices." + key + " must be a valid material with a finite price greater than 0");
                 }
             }
@@ -134,7 +138,7 @@ public final class EconomyService {
         boolean deposited;
         try {
             deposited = provider.deposit(Bukkit.getOfflinePlayer(minion.owner), net.doubleValue());
-        } catch (ReflectiveOperationException ex) {
+        } catch (ReflectiveOperationException | RuntimeException ex) {
             if (!providerWarningLogged) {
                 providerWarningLogged = true;
                 plugin.getLogger().log(Level.WARNING, "Vault economy transaction failed; minion items were kept.", ex);
@@ -181,7 +185,7 @@ public final class EconomyService {
                 Object response = deposit.invoke(service, player, amount);
                 return response != null && Boolean.TRUE.equals(success.invoke(response));
             };
-        } catch (ReflectiveOperationException | LinkageError ex) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
             if (!providerWarningLogged) {
                 providerWarningLogged = true;
                 plugin.getLogger().log(Level.WARNING,
