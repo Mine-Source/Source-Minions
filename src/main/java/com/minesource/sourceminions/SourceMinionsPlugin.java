@@ -218,6 +218,7 @@ public final class SourceMinionsPlugin extends JavaPlugin {
         try {
             recipes.reload();
             economy.reload();
+            protection.reload();
         } catch (RuntimeException ex) {
             settings = previousSettings;
             types = previousTypes;
