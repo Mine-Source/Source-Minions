@@ -181,6 +181,7 @@ public final class SourceMinionsPlugin extends JavaPlugin {
         try {
             ConfigFiles.validateAll(this);
             Settings.validate(this);
+            EconomyService.validate(this);
         } catch (Exception ex) {
             throw new IllegalStateException("Invalid configuration YAML: " + ex.getMessage(), ex);
         }
