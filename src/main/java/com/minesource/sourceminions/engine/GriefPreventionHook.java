@@ -38,8 +38,8 @@ final class GriefPreventionHook {
                 org.bukkit.event.Event.class);
         playerCheckPermission = claimClass.getMethod("checkPermission", Player.class, permissionClass,
                 org.bukkit.event.Event.class);
-        buildPermission = Enum.valueOf((Class<? extends Enum>) permissionClass, "Build");
-        containerPermission = Enum.valueOf((Class<? extends Enum>) permissionClass, "Container");
+        buildPermission = Enum.valueOf((Class) permissionClass, "Build");
+        containerPermission = Enum.valueOf((Class) permissionClass, "Container");
     }
 
     boolean canBuild(Player player, Block block) throws ReflectiveOperationException {
