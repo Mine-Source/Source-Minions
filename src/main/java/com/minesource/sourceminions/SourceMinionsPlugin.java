@@ -6,6 +6,7 @@ import com.minesource.sourceminions.config.Lang;
 import com.minesource.sourceminions.config.Settings;
 import com.minesource.sourceminions.engine.ActionRunner;
 import com.minesource.sourceminions.engine.EconomyService;
+import com.minesource.sourceminions.engine.ProtectionService;
 import com.minesource.sourceminions.engine.BonusCalculator;
 import com.minesource.sourceminions.engine.LogisticsService;
 import com.minesource.sourceminions.engine.MinionScheduler;
@@ -67,6 +68,7 @@ public final class SourceMinionsPlugin extends JavaPlugin {
     private boolean started;
     private VersionChecker updates;
     private EconomyService economy;
+    private ProtectionService protection;
 
     @Override
     public void onEnable() {
@@ -105,6 +107,7 @@ public final class SourceMinionsPlugin extends JavaPlugin {
         menus = new MenuManager(this);
         economy = new EconomyService(this);
         economy.reload();
+        protection = new ProtectionService(this);
 
         recipes.reload();
 
@@ -237,6 +240,10 @@ public final class SourceMinionsPlugin extends JavaPlugin {
 
     public EconomyService economy() {
         return economy;
+    }
+
+    public ProtectionService protection() {
+        return protection;
     }
 
     public boolean isStarted() {
