@@ -2,7 +2,7 @@ name: SourceMinions
 version: "${project.version}"
 main: com.minesource.sourceminions.SourceMinionsPlugin
 api-version: "1.21"
-softdepend: [Vault]
+softdepend: [Vault, WorldGuard]
 author: MineSource
 authors: [MineSource]
 description: Advanced, self-contained minion system with offline simulation, logistics and adaptive performance.
