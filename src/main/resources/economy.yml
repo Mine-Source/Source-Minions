@@ -8,6 +8,19 @@ tax-percent: 0.0
 # Safety ceiling per /minions sell transaction.
 max-payout-per-sale: 1000000.0
 
+# Multipliers are combined: default x automation profile x minion type.
+# All values must be between 0.01 and 100. Missing entries use 1.0.
+# These affect gross sale value before tax for both manual and automatic sales.
+multipliers:
+  default: 1.0
+  profiles:
+    BALANCED: 1.0
+    MAX_PRODUCTION: 1.0
+    FUEL_SAVER: 1.0
+    STORAGE_PRIORITY: 1.0
+    SELECTIVE: 1.0
+  types: {}
+ 
 # Material -> money per item. Only plain production items with configured prices are sold.
 # Items with custom metadata are never sold.
 prices:

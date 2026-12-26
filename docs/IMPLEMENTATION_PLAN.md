@@ -92,7 +92,8 @@ Last fully CI-verified code checkpoint 279eb0c compiled successfully in GitHub A
 - Each sale is recorded in the minion's bounded history with item count, gross, tax and net; Spanish/English messages and reload support are included. A crash after Vault accepts the deposit but before the player file durably saves the cleared storage can still duplicate the sale; exactly-once payment/storage semantics are not claimed.
 - Existing smelting and compacting rules remain configurable in `upgrades.yml`.
 - Automatic selling is now configurable under economy.yml (disabled by default), with a per-minion interval and minimum occupied-slot threshold. It runs after live production actions, shares the same one-deposit/clear-on-success transaction path, and credits owners even while offline. Offline catch-up does not invoke external economy transactions; accumulated items remain available for manual sale.
-- Remaining: profile/type multipliers, configurable tax destinations, global transaction ledger and runtime checks with/without Vault.
+- Implemented: multiplicador global, multiplicadores por perfil de automatización y por tipo de minion; se combinan multiplicativamente antes del impuesto y se aplican a ventas manuales y automáticas. Los valores se validan estrictamente (0.01–100) y los perfiles deben existir. Los tipos no configurados usan 1.0. CI pendiente para este cambio.
+- Remaining: configurable tax destinations, global transaction ledger and runtime checks with/without Vault.
 - Acceptance: disabled/missing integrations never prevent startup; prices and payouts are validated; failed transactions cannot consume resources.
 
 ### B4. Server protection integrations — IN PROGRESS

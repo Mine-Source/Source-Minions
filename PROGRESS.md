@@ -46,6 +46,7 @@
 - Pendiente: límites por isla y UX de listas negras. Sin pruebas de servidor. El límite global por chunk sigue aplicándose además del límite opcional por propietario.
 
 ## Economía B3
+- Añadidos multiplicadores combinables globales, por perfil y por tipo en `economy.yml`; afectan ventas manuales y automáticas antes del impuesto. Valores validados y predeterminados a 1.0. CI pendiente.
 - Puente opcional a Vault por Bukkit ServicesManager/reflection, sin dependencia compilada ni obligatoria; Vault solo aparece como softdepend.
 - `economy.yml` separado, con validación estricta, precios por material, impuesto porcentual y tope por venta; desactivado por defecto.
 - Venta manual desde GUI o `/minions sell <id-minion>`; solo dueño, abona al dueño y vende únicamente materiales de producción sin metadata.

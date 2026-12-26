@@ -39,6 +39,9 @@ public final class EconomyService {
 
     private final SourceMinionsPlugin plugin;
     private final Map<Material, BigDecimal> prices = new LinkedHashMap<>();
+    private BigDecimal defaultMultiplier = BigDecimal.ONE;
+    private final Map<String, BigDecimal> profileMultipliers = new LinkedHashMap<>();
+    private final Map<String, BigDecimal> typeMultipliers = new LinkedHashMap<>();
     private boolean enabled;
     private BigDecimal taxPercent = BigDecimal.ZERO;
     private BigDecimal maxPayout = new BigDecimal("1000000");
@@ -86,6 +89,12 @@ public final class EconomyService {
             integerSetting(autoSell, "interval-seconds", 1, 86400, "economy.yml: auto-sell.interval-seconds");
             integerSetting(autoSell, "min-fill-percent", 0, 100, "economy.yml: auto-sell.min-fill-percent");
         }
+        validateMultiplierSection(yaml.getConfigurationSection("multipliers.default"), "economy.yml: multipliers.default", false);
+        validateMultiplierSection(yaml.getConfigurationSection("multipliers.profiles"), "economy.yml: multipliers.profiles", false);
+        validateMultiplierSection(yaml.getConfigurationSection("multipliers.types"), "economy.yml: multipliers.types", true);
+        if (yaml.contains("multipliers") && yaml.getConfigurationSection("multipliers") == null) {
+            throw new IllegalArgumentException("economy.yml: multipliers must be a section");
+        }
         ConfigurationSection section = yaml.getConfigurationSection("prices");
         Set<Material> seenMaterials = new HashSet<>();
         if (section != null) {
@@ -118,6 +127,23 @@ public final class EconomyService {
         autoSellEnabled = yaml.getBoolean("auto-sell.enabled", false);
         autoSellIntervalMs = yaml.getLong("auto-sell.interval-seconds", 60) * 1000L;
         autoSellMinFillPercent = yaml.getInt("auto-sell.min-fill-percent", 80);
+        defaultMultiplier = BigDecimal.valueOf(yaml.getDouble("multipliers.default", 1.0));
+        profileMultipliers.clear();
+        typeMultipliers.clear();
+        ConfigurationSection profileSection = yaml.getConfigurationSection("multipliers.profiles");
+        if (profileSection != null) {
+            for (String key : profileSection.getKeys(false)) {
+                profileMultipliers.put(key.toUpperCase(java.util.Locale.ROOT),
+                        BigDecimal.valueOf(profileSection.getDouble(key)));
+            }
+        }
+        ConfigurationSection typeSection = yaml.getConfigurationSection("multipliers.types");
+        if (typeSection != null) {
+            for (String key : typeSection.getKeys(false)) {
+                typeMultipliers.put(key.toLowerCase(java.util.Locale.ROOT),
+                        BigDecimal.valueOf(typeSection.getDouble(key)));
+            }
+        }
         prices.clear();
         prices.putAll(next);
     }
@@ -158,6 +184,10 @@ public final class EconomyService {
             itemCount += stack.getAmount();
         }
         if (soldSlots.isEmpty()) return SaleResult.of(Status.NOTHING);
+        BigDecimal multiplier = defaultMultiplier
+                .multiply(profileMultipliers.getOrDefault(minion.profile.name(), BigDecimal.ONE))
+                .multiply(typeMultipliers.getOrDefault(minion.typeId.toLowerCase(java.util.Locale.ROOT), BigDecimal.ONE));
+        gross = gross.multiply(multiplier).setScale(2, RoundingMode.HALF_UP);
         EconomyProvider provider = provider();
         if (provider == null) return SaleResult.of(Status.UNAVAILABLE);
 
@@ -194,6 +224,27 @@ public final class EconomyService {
                 + ":tax=" + tax.toPlainString() + ":net=" + net.toPlainString());
         plugin.store().markDirty(minion.owner);
         return new SaleResult(Status.OK, itemCount, gross.doubleValue(), tax.doubleValue(), net.doubleValue());
+    }
+
+    private static void validateMultiplierSection(ConfigurationSection section, String path, boolean typeIds) {
+        if (section == null) return;
+        for (String key : section.getKeys(false)) {
+            Object raw = section.get(key);
+            if (typeIds && !key.matches("[a-z0-9][a-z0-9_-]{0,63}")) {
+                throw new IllegalArgumentException(path + "." + key + " has an invalid minion type ID");
+            }
+            if (!typeIds) {
+                try {
+                    com.minesource.sourceminions.model.AutomationProfile.valueOf(key.toUpperCase(java.util.Locale.ROOT));
+                } catch (IllegalArgumentException ex) {
+                    throw new IllegalArgumentException(path + "." + key + " is not a known automation profile");
+                }
+            }
+            if (!(raw instanceof Number number) || !Double.isFinite(number.doubleValue())
+                    || number.doubleValue() < 0.01 || number.doubleValue() > 100.0) {
+                throw new IllegalArgumentException(path + "." + key + " must be between 0.01 and 100");
+            }
+        }
     }
 
     private static void integerSetting(ConfigurationSection section, String key,
