@@ -44,7 +44,7 @@ import java.util.UUID;
 public final class MinionsCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> KINDS = List.of("minion", "fuel", "upgrade", "storage");
-    private static final List<String> ADMIN = List.of("menu", "info", "perf", "save", "setslots", "near", "tp", "open", "wake", "stands");
+    private static final List<String> ADMIN = List.of("menu", "info", "perf", "save", "setslots", "near", "tp", "open", "wake", "stands", "repair");
 
     private final SourceMinionsPlugin plugin;
 
@@ -507,6 +507,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
             case "tp" -> adminTp(s, a);
             case "open" -> adminOpen(s, a);
             case "wake" -> adminWake(s, a);
+            case "repair" -> adminRepair(s, a);
             case "stands" -> {
                 int n = 0;
                 for (Minion m : plugin.minions().all()) {
@@ -518,6 +519,26 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
                 plugin.lang().send(s, "cmd.admin-stands", "n", String.valueOf(n));
             }
             default -> usage(s, "/minions admin <" + String.join("|", ADMIN) + ">");
+        }
+    }
+
+    private void adminRepair(CommandSender sender, String[] args) {
+        if (args.length >= 3) {
+            Minion minion = findMinion(sender, args[2]);
+            if (minion == null) return;
+            boolean changed = plugin.minions().repair(minion);
+            if (changed) {
+                plugin.lang().send(sender, "cmd.admin-repaired", "n", "1", "id", shortId(minion));
+            } else {
+                plugin.lang().send(sender, "cmd.admin-repair-none", "id", shortId(minion));
+            }
+            return;
+        }
+        int repaired = plugin.minions().repairAll();
+        if (repaired == 0) {
+            plugin.lang().send(sender, "cmd.admin-repair-none", "id", "all");
+        } else {
+            plugin.lang().send(sender, "cmd.admin-repaired", "n", String.valueOf(repaired), "id", "all");
         }
     }
 
@@ -788,7 +809,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
                         case "setslots" -> {
                             return filter(onlineNames(), a[2]);
                         }
-                        case "tp", "open", "wake", "info" -> {
+                        case "tp", "open", "wake", "info", "repair" -> {
                             int n = 0;
                             for (Minion m : plugin.minions().all()) {
                                 if (n++ >= 200) {
