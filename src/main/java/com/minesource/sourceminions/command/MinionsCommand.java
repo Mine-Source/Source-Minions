@@ -381,6 +381,8 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
             plugin.lang().send(sender, "cmd.preset-applied", "preset", args[2]);
         } else if (result == MinionOps.Result.INVALID_ITEM) {
             plugin.lang().send(sender, "cmd.preset-unknown", "preset", args[2]);
+        } else if (result == MinionOps.Result.NOTHING) {
+            plugin.lang().send(sender, "cmd.preset-current", "preset", args[2]);
         } else {
             plugin.lang().send(sender, "ops." + result.name());
         }
