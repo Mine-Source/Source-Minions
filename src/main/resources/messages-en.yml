@@ -712,6 +712,7 @@
   "give-received": "&aYou received &f{amount}x {item}&a."
   "preset-applied": "&aPreset &f{preset}&a applied. Missing upgrades were installed."
   "preset-unknown": "&cPreset &f{preset}&c does not exist. Check upgrades.yml."
+  "preset-current": "&ePreset &f{preset}&e is already installed or requires no changes."
   "give-unknown-id": "&cUnknown id: &f{id}"
   "remove-look": "&cLook directly at a minion (up to 6 blocks)."
   "remove-deleted": "&aMinion &f{id}&a permanently deleted."
