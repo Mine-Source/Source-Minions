@@ -1,6 +1,7 @@
 package com.minesource.sourceminions.command;
 
 import com.minesource.sourceminions.SourceMinionsPlugin;
+import com.minesource.sourceminions.gui.AdminMenu;
 import com.minesource.sourceminions.gui.CollectionMenu;
 import com.minesource.sourceminions.gui.GlobalStatsMenu;
 import com.minesource.sourceminions.gui.GuideMenu;
@@ -43,7 +44,7 @@ import java.util.UUID;
 public final class MinionsCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> KINDS = List.of("minion", "fuel", "upgrade", "storage");
-    private static final List<String> ADMIN = List.of("info", "perf", "save", "setslots", "near", "tp", "open", "wake", "stands");
+    private static final List<String> ADMIN = List.of("menu", "info", "perf", "save", "setslots", "near", "tp", "open", "wake", "stands");
 
     private final SourceMinionsPlugin plugin;
 
@@ -494,6 +495,10 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         }
         String sub = a.length < 2 ? "info" : a[1].toLowerCase(Locale.ROOT);
         switch (sub) {
+            case "menu" -> {
+                if (s instanceof Player player) new AdminMenu(plugin, player).open();
+                else plugin.lang().send(s, "cmd.players-only");
+            }
             case "info" -> adminInfo(s, a);
             case "perf" -> adminPerf(s);
             case "save" -> plugin.lang().send(s, "cmd.admin-saved", "n", String.valueOf(plugin.store().flushDirty()));
