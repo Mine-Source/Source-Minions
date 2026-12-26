@@ -39,7 +39,7 @@ final class SuperiorSkyblockHook {
 
         breakPrivilege = getPrivilege.invoke(null, "Break");
         buildPrivilege = getPrivilege.invoke(null, "Build");
-        chestPrivilege = getPrivilege.invoke(null, "Chest Access");
+        chestPrivilege = getPrivilege.invoke(null, "CHEST_ACCESS");
         if (breakPrivilege == null || buildPrivilege == null || chestPrivilege == null) {
             throw new NoSuchMethodException("Required SuperiorSkyblock island privileges are unavailable");
         }
