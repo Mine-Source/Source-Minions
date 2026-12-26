@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Latest code checkpoint e7748b4 compiled successfully in GitHub Actions (run #227, JDK 21 build and artifact upload). Startup now validates all editable YAML, typed settings and strict type/item catalogs before enabling services. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Last fully CI-verified code checkpoint e7748b4 compiled successfully in GitHub Actions (run #227, JDK 21 build and artifact upload). Startup now validates all editable YAML, typed settings and strict type/item catalogs before enabling services. The newer optional economy and per-world-limit changes are awaiting their consolidated CI run. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -89,7 +89,7 @@ Latest code checkpoint e7748b4 compiled successfully in GitHub Actions (run #227
 - Optional Vault bridge implemented through Bukkit's ServicesManager and reflection; no Vault API dependency is compiled or shaded. Vault is declared as a soft dependency only.
 - Added `economy.yml` with strict validation, disabled-by-default manual selling, material prices, tax percentage and a per-sale payout ceiling.
 - Owners can sell configured plain production materials from a minion using `/minions sell <minion-id>` or the minion GUI. The full payout is deposited to the minion owner in one Vault transaction; inventory slots are cleared only after the provider confirms success. Failed/unavailable transactions leave resources untouched. Custom-metadata items are never sold.
-- Each sale is recorded in the minion's bounded history with item count, gross, tax and net; Spanish/English messages and reload support are included.
+- Each sale is recorded in the minion's bounded history with item count, gross, tax and net; Spanish/English messages and reload support are included. A crash after Vault accepts the deposit but before the player file durably saves the cleared storage can still duplicate the sale; exactly-once payment/storage semantics are not claimed.
 - Existing smelting and compacting rules remain configurable in `upgrades.yml`.
 - Remaining: automatic selling, profile/type multipliers, configurable tax sinks, global transaction ledger and runtime checks with/without Vault.
 - Acceptance: disabled/missing integrations never prevent startup; prices and payouts are validated; failed transactions cannot consume resources.

@@ -40,7 +40,7 @@
 - `economy.yml` separado, con validación estricta, precios por material, impuesto porcentual y tope por venta; desactivado por defecto.
 - Venta manual desde GUI o `/minions sell <id-minion>`; solo dueño, abona al dueño y vende únicamente materiales de producción sin metadata.
 - Se deposita una sola transacción por venta y solo se vacían los slots después de que el proveedor confirma éxito. Si Vault falta, falla o rechaza el pago, los objetos permanecen.
-- Registro resumido de ventas en el historial del minion; textos ES/EN y recarga incluidos.
+- Registro resumido de ventas en el historial del minion; textos ES/EN y recarga incluidos. Existe una ventana de duplicación si el servidor cae después de que Vault confirme el pago pero antes de guardar durablemente el almacén vacío; no se promete semántica exactly-once.
 - Pendiente: auto-venta, multiplicadores por perfil/tipo, sumideros configurables, ledger global y validación runtime con/sin Vault. No se han ejecutado pruebas de servidor.
 
 ## Sistema de mejoras B2

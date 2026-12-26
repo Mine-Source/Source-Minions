@@ -3,7 +3,7 @@
 Sistema avanzado de minions para **Paper / Spigot 1.21+** (Java 21). Plugin independiente: no necesita
 ningún otro plugin ni base de datos externa, ni NMS.
 
-> Estado: las mejoras de la rama de trabajo están implementadas y se validan mediante CI; todavía no se han ejecutado pruebas de servidor ni benchmarks. Ver `PROGRESS.md`.
+> Estado: la rama sigue en desarrollo. B2 está implementado y compilado; los cambios recientes de economía Vault y límites por mundo están pendientes de CI. No se han ejecutado pruebas de servidor ni benchmarks. Ver `PROGRESS.md`.
 
 ## Funciones
 
@@ -14,6 +14,7 @@ ningún otro plugin ni base de datos externa, ni NMS.
 - Venta manual opcional mediante Vault: precios por material, impuesto y límite por transacción; desactivada por defecto y sin dependencia obligatoria.
 - Simulación offline determinista y sin duplicados; nunca carga chunks.
 - Gestor de rendimiento: un único scheduler, cola por prioridad, presupuesto por tick, aplazamiento de tareas pesadas bajo carga y recuperación gradual.
+- Límites por jugador y mundo configurables, además del límite global por chunk y los permisos de bypass.
 - GUI completa con paginación y protección contra shift-click, doble clic, arrastre, teclas numéricas y cierres.
 - Objetos especiales firmados (HMAC) en PersistentDataContainer; protección anti-duplicación por revisión de objeto.
 - Persistencia en un archivo por jugador, escritura atómica, copias `.bak`, recuperación de archivos corruptos.
