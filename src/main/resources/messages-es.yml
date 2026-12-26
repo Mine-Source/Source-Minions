@@ -183,6 +183,17 @@
     "pickup-confirm": "&eUsa shift+clic para recoger el minion."
     "picked-up": "&aMinion recogido. Conserva todos sus datos."
     "pickup-noroom": "&cNo tienes espacio en el inventario para recoger el minion."
+  "admin":
+    "title": "&8SourceMinions • Administración"
+    "entry-lore":
+    - "&7ID: &f{id}"
+    - "&7Dueño: &f{owner}"
+    - "&7Tier: &f{tier} &8| &7Estado: &f{status}"
+    - "&7Ubicación: &f{where}"
+    - "&7Almacén: &f{used}/{size} {bar}"
+    - ""
+    - "&eClic izquierdo: inspeccionar"
+    - "&eClic derecho: teletransportar"
   "sell":
     "name": "&6Vender recursos"
     "lore":
@@ -704,7 +715,8 @@
   - "&c/minions give <jugador> <minion|fuel|upgrade|storage> <id> [tier|cantidad] [cantidad]"
   - "&c/minions reload &7- Recarga la configuración"
   - "&c/minions remove <id> &7- Elimina un minion"
-  - "&c/minions admin <info|perf|save|setslots|near|tp|open|wake|stands>"
+  - "&c/minions admin <menu|info|perf|save|setslots|near|tp|open|wake|stands>"
+  - "&c/minions admin menu &7- Vista global de minions; clic derecho para teletransportarte"
   "reloaded": "&aConfiguración recargada. Los datos y los minions activos no se han tocado."
   "reload-failed": "&cNo se pudo recargar: {error}"
   "language-list": "&7Idiomas disponibles: &f{langs}"
