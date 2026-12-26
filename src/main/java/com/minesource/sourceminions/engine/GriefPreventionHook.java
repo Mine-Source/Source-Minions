@@ -17,6 +17,7 @@ final class GriefPreventionHook {
     private final Class<?> permissionClass;
     private final Method getClaimAt;
     private final Method checkPermission;
+    private final Method playerCheckPermission;
     private final Object buildPermission;
     private final Object containerPermission;
 
@@ -35,6 +36,8 @@ final class GriefPreventionHook {
         getClaimAt = dataStore.getClass().getMethod("getClaimAt", Location.class, boolean.class, claimClass);
         checkPermission = claimClass.getMethod("checkPermission", UUID.class, permissionClass,
                 org.bukkit.event.Event.class);
+        playerCheckPermission = claimClass.getMethod("checkPermission", Player.class, permissionClass,
+                org.bukkit.event.Event.class);
         buildPermission = Enum.valueOf((Class<? extends Enum>) permissionClass, "Build");
         containerPermission = Enum.valueOf((Class<? extends Enum>) permissionClass, "Container");
     }
@@ -42,16 +45,21 @@ final class GriefPreventionHook {
     boolean canBuild(Player player, Block block) throws ReflectiveOperationException {
         Object claim = claimAt(block);
         if (claim == null) return true;
-        Method playerCheck = claimClass.getMethod("checkPermission", Player.class,
-                permissionClass, org.bukkit.event.Event.class);
-        return playerCheck.invoke(claim, player, buildPermission, null) == null;
+        return playerCheckPermission.invoke(claim, player, buildPermission, null) == null;
     }
 
     boolean canBuild(UUID owner, Block block) throws ReflectiveOperationException {
+        Player online = Bukkit.getPlayer(owner);
+        if (online != null) return canBuild(online, block);
         return check(owner, block, buildPermission);
     }
 
     boolean canAccessContainer(UUID owner, Block block) throws ReflectiveOperationException {
+        Player online = Bukkit.getPlayer(owner);
+        if (online != null) {
+            Object claim = claimAt(block);
+            return claim == null || playerCheckPermission.invoke(claim, online, containerPermission, null) == null;
+        }
         return check(owner, block, containerPermission);
     }
 
