@@ -198,6 +198,8 @@ public final class MinionManager {
                 m.fuelId = null;
                 m.fuelRemainingMs = 0;
             }
+        } else if (m.fuelRemainingMs != 0) {
+            m.fuelRemainingMs = 0;
         }
         m.radius = Area.clampRadius(m.radius);
         m.pendingDrops.entrySet().removeIf(entry -> entry.getKey() == null || entry.getKey().isAir()
