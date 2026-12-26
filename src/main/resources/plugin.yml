@@ -12,7 +12,7 @@ load: POSTWORLD
 commands:
   minions:
     description: Open the minions menu or run a sub-command.
-    usage: /<command> [help|version|list|stats|collection|give|preset|sell|reload|admin|remove|trust|untrust|language|guide|recipes]
+    usage: /<command> [help|version|list|stats|collection|give|preset|sell|reload|admin|repair|remove|trust|untrust|language|guide|recipes]
     aliases: [minion, sminions]
 
 permissions:
