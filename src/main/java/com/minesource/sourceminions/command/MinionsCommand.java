@@ -10,6 +10,7 @@ import com.minesource.sourceminions.gui.MinionMenu;
 import com.minesource.sourceminions.gui.ProductionMenu;
 import com.minesource.sourceminions.gui.RecipeMenu;
 import com.minesource.sourceminions.gui.SettingsMenu;
+import com.minesource.sourceminions.engine.EconomyService;
 import com.minesource.sourceminions.manager.MinionManager.Access;
 import com.minesource.sourceminions.manager.MinionManager.PickupResult;
 import com.minesource.sourceminions.manager.MinionOps;
@@ -75,6 +76,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
             case "trusted" -> trusted(s);
             case "give" -> give(s, a);
             case "preset" -> preset(s, a);
+            case "sell" -> sell(s, a);
             case "reload" -> reload(s);
             case "remove" -> remove(s, a);
             case "admin" -> admin(s, a);
@@ -366,6 +368,33 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void sell(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            plugin.lang().send(sender, "cmd.players-only");
+            return;
+        }
+        if (args.length != 2) {
+            usage(sender, "/minions sell <minion-id>");
+            return;
+        }
+        Minion minion = findMinion(sender, args[1]);
+        if (minion == null) return;
+        EconomyService.SaleResult result = plugin.economy().sell(player, minion);
+        switch (result.status()) {
+            case OK -> plugin.lang().send(sender, "cmd.sell-success",
+                    "items", String.valueOf(result.items()),
+                    "gross", String.format(Locale.ROOT, "%.2f", result.gross()),
+                    "tax", String.format(Locale.ROOT, "%.2f", result.tax()),
+                    "net", String.format(Locale.ROOT, "%.2f", result.net()));
+            case DISABLED -> plugin.lang().send(sender, "cmd.sell-disabled");
+            case UNAVAILABLE -> plugin.lang().send(sender, "cmd.sell-unavailable");
+            case NO_ACCESS -> plugin.lang().send(sender, "ops.NO_ACCESS");
+            case NOTHING -> plugin.lang().send(sender, "cmd.sell-nothing");
+            case PAYOUT_LIMIT -> plugin.lang().send(sender, "cmd.sell-limit");
+            case FAILED -> plugin.lang().send(sender, "cmd.sell-failed");
+        }
+    }
+
     private void preset(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
             plugin.lang().send(sender, "cmd.players-only");
@@ -653,7 +682,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
             List<String> subs = new ArrayList<>(List.of("help", "version", "list", "stats", "production", "collection", "guide", "settings", "recipes",
-                    "language", "trust", "untrust", "trusted", "remove", "preset"));
+                    "language", "trust", "untrust", "trusted", "remove", "preset", "sell"));
             if (s.hasPermission("sourceminions.give")) {
                 subs.add("give");
             }
@@ -687,6 +716,16 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
             case "list" -> {
                 if (a.length == 2 && s.hasPermission("sourceminions.bypass.access")) {
                     return filter(onlineNames(), a[1]);
+                }
+            }
+            case "sell" -> {
+                if (a.length == 2) {
+                    int n = 0;
+                    for (Minion m : plugin.minions().all()) {
+                        if (n++ >= 200) break;
+                        out.add(shortId(m));
+                    }
+                    return filter(out, a[1]);
                 }
             }
             case "preset" -> {
