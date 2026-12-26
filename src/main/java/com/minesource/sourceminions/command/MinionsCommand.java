@@ -73,6 +73,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
             case "untrust" -> trust(s, a, false);
             case "trusted" -> trusted(s);
             case "give" -> give(s, a);
+            case "preset" -> preset(s, a);
             case "reload" -> reload(s);
             case "remove" -> remove(s, a);
             case "admin" -> admin(s, a);
@@ -364,6 +365,27 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void preset(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            plugin.lang().send(sender, "cmd.players-only");
+            return;
+        }
+        if (args.length < 3) {
+            usage(sender, "/minions preset <minion-id> <preset-id>");
+            return;
+        }
+        Minion minion = findMinion(sender, args[1]);
+        if (minion == null) return;
+        MinionOps.Result result = plugin.ops().applyUpgradePreset(player, minion, args[2]);
+        if (result == MinionOps.Result.OK) {
+            plugin.lang().send(sender, "cmd.preset-applied", "preset", args[2]);
+        } else if (result == MinionOps.Result.INVALID_ITEM) {
+            plugin.lang().send(sender, "cmd.preset-unknown", "preset", args[2]);
+        } else {
+            plugin.lang().send(sender, "ops." + result.name());
+        }
+    }
+
     private int giveStacks(Player target, ItemStack proto, int amount) {
         int total = Math.min(amount, 2304);
         int left = total;
@@ -628,7 +650,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
             List<String> subs = new ArrayList<>(List.of("help", "version", "list", "stats", "production", "collection", "guide", "settings", "recipes",
-                    "language", "trust", "untrust", "trusted", "remove"));
+                    "language", "trust", "untrust", "trusted", "remove", "preset"));
             if (s.hasPermission("sourceminions.give")) {
                 subs.add("give");
             }
@@ -662,6 +684,20 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
             case "list" -> {
                 if (a.length == 2 && s.hasPermission("sourceminions.bypass.access")) {
                     return filter(onlineNames(), a[1]);
+                }
+            }
+            case "preset" -> {
+                if (a.length == 2) {
+                    int n = 0;
+                    for (Minion m : plugin.minions().all()) {
+                        if (n++ >= 200) break;
+                        out.add(shortId(m));
+                    }
+                    return filter(out, a[1]);
+                }
+                if (a.length == 3) {
+                    return filter(plugin.items().presets().stream()
+                            .map(com.minesource.sourceminions.model.UpgradePreset::id).toList(), a[2]);
                 }
             }
             case "recipes", "recipe" -> {
