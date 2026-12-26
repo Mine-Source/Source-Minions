@@ -66,6 +66,8 @@ protection:
     enabled: true              # Checks owner BUILD access for work areas and CHEST_ACCESS for linked containers.
   griefprevention:
     enabled: true              # Checks claim Build permission for work areas and Container trust for linked containers.
+  bentobox:
+    enabled: true              # Checks island BREAK_BLOCKS/PLACE_BLOCKS and CONTAINER flags, including wilderness world flags.
 
 # ----------------------------------------------------------------------------
 # Offline / unloaded-chunk simulation
