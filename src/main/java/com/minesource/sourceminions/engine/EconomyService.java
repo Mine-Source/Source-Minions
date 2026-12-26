@@ -237,7 +237,8 @@ public final class EconomyService {
             }
         }
         minion.log("sell:items=" + itemCount + ":gross=" + gross.toPlainString()
-                + ":tax=" + tax.toPlainString() + ":net=" + net.toPlainString());
+                + ":tax=" + tax.toPlainString() + ":multiplier=" + multiplier.toPlainString()
+                + ":net=" + net.toPlainString());
         plugin.store().markDirty(minion.owner);
         return new SaleResult(Status.OK, itemCount, gross.doubleValue(), tax.doubleValue(), net.doubleValue());
     }

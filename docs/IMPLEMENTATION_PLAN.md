@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Last fully CI-verified code checkpoint 279eb0c compiled successfully in GitHub Actions (run #315, JDK 21 build and artifact upload), including per-owner chunk caps, safe admin repair, WorldGuard and GriefPrevention. The BentoBox and SuperiorSkyblock2 adapters are awaiting CI. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Latest CI-verified code checkpoint `7a378b1` compiled successfully in GitHub Actions (run #334, JDK 21 build and artifact upload), including the BentoBox and SuperiorSkyblock2 adapters and configurable economy sale multipliers. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -92,7 +92,7 @@ Last fully CI-verified code checkpoint 279eb0c compiled successfully in GitHub A
 - Each sale is recorded in the minion's bounded history with item count, gross, tax and net; Spanish/English messages and reload support are included. A crash after Vault accepts the deposit but before the player file durably saves the cleared storage can still duplicate the sale; exactly-once payment/storage semantics are not claimed.
 - Existing smelting and compacting rules remain configurable in `upgrades.yml`.
 - Automatic selling is now configurable under economy.yml (disabled by default), with a per-minion interval and minimum occupied-slot threshold. It runs after live production actions, shares the same one-deposit/clear-on-success transaction path, and credits owners even while offline. Offline catch-up does not invoke external economy transactions; accumulated items remain available for manual sale.
-- Implemented: multiplicador global, multiplicadores por perfil de automatización y por tipo de minion; se combinan multiplicativamente antes del impuesto y se aplican a ventas manuales y automáticas. Los valores se validan estrictamente (0.01–100) y los perfiles deben existir. Los tipos no configurados usan 1.0. CI pendiente para este cambio.
+- Implemented: multiplicador global, multiplicadores por perfil de automatización y por tipo de minion; se combinan multiplicativamente antes del impuesto y se aplican a ventas manuales y automáticas. Los valores se validan estrictamente (0.01–100) y los perfiles deben existir. Los tipos no configurados usan 1.0. Verificado por CI #334.
 - Remaining: configurable tax destinations, global transaction ledger and runtime checks with/without Vault.
 - Acceptance: disabled/missing integrations never prevent startup; prices and payouts are validated; failed transactions cannot consume resources.
 
