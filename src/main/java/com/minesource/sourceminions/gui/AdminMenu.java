@@ -99,6 +99,10 @@ public final class AdminMenu extends Menu {
 
     private void openEntry(Minion minion, boolean teleport) {
         click();
+        if (!minion.placed) {
+            msg("cmd.admin-not-placed");
+            return;
+        }
         if (teleport) {
             World world = plugin.minions().world(minion);
             if (world == null || !minion.placed) {
