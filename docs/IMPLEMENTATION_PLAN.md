@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Last fully CI-verified code checkpoint e7748b4 compiled successfully in GitHub Actions (run #227, JDK 21 build and artifact upload). Startup now validates all editable YAML, typed settings and strict type/item catalogs before enabling services. The newer optional economy and per-world-limit changes are awaiting their consolidated CI run. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Last fully CI-verified code checkpoint e7748b4 compiled successfully in GitHub Actions (run #227, JDK 21 build and artifact upload). Startup now validates all editable YAML, typed settings and strict type/item catalogs before enabling services. The newer optional economy, per-world-limit and WorldGuard integration changes are awaiting their consolidated CI run. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -94,11 +94,12 @@ Last fully CI-verified code checkpoint e7748b4 compiled successfully in GitHub A
 - Remaining: automatic selling, profile/type multipliers, configurable tax sinks, global transaction ledger and runtime checks with/without Vault.
 - Acceptance: disabled/missing integrations never prevent startup; prices and payouts are validated; failed transactions cannot consume resources.
 
-### B4. Server protection integrations
-- Optional WorldGuard and common land/island integrations.
-- Separate place, use, pickup and automation permissions.
-- Respect region and island ownership rules for both online and offline actions.
-- Acceptance: minions cannot bypass protection plugins.
+### B4. Server protection integrations — IN PROGRESS
+- Added optional WorldGuard 7.0.13 integration using a provided API dependency and softdepend; no WorldGuard classes are bundled. The integration can be disabled with protection.worldguard.enabled.
+- Checks BUILD before placing a minion and across every work-area spot as the owner (online player or offline region-member wrapper); checks CHEST_ACCESS before transferring to linked containers.
+- Work-area decisions are cached per minion for the configured rescan interval. Queries never touch unloaded area chunks. If the optional API fails, automation fails closed and logs one warning.
+- Remaining: GriefPrevention and island plugins, separate use/pickup/automation policy flags, and runtime checks with WorldGuard absent/present plus region owner/member/non-member cases. Offline wrappers do not grant permission-based bypass.
+- Acceptance: minions cannot bypass supported region protection; missing integrations do not prevent startup.
 
 ### B5. Better server-owner controls — IN PROGRESS
 - Existing per-player slot limits (discovery rewards, admin slot overrides and permission nodes), global per-chunk cap, world allow/deny lists and type enable/disable controls remain active.

@@ -3,7 +3,7 @@
 Sistema avanzado de minions para **Paper / Spigot 1.21+** (Java 21). Plugin independiente: no necesita
 ningún otro plugin ni base de datos externa, ni NMS.
 
-> Estado: la rama sigue en desarrollo. B2 está implementado y compilado; los cambios recientes de economía Vault y límites por mundo están pendientes de CI. No se han ejecutado pruebas de servidor ni benchmarks. Ver `PROGRESS.md`.
+> Estado: la rama sigue en desarrollo. B2 está implementado y compilado; los cambios recientes de economía Vault, límites por mundo y WorldGuard están pendientes de CI. No se han ejecutado pruebas de servidor ni benchmarks. Ver `PROGRESS.md`.
 
 ## Funciones
 
@@ -12,6 +12,7 @@ ningún otro plugin ni base de datos externa, ni NMS.
 - Combustibles temporales y permanentes, 2 espacios de mejora (configurable), almacén extra, especializaciones con compensaciones y 5 perfiles de automatización.
 - Logística: destino (depósito personal, otro minion, contenedor cercano), filtro blanco/negro, envío manual y automático. Sin hoppers.
 - Venta manual opcional mediante Vault: precios por material, impuesto y límite por transacción; desactivada por defecto y sin dependencia obligatoria.
+- Integración opcional con WorldGuard: protege colocación, áreas de trabajo y contenedores enlazados.
 - Simulación offline determinista y sin duplicados; nunca carga chunks.
 - Gestor de rendimiento: un único scheduler, cola por prioridad, presupuesto por tick, aplazamiento de tareas pesadas bajo carga y recuperación gradual.
 - Límites por jugador y mundo configurables, además del límite global por chunk y los permisos de bypass.
