@@ -107,6 +107,7 @@
   "WORLD_DISABLED": "&cMinions cannot be placed in this world."
   "PROTECTED": "&cWorldGuard does not allow minion placement in this region."
   "WORLD_LIMIT": "&cYou reached the minion limit configured for this world."
+  "OWNER_CHUNK_LIMIT": "&cYou reached your personal minion limit in this chunk."
   "SLOT_LIMIT": "&cYou reached your minion limit ({limit}). Discover new types and tiers to earn slots."
   "CHUNK_LIMIT": "&cYou already have too many minions in this chunk (maximum {max})."
   "OCCUPIED": "&cThere is no free space to place the minion there."
