@@ -85,11 +85,14 @@ Latest code checkpoint e7748b4 compiled successfully in GitHub Actions (run #227
 - Remaining: optional GUI-based preset selection and runtime validation on Paper. The command path is complete in code and JDK 21 CI run #227 passed.
 - Acceptance: admins can add an upgrade and named preset in YAML without editing Java; invalid presets fail reload before replacing the live registry.
 
-### B3. Economy and processing
-- Optional Vault economy bridge; no hard dependency.
-- Auto-sell with configurable prices, multipliers, tax/sinks and transaction history.
-- Compactor/processor recipes and overflow controls.
-- Acceptance: disabled/missing integrations never prevent startup; prices and payouts are auditable.
+### B3. Economy and processing — IN PROGRESS
+- Optional Vault bridge implemented through Bukkit's ServicesManager and reflection; no Vault API dependency is compiled or shaded. Vault is declared as a soft dependency only.
+- Added `economy.yml` with strict validation, disabled-by-default manual selling, material prices, tax percentage and a per-sale payout ceiling.
+- Owners can sell configured plain production materials from a minion using `/minions sell <minion-id>` or the minion GUI. The full payout is deposited to the minion owner in one Vault transaction; inventory slots are cleared only after the provider confirms success. Failed/unavailable transactions leave resources untouched. Custom-metadata items are never sold.
+- Each sale is recorded in the minion's bounded history with item count, gross, tax and net; Spanish/English messages and reload support are included.
+- Existing smelting and compacting rules remain configurable in `upgrades.yml`.
+- Remaining: automatic selling, profile/type multipliers, configurable tax sinks, global transaction ledger and runtime checks with/without Vault.
+- Acceptance: disabled/missing integrations never prevent startup; prices and payouts are validated; failed transactions cannot consume resources.
 
 ### B4. Server protection integrations
 - Optional WorldGuard and common land/island integrations.
