@@ -4,6 +4,7 @@ import com.minesource.sourceminions.model.Category;
 import com.minesource.sourceminions.model.Effects;
 import com.minesource.sourceminions.model.FuelDef;
 import com.minesource.sourceminions.model.UpgradeDef;
+import com.minesource.sourceminions.model.UpgradePreset;
 import com.minesource.sourceminions.util.Items;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -29,6 +30,7 @@ public final class ItemRegistry {
 
     private volatile Map<String, FuelDef> fuels = Map.of();
     private volatile Map<String, UpgradeDef> upgrades = Map.of();
+    private volatile Map<String, UpgradePreset> presets = Map.of();
     private volatile Map<Material, Material> smelting = Map.of();
     private volatile Map<Material, Compact> compacting = Map.of();
 
@@ -122,6 +124,49 @@ public final class ItemRegistry {
                     throw new IllegalArgumentException("upgrades.yml: upgrades." + id + ".effects must be a section");
                 }
                 validateEffects(upgrade.getConfigurationSection("effects"), "upgrades.yml: upgrades." + id + ".effects");
+            }
+        }
+        ConfigurationSection presetSection = upgradesYml.getConfigurationSection("presets");
+        if (upgradesYml.contains("presets") && presetSection == null) {
+            throw new IllegalArgumentException("upgrades.yml: presets must be a section");
+        }
+        if (presetSection != null) {
+            for (String id : presetSection.getKeys(false)) {
+                validateId(id, "upgrades.yml: presets");
+                ConfigurationSection preset = presetSection.getConfigurationSection(id);
+                if (preset == null) throw new IllegalArgumentException("upgrades.yml: presets." + id + " must be a section");
+                if (preset.contains("name") && !(preset.get("name") instanceof String)) {
+                    throw new IllegalArgumentException("upgrades.yml: presets." + id + ".name must be text");
+                }
+                Object rawUpgrades = preset.get("upgrades");
+                if (!(rawUpgrades instanceof List<?> list) || list.isEmpty() || list.size() > 3) {
+                    throw new IllegalArgumentException("upgrades.yml: presets." + id + ".upgrades must contain 1-3 upgrade IDs");
+                }
+                Set<String> seen = new LinkedHashSet<>();
+                Set<String> groups = new HashSet<>();
+                for (Object raw : list) {
+                    if (!(raw instanceof String upgradeId)) {
+                        throw new IllegalArgumentException("upgrades.yml: presets." + id + ".upgrades must contain only IDs");
+                    }
+                    String normalized = upgradeId.toLowerCase(Locale.ROOT);
+                    UpgradeDef def = upgrades.get(normalized);
+                    if (def == null) {
+                        // The live registry may be empty during initial validation; check the YAML catalog directly.
+                        ConfigurationSection configured = upgradesYml.getConfigurationSection("upgrades." + normalized);
+                        if (configured == null) {
+                            throw new IllegalArgumentException("upgrades.yml: presets." + id + " references unknown upgrade '" + upgradeId + "'");
+                        }
+                        String group = configured.getString("group");
+                        if (group != null && !groups.add(group.toUpperCase(Locale.ROOT))) {
+                            throw new IllegalArgumentException("upgrades.yml: presets." + id + " contains conflicting upgrade group '" + group + "'");
+                        }
+                    } else if (def.group() != null && !groups.add(def.group())) {
+                        throw new IllegalArgumentException("upgrades.yml: presets." + id + " contains conflicting upgrade group '" + def.group() + "'");
+                    }
+                    if (!seen.add(normalized)) {
+                        throw new IllegalArgumentException("upgrades.yml: presets." + id + " contains duplicate upgrade '" + upgradeId + "'");
+                    }
+                }
             }
         }
         ConfigurationSection smelting = upgradesYml.getConfigurationSection("processing.smelting");
@@ -253,6 +298,18 @@ public final class ItemRegistry {
                         group == null ? null : group.toUpperCase(Locale.ROOT), Effects.parse(s.getConfigurationSection("effects"))));
             }
         }
+        Map<String, UpgradePreset> p = new LinkedHashMap<>();
+        ConfigurationSection ps = upgradesYml.getConfigurationSection("presets");
+        if (ps != null) {
+            for (String id : ps.getKeys(false)) {
+                ConfigurationSection section = ps.getConfigurationSection(id);
+                if (section == null) continue;
+                List<String> presetUpgrades = section.getStringList("upgrades").stream()
+                        .map(value -> value.toLowerCase(Locale.ROOT)).toList();
+                p.put(id.toLowerCase(Locale.ROOT),
+                        new UpgradePreset(id.toLowerCase(Locale.ROOT), section.getString("name", id), presetUpgrades));
+            }
+        }
         Map<Material, Material> sm = new EnumMap<>(Material.class);
         ConfigurationSection ss = upgradesYml.getConfigurationSection("processing.smelting");
         if (ss != null) {
@@ -282,9 +339,10 @@ public final class ItemRegistry {
         }
         fuels = f;
         upgrades = u;
+        presets = p;
         smelting = sm;
         compacting = cm;
-        log.info("Loaded " + f.size() + " fuels, " + u.size() + " upgrades, " + sm.size() + " smelting and "
+        log.info("Loaded " + f.size() + " fuels, " + u.size() + " upgrades, " + p.size() + " presets, " + sm.size() + " smelting and "
                 + cm.size() + " compacting rules.");
     }
 
@@ -302,6 +360,14 @@ public final class ItemRegistry {
 
     public Collection<UpgradeDef> upgrades() {
         return upgrades.values();
+    }
+
+    public UpgradePreset preset(String id) {
+        return id == null ? null : presets.get(id.toLowerCase(Locale.ROOT));
+    }
+
+    public Collection<UpgradePreset> presets() {
+        return presets.values();
     }
 
     public Material smelt(Material m) {
