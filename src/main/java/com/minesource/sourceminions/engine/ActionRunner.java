@@ -42,6 +42,10 @@ public final class ActionRunner {
 
     /** Re-checks the real area of the minion (read only). */
     public boolean evaluate(Minion m, TypeDef t, World w) {
+        if (!plugin.protection().canWork(m)) {
+            m.areaOk = false;
+            return false;
+        }
         return behaviors.get(t.category).evaluate(m, t, w);
     }
 
@@ -52,7 +56,8 @@ public final class ActionRunner {
         long dt = Math.max(0, Math.min(now - m.lastUpdate, delay * 3));
         MinionStatus prev = m.status;
 
-        Outcome o = behaviors.get(t.category).act(m, t, b, w, now);
+        Outcome o = plugin.protection().canWork(m)
+                ? behaviors.get(t.category).act(m, t, b, w, now) : Outcome.AREA_BLOCKED;
         m.lastUpdate = now;
 
         switch (o) {
