@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Last fully CI-verified code checkpoint dc34fbb compiled successfully in GitHub Actions (run #284, JDK 21 build and artifact upload), including optional WorldGuard protection, Vault manual sales and bounded auto-selling. The newer administrator GUI and related permission changes are awaiting CI. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Last fully CI-verified code checkpoint 82539bc compiled successfully in GitHub Actions (run #291, JDK 21 build and artifact upload), including the administrator overview GUI and read-only admin access. The newer per-owner per-chunk cap is awaiting CI. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -104,10 +104,10 @@ Last fully CI-verified code checkpoint dc34fbb compiled successfully in GitHub A
 
 ### B5. Better server-owner controls — IN PROGRESS
 - Existing per-player slot limits (discovery rewards, admin slot overrides and permission nodes), global per-chunk cap, world allow/deny lists and type enable/disable controls remain active.
-- Added optional per-player per-world caps in config.yml under minions.max-per-world; each configured world has a strict integer limit, and sourceminions.bypass.limit bypasses both world and chunk caps.
+- Added optional per-player per-world caps in config.yml under minions.max-per-world and per-owner per-chunk caps under minions.max-per-owner-per-chunk (0 disables); both are bypassed by sourceminions.bypass.limit. The global per-chunk cap still applies.
 - Existing admin diagnostics include /minions admin info, near, tp, open, wake and stands; no player YAML editing is required for common inspection/recovery.
 - Added a paginated administrator GUI listing all minions. Left-click opens a read-only inspection menu; right-click teleports to a placed minion. Admins receive VIEW access only, not collection, insertion or upgrade rights.
-- Remaining: per-island caps/adapters, per-owner per-chunk limits, world/type blacklist UX and bulk repair tools.
+- Remaining: per-island caps/adapters, world/type blacklist UX and bulk repair tools.
 - Acceptance: invalid world cap configuration fails before startup/reload commit; operators can locate and diagnose minions through commands.
 
 ## Track C — differentiation (1.3.x+)

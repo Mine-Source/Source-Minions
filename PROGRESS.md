@@ -36,11 +36,11 @@
 - Pendiente: GriefPrevention/islas, permisos separados y validación runtime con WorldGuard presente/ausente. El bypass por permisos WG no se concede a propietarios offline.
 
 ## Controles de servidor B5
-- Añadidos límites opcionales por jugador y mundo mediante minions.max-per-world en config.yml; valores enteros 0..10000 validados en startup/reload.
+- Añadidos límites opcionales por jugador y mundo (minions.max-per-world) y por propietario dentro de cada chunk (minions.max-per-owner-per-chunk; 0 desactiva), validados en startup/reload.
 - El límite cuenta únicamente minions colocados del propietario en el mundo correspondiente; sourceminions.bypass.limit omite el límite mundial y el de chunk.
 - Los límites por jugador/slots, globales por chunk, permisos y listas de mundos habilitados/deshabilitados ya existían.
 - Añadida GUI administrativa paginada con todos los minions; clic izquierdo abre inspección de solo lectura y clic derecho teletransporta al minion colocado. El permiso admin no concede recoger, insertar ni mejorar.
-- Pendiente: límites por isla, por propietario y chunk, UX de listas negras y reparación masiva. Sin pruebas de servidor.
+- Pendiente: límites por isla, UX de listas negras y reparación masiva. Sin pruebas de servidor. El límite global por chunk sigue aplicándose además del límite opcional por propietario.
 
 ## Economía B3
 - Puente opcional a Vault por Bukkit ServicesManager/reflection, sin dependencia compilada ni obligatoria; Vault solo aparece como softdepend.

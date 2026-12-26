@@ -5,6 +5,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 ## Unreleased
 
 ### Added
+- Optional per-owner per-chunk placement cap alongside per-player world caps.
 - Paginated admin minion overview with read-only inspection and teleport shortcuts.
 - Optional WorldGuard region checks for minion placement, automation work areas and linked-container access.
 - Optional Vault manual sales and configurable per-player per-world placement limits.
