@@ -100,11 +100,12 @@ Latest code checkpoint e7748b4 compiled successfully in GitHub Actions (run #227
 - Respect region and island ownership rules for both online and offline actions.
 - Acceptance: minions cannot bypass protection plugins.
 
-### B5. Better server-owner controls
-- Per-player, per-world, per-chunk and per-island limits.
-- Permission-based limits and world/type blacklists.
-- Admin GUI and bulk inspection/repair tools.
-- Acceptance: operators can locate and diagnose minions without editing player YAML manually.
+### B5. Better server-owner controls — IN PROGRESS
+- Existing per-player slot limits (discovery rewards, admin slot overrides and permission nodes), global per-chunk cap, world allow/deny lists and type enable/disable controls remain active.
+- Added optional per-player per-world caps in config.yml under minions.max-per-world; each configured world has a strict integer limit, and sourceminions.bypass.limit bypasses both world and chunk caps.
+- Existing admin diagnostics include /minions admin info, near, tp, open, wake and stands; no player YAML editing is required for common inspection/recovery.
+- Remaining: per-island caps/adapters, per-owner per-chunk limits, world/type blacklist UX, admin GUI and bulk repair tools.
+- Acceptance: invalid world cap configuration fails before startup/reload commit; operators can locate and diagnose minions through commands.
 
 ## Track C — differentiation (1.3.x+)
 
