@@ -48,7 +48,7 @@ public final class ProtectionService {
                 minion.protectionAllowed = false;
                 return false;
             }
-            if (minion.areaChunks != null && !Area.allLoaded(world, minion.areaChunks)) {
+            if (minion.areaChunks == null || !Area.allLoaded(world, minion.areaChunks)) {
                 return true; // Never touch or load an unloaded work-area chunk for a protection query.
             }
             WorldGuardHook hook = hook();
