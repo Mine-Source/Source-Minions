@@ -134,6 +134,21 @@ upgrades:
     effects: { speed: 0.35, output-chance: 0.15, xp: 0.25 }
 
 # ---------------------------------------------------------------------------
+# Named upgrade presets. Players apply them with:
+# /minions preset <minion-id> <preset-id>
+# Presets install only missing signed upgrade items; existing upgrades are kept.
+# Conflicts, tier/type restrictions, missing items and socket limits are checked
+# before any inventory or minion state is changed.
+# ---------------------------------------------------------------------------
+presets:
+  balanced_efficiency:
+    name: "&aEficiencia equilibrada"
+    upgrades: [swift_gear, resource_optimizer]
+  automated_storage:
+    name: "&bAlmacenamiento automatizado"
+    upgrades: [compactor, auto_collector]
+
+# ---------------------------------------------------------------------------
 # Automatic processing rules used by the auto-smelt and compact effects.
 # ---------------------------------------------------------------------------
 processing:
