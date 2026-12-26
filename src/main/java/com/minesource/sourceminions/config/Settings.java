@@ -32,7 +32,7 @@ public final class Settings {
     public String prefix;
     public boolean debug;
     public int baseSlots, maxSlots, discoveriesPerSlot, discoverySlotCap;
-    public int areaRadius, upgradeSlots, maxPerChunk;
+    public int areaRadius, upgradeSlots, maxPerChunk, maxPerOwnerChunk;
     public final Map<String, Integer> maxPerWorld = new LinkedHashMap<>();
     public boolean allowTransfer, workWhileOwnerOffline, protectWorkBlocks, remoteMenuAccess, standShowName;
     public boolean worldGuardEnabled;
@@ -89,6 +89,8 @@ public final class Settings {
         range(c.getInt("minions.area-radius", 2), 1, 3, "config.yml: minions.area-radius");
         range(c.getInt("minions.upgrade-slots", 2), 0, 3, "config.yml: minions.upgrade-slots");
         range(c.getInt("minions.max-per-chunk", 16), 1, 1000, "config.yml: minions.max-per-chunk");
+        range(c.getInt("minions.max-per-owner-per-chunk", 0), 0, 1000,
+                "config.yml: minions.max-per-owner-per-chunk");
         ConfigurationSection worldLimits = c.getConfigurationSection("minions.max-per-world");
         if (c.contains("minions.max-per-world") && worldLimits == null) {
             throw new IllegalArgumentException("config.yml: minions.max-per-world must be a section of world-name: limit");
@@ -411,6 +413,7 @@ public final class Settings {
         protectWorkBlocks = c.getBoolean("minions.protect-work-blocks", true);
         remoteMenuAccess = c.getBoolean("minions.remote-menu-access", true);
         maxPerChunk = c.getInt("minions.max-per-chunk", 16);
+        maxPerOwnerChunk = c.getInt("minions.max-per-owner-per-chunk", 0);
         maxPerWorld.clear();
         ConfigurationSection worldLimits = c.getConfigurationSection("minions.max-per-world");
         if (worldLimits != null) {
