@@ -94,7 +94,8 @@ public final class MinionManager {
     }
 
     public boolean can(Player p, Minion m, Access a) {
-        if (p.hasPermission("sourceminions.bypass.access") || m.owner.equals(p.getUniqueId())) {
+        if (p.hasPermission("sourceminions.bypass.access") || m.owner.equals(p.getUniqueId())
+                || (a == Access.VIEW && p.hasPermission("sourceminions.admin"))) {
             return true;
         }
         Settings s = plugin.settings();
