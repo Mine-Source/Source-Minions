@@ -4,6 +4,7 @@ import com.minesource.sourceminions.SourceMinionsPlugin;
 import com.minesource.sourceminions.item.ItemFactory;
 import com.minesource.sourceminions.manager.MinionManager.Access;
 import com.minesource.sourceminions.manager.MinionManager.PickupResult;
+import com.minesource.sourceminions.engine.EconomyService;
 import com.minesource.sourceminions.manager.MinionOps;
 import com.minesource.sourceminions.manager.MinionOps.Result;
 import com.minesource.sourceminions.model.Bonuses;
@@ -34,6 +35,7 @@ public final class MinionMenu extends Menu {
     static final int SLOT_LOGISTICS = 14;
     static final int SLOT_RECIPE = 15;
     static final int SLOT_STATUS = 16;
+    static final int SLOT_SELL = 17;
     static final int SLOT_FUEL = 20;
     static final int SLOT_CHEST = 21;
     static final int[] SLOT_UPGRADES = {22, 23, 24};
@@ -87,6 +89,7 @@ public final class MinionMenu extends Menu {
 
         buildInfo(m, t, b);
         buildButtons(m, t, b, canUpgrade);
+        buildSell(m);
         buildSockets(m, t);
         buildStorageRow(m, t);
 
@@ -180,6 +183,29 @@ public final class MinionMenu extends Menu {
         List<String> status = new ArrayList<>(tl("gui.status.lore", "status", t("status." + m.status.name()),
                 "reason", t("status." + m.status.name() + "-desc")));
         set(SLOT_STATUS, Items.named(MenuUtil.statusMaterial(m.status), t("gui.status.name", "status", t("status." + m.status.name())), status));
+    }
+
+    private void buildSell(Minion m) {
+        if (!plugin.economy().enabled() || !plugin.minions().can(viewer, m, Access.OWNER)) {
+            return;
+        }
+        set(SLOT_SELL, Items.named(Material.GOLD_INGOT, t("gui.sell.name"), tl("gui.sell.lore")), c -> {
+            click();
+            EconomyService.SaleResult result = plugin.economy().sell(viewer, m);
+            switch (result.status()) {
+                case OK -> msg("gui.sell.done", "items", String.valueOf(result.items()),
+                        "gross", String.format(java.util.Locale.ROOT, "%.2f", result.gross()),
+                        "tax", String.format(java.util.Locale.ROOT, "%.2f", result.tax()),
+                        "net", String.format(java.util.Locale.ROOT, "%.2f", result.net()));
+                case UNAVAILABLE -> msg("cmd.sell-unavailable");
+                case NOTHING -> msg("cmd.sell-nothing");
+                case PAYOUT_LIMIT -> msg("cmd.sell-limit");
+                case FAILED -> msg("cmd.sell-failed");
+                case DISABLED -> msg("cmd.sell-disabled");
+                case NO_ACCESS -> msg("ops.NO_ACCESS");
+            }
+            refresh();
+        });
     }
 
     // ---------------------------------------------------------------- sockets
