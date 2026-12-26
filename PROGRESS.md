@@ -6,7 +6,7 @@
 - Workflow de GitHub Actions para compilar y publicar el JAR.
 
 ## Validación
-- GitHub Actions ha compilado con éxito los checkpoints de implementación indicados en sus ejecuciones; los cambios posteriores siguen pendientes de CI.
+- GitHub Actions ha compilado con éxito los checkpoints indicados en sus ejecuciones; el último build de código B2 es el run #227. Los cambios posteriores siguen pendientes de CI.
 - No se han ejecutado pruebas de servidor, simulaciones de juego ni benchmarks. La compilación no demuestra todavía el comportamiento runtime.
 
 ## Trabajo de gestión de versiones (rama work/update-system-v1)
@@ -35,7 +35,8 @@
 - Aplicación aditiva y transaccional: conserva mejoras coincidentes, consume únicamente objetos firmados faltantes y valida categoría/tipo, tier, grupos y sockets antes de modificar inventario o minion.
 - No retira ni devuelve automáticamente mejoras existentes; un preset incompatible falla sin mutaciones.
 - Presets de ejemplo incluidos: `balanced_efficiency` y `automated_storage`.
-- Pendiente: validar el comportamiento en Paper y valorar selector GUI; no se han ejecutado pruebas de servidor.
+- CI #227 completado: compilación JDK 21 y artefacto generados. Pendiente: validar el comportamiento en Paper y valorar selector GUI; no se han ejecutado pruebas de servidor.
+- El arranque ahora valida todos los YAML editables, Settings y catálogos estrictos de tipos/mejoras/combustibles antes de iniciar servicios; un catálogo malformado no deja arrancar con un estado parcial.
 
 ## Progresión B1
 - B1.1 implementado: hitos configurables de producción acumulada otorgan espacios adicionales de minions; se muestran en la GUI de colección y se pueden desactivar.
