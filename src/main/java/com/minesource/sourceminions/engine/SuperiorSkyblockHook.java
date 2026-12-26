@@ -45,7 +45,14 @@ final class SuperiorSkyblockHook {
         }
     }
 
-    boolean canBuild(UUID owner, Block block) throws ReflectiveOperationException {
+    boolean canPlace(UUID owner, Block block) throws ReflectiveOperationException {
+        Object island = getIslandAt.invoke(null, block.getLocation());
+        if (island == null) return true;
+        Object player = getPlayer.invoke(null, owner);
+        return player != null && allowed(island, player, buildPrivilege);
+    }
+
+    boolean canWork(UUID owner, Block block) throws ReflectiveOperationException {
         Object island = getIslandAt.invoke(null, block.getLocation());
         if (island == null) return true;
         Object player = getPlayer.invoke(null, owner);
