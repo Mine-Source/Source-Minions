@@ -19,6 +19,7 @@ public final class ProtectionService {
     private final SourceMinionsPlugin plugin;
     private WorldGuardHook worldGuard;
     private GriefPreventionHook griefPrevention;
+    private BentoBoxHook bentoBox;
     private boolean warningLogged;
 
     public ProtectionService(SourceMinionsPlugin plugin) {
@@ -29,7 +30,8 @@ public final class ProtectionService {
         if (!anyEnabled()) return true;
         try {
             if (worldGuardEnabled() && !worldGuard().canBuild(player, block)) return false;
-            return !griefPreventionEnabled() || griefPrevention().canBuild(player, block);
+            if (griefPreventionEnabled() && !griefPrevention().canBuild(player, block)) return false;
+            return !bentoBoxEnabled() || bentoBox().canBuild(player, block);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             warn(ex);
             return false;
@@ -56,6 +58,7 @@ public final class ProtectionService {
             minion.lastProtectionCheckAt = now;
             WorldGuardHook wg = worldGuardEnabled() ? worldGuard() : null;
             GriefPreventionHook gp = griefPreventionEnabled() ? griefPrevention() : null;
+            BentoBoxHook bb = bentoBoxEnabled() ? bentoBox() : null;
             for (int i = 0; i < Area.spotCount(minion.radius); i++) {
                 Block block = Area.spot(world, minion, i);
                 if (wg != null && !wg.canBuild(minion.owner, block)) {
@@ -63,6 +66,10 @@ public final class ProtectionService {
                     return false;
                 }
                 if (gp != null && !gp.canBuild(minion.owner, block)) {
+                    minion.protectionAllowed = false;
+                    return false;
+                }
+                if (bb != null && !bb.canBuild(minion.owner, block)) {
                     minion.protectionAllowed = false;
                     return false;
                 }
@@ -80,7 +87,8 @@ public final class ProtectionService {
         if (!anyEnabled()) return true;
         try {
             if (worldGuardEnabled() && !worldGuard().canAccessContainer(minion.owner, block)) return false;
-            return !griefPreventionEnabled() || griefPrevention().canAccessContainer(minion.owner, block);
+            if (griefPreventionEnabled() && !griefPrevention().canAccessContainer(minion.owner, block)) return false;
+            return !bentoBoxEnabled() || bentoBox().canAccessContainer(minion.owner, block);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             warn(ex);
             return false;
@@ -88,7 +96,7 @@ public final class ProtectionService {
     }
 
     private boolean anyEnabled() {
-        return worldGuardEnabled() || griefPreventionEnabled();
+        return worldGuardEnabled() || griefPreventionEnabled() || bentoBoxEnabled();
     }
 
     private boolean worldGuardEnabled() {
@@ -101,6 +109,11 @@ public final class ProtectionService {
         return plugin.settings().griefPreventionEnabled && dependency != null && dependency.isEnabled();
     }
 
+    private boolean bentoBoxEnabled() {
+        Plugin dependency = Bukkit.getPluginManager().getPlugin("BentoBox");
+        return plugin.settings().bentoBoxEnabled && dependency != null && dependency.isEnabled();
+    }
+
     private WorldGuardHook worldGuard() {
         if (worldGuard == null) worldGuard = new WorldGuardHook();
         return worldGuard;
@@ -109,6 +122,11 @@ public final class ProtectionService {
     private GriefPreventionHook griefPrevention() throws ReflectiveOperationException {
         if (griefPrevention == null) griefPrevention = new GriefPreventionHook();
         return griefPrevention;
+    }
+
+    private BentoBoxHook bentoBox() throws ReflectiveOperationException {
+        if (bentoBox == null) bentoBox = new BentoBoxHook();
+        return bentoBox;
     }
 
     private void warn(Throwable error) {
