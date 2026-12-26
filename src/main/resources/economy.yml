@@ -16,3 +16,11 @@ prices:
   GOLD_INGOT: 1.0
   IRON_INGOT: 0.5
   COPPER_INGOT: 0.25
+
+# Optional automatic selling during live production. Disabled by default.
+# The owner receives proceeds even while offline. Sales run at most once per interval
+# when the vault reaches the configured occupied-slot percentage.
+auto-sell:
+  enabled: false
+  interval-seconds: 60
+  min-fill-percent: 80
