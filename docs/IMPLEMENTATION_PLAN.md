@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Last fully CI-verified code checkpoint 279eb0c compiled successfully in GitHub Actions (run #315, JDK 21 build and artifact upload), including per-owner chunk caps, safe admin repair, WorldGuard and GriefPrevention. The BentoBox adapter is awaiting CI. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Last fully CI-verified code checkpoint 279eb0c compiled successfully in GitHub Actions (run #315, JDK 21 build and artifact upload), including per-owner chunk caps, safe admin repair, WorldGuard and GriefPrevention. The BentoBox and SuperiorSkyblock2 adapters are awaiting CI. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -99,8 +99,9 @@ Last fully CI-verified code checkpoint 279eb0c compiled successfully in GitHub A
 - Added optional WorldGuard 7.0.13 integration using a provided API dependency and softdepend; no WorldGuard classes are bundled. Toggle: protection.worldguard.enabled.
 - Added optional GriefPrevention integration through reflection only; no compile-time dependency. It checks ClaimPermission.Build for work areas and Container trust for linked containers, using UUID checks for offline owners and Player checks for online owners. Toggle: protection.griefprevention.enabled.
 - Added optional BentoBox integration through reflection only. It checks BREAK_BLOCKS and PLACE_BLOCKS ranks for work areas, CONTAINER for linked containers, and honors world protection flags outside islands. Online and offline User wrappers are used. Toggle: protection.bentobox.enabled.
+- Added optional SuperiorSkyblock2 integration through reflection only. It checks BREAK and BUILD privileges for work areas, BUILD for placement and CHEST_ACCESS for linked containers, using the API's UUID-aware SuperiorPlayer wrapper. Toggle: protection.superiorskyblock.enabled.
 - Work-area decisions are cached per minion for the configured rescan interval. Queries never touch unloaded area chunks. If an optional API fails, automation fails closed and logs one warning.
-- Remaining: SuperiorSkyblock, Lands/Towny adapters as supported, separate use/pickup/automation policy flags, and runtime checks with each plugin absent/present plus owner/member/non-member cases.
+- Remaining: Lands/Towny adapters as supported, separate use/pickup/automation policy flags, and runtime checks with each plugin absent/present plus owner/member/non-member cases.
 - Acceptance: minions cannot bypass supported region/island protection; missing integrations do not prevent startup.
 
 ### B5. Better server-owner controls — IN PROGRESS

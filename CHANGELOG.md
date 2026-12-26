@@ -5,6 +5,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 ## Unreleased
 
 ### Added
+- Optional SuperiorSkyblock2 island Break/Build/Chest Access privilege checks for placement, automation and linked containers.
 - Optional BentoBox island rank and wilderness flag checks for minion placement, work areas and linked containers.
 - Optional GriefPrevention claim Build/Container trust checks using UUID-aware permission checks for offline owners.
 - Safe single/bulk admin repair for malformed minion metadata without shrinking or deleting storage.

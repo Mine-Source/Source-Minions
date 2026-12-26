@@ -33,8 +33,9 @@
 - Integración opcional con WorldGuard 7.0.13 como dependencia provided/softdepend, sin clases empaquetadas; toggle protection.worldguard.enabled.
 - Integración opcional con GriefPrevention por reflexión; valida Build/Container trust con UUID para dueños offline y Player para online; toggle protection.griefprevention.enabled.
 - Integración opcional con BentoBox por reflexión; valida BREAK_BLOCKS/PLACE_BLOCKS/CONTAINER y los world flags de wilderness; toggle protection.bentobox.enabled.
+- Integración opcional con SuperiorSkyblock2 por reflexión; valida BREAK/BUILD/CHEST_ACCESS usando el wrapper SuperiorPlayer por UUID; toggle protection.superiorskyblock.enabled.
 - Caché por minion, sin consultar chunks no cargados; si una API falla, bloquea la automatización y registra un aviso por sesión.
-- Pendiente: SuperiorSkyblock/Lands/Towny y pruebas runtime con cada plugin presente/ausente, owner/member/non-member.
+- Pendiente: Lands/Towny y pruebas runtime con cada plugin presente/ausente, owner/member/non-member.
 
 ## Controles de servidor B5
 - Añadidos límites opcionales por jugador y mundo (minions.max-per-world) y por propietario dentro de cada chunk (minions.max-per-owner-per-chunk; 0 desactiva), validados en startup/reload.
