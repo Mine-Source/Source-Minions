@@ -79,8 +79,11 @@ Latest branch checkpoint ff3468e compiled successfully in GitHub Actions (run #2
 - Added optional exact minion-type allow-lists (for example, `types: [diamond, iron]`) alongside category restrictions. Type IDs are strictly validated against the staged enabled minion catalog during reload, including list shape and duplicate IDs; installation enforces both restrictions, and item lore displays the allow-list.
 - Existing exclusive groups prevent conflicting upgrades from stacking; upgrades without a group may coexist, subject to socket count and global bonus clamps.
 - Acquisition costs are already configurable through optional shaped recipes in `recipes.yml`; when a recipe is omitted, the upgrade is admin-only via `/minions give`. No Vault dependency is required.
-- Remaining: named upgrade presets that apply a saved combination through a transactional player-facing workflow.
-- Acceptance: admins can add an upgrade in YAML without editing Java.
+- Named presets now live in `upgrades.yml` under `presets`, with strict validation for IDs, 1-3 entries, known upgrades, duplicates and exclusive-group conflicts. Players can apply them with `/minions preset <minion-id> <preset-id>`; tab completion lists minions and presets.
+- Application is additive and transactional: matching installed upgrades are kept, missing signed upgrade items must be present in inventory, type/category/tier/group/socket rules are checked first, and neither inventory nor minion state changes if any requirement fails. Existing upgrades are never silently removed or refunded.
+- Default examples: `balanced_efficiency` and `automated_storage`. ES/EN command help and feedback are included.
+- Remaining: optional GUI-based preset selection and runtime validation on Paper. The command path is complete in code; CI compilation is the next checkpoint.
+- Acceptance: admins can add an upgrade and named preset in YAML without editing Java; invalid presets fail reload before replacing the live registry.
 
 ### B3. Economy and processing
 - Optional Vault economy bridge; no hard dependency.
