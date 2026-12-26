@@ -148,6 +148,9 @@ public final class ItemRegistry {
                     if (!(raw instanceof String upgradeId)) {
                         throw new IllegalArgumentException("upgrades.yml: presets." + id + ".upgrades must contain only IDs");
                     }
+                    if (!upgradeId.matches("[a-zA-Z0-9_-]{1,64}")) {
+                        throw new IllegalArgumentException("upgrades.yml: presets." + id + ".upgrades contains an invalid upgrade ID");
+                    }
                     String normalized = upgradeId.toLowerCase(Locale.ROOT);
                     ConfigurationSection configured = upgradesYml.getConfigurationSection("upgrades." + normalized);
                     if (configured == null) {
