@@ -41,6 +41,8 @@ ningún otro plugin ni base de datos externa, ni NMS.
 | `/minions remove` (recoge el minion al que miras) | `sourceminions.use` |
 | `/minions remove <id>` (borrado definitivo) | `sourceminions.remove.admin` |
 | `/minions give <jugador> <minion\|fuel\|upgrade\|storage> <id> [tier\|cant] [cant]` | `sourceminions.give` |
+| `/minions preset <id-minion> <preset>` | Dueño o jugador con acceso de inserción; consume mejoras firmadas faltantes |
+| `/minions sell <id-minion>` | Dueño del minion; requiere Vault y `economy.yml` habilitado |
 | `/minions version` | Información de versión (sin permiso adicional) |
 | `/minions reload` | `sourceminions.reload` |
 | `/minions admin info\|perf\|save\|setslots\|near\|tp\|open\|wake\|stands` | `sourceminions.admin` |
