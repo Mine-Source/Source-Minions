@@ -35,6 +35,7 @@ public final class Settings {
     public int areaRadius, upgradeSlots, maxPerChunk;
     public final Map<String, Integer> maxPerWorld = new LinkedHashMap<>();
     public boolean allowTransfer, workWhileOwnerOffline, protectWorkBlocks, remoteMenuAccess, standShowName;
+    public boolean worldGuardEnabled;
     public Set<String> enabledWorlds = new HashSet<>();
     public Set<String> disabledWorlds = new HashSet<>();
     public boolean offlineEnabled;
@@ -96,6 +97,18 @@ public final class Settings {
             for (String world : worldLimits.getKeys(false)) {
                 integerValue(worldLimits, world, 0, 10000, "config.yml: minions.max-per-world." + world);
             }
+        }
+        ConfigurationSection protection = c.getConfigurationSection("protection");
+        if (c.contains("protection") && protection == null) {
+            throw new IllegalArgumentException("config.yml: protection must be a section");
+        }
+        ConfigurationSection worldGuard = protection == null ? null : protection.getConfigurationSection("worldguard");
+        if (protection != null && protection.contains("worldguard") && worldGuard == null) {
+            throw new IllegalArgumentException("config.yml: protection.worldguard must be a section");
+        }
+        if (worldGuard != null && worldGuard.contains("enabled")
+                && !(worldGuard.get("enabled") instanceof Boolean)) {
+            throw new IllegalArgumentException("config.yml: protection.worldguard.enabled must be true or false");
         }
         decimal(c.getDouble("offline.max-hours", 24), 0, 720, "config.yml: offline.max-hours");
         decimal(c.getDouble("offline.min-gap-seconds", 20), 0, 86400, "config.yml: offline.min-gap-seconds");
@@ -406,6 +419,7 @@ public final class Settings {
             }
         }
         standShowName = c.getBoolean("minions.stand-show-name", true);
+        worldGuardEnabled = c.getBoolean("protection.worldguard.enabled", true);
         enabledWorlds = lowerSet(c.getStringList("minions.enabled-worlds"));
         disabledWorlds = lowerSet(c.getStringList("minions.disabled-worlds"));
         offlineEnabled = c.getBoolean("offline.enabled", true);
