@@ -181,6 +181,13 @@
     "pickup-confirm": "&eUsa shift+clic para recoger el minion."
     "picked-up": "&aMinion recogido. Conserva todos sus datos."
     "pickup-noroom": "&cNo tienes espacio en el inventario para recoger el minion."
+  "sell":
+    "name": "&6Vender recursos"
+    "lore":
+    - "&7Vende los materiales con precio configurado."
+    - "&7El pago se acredita al dueño del minion."
+    - "&eRequiere Vault y economy.yml habilitado."
+    "done": "&aVenta completada: {items} objetos, bruto {gross}, impuesto {tax}, neto {net}."
   "tier":
     "name": "&aMejorar a tier {next}"
     "lore":
@@ -684,6 +691,7 @@
   - "&f/minions collection &7- Colección"
   - "&f/minions recipes [tipo] &7- Recetas"
   - "&f/minions preset <id-minion> <preset> &7- Aplicar preset de mejoras"
+  - "&f/minions sell <id-minion> &7- Vender recursos del minion con Vault"
   - "&f/minions guide &7- Guía"
   - "&f/minions settings &7- Ajustes"
   - "&f/minions language [código] &7- Idioma"
@@ -713,6 +721,12 @@
   "preset-applied": "&aSe aplicó el preset &f{preset}&a. Se instalaron las mejoras que faltaban."
   "preset-unknown": "&cNo existe el preset &f{preset}&c. Revisa upgrades.yml."
   "preset-current": "&eEl preset &f{preset}&e ya está instalado o no necesita cambios."
+  "sell-disabled": "&cLa venta está desactivada en economy.yml."
+  "sell-unavailable": "&cVault o un proveedor de economía compatible no está disponible."
+  "sell-nothing": "&7No hay recursos con precio configurado para vender."
+  "sell-limit": "&cEl pago supera el límite configurado o no es válido."
+  "sell-failed": "&cLa transacción falló. Los recursos permanecen en el almacén."
+  "sell-success": "&aVendidos &f{items}&a objetos. Bruto: &f{gross}&a, impuesto: &f{tax}&a, recibido por el dueño: &f{net}&a."
   "give-unknown-id": "&cId desconocido: &f{id}"
   "remove-look": "&cMira directamente a un minion (hasta 6 bloques)."
   "remove-deleted": "&aMinion &f{id}&a eliminado definitivamente."
