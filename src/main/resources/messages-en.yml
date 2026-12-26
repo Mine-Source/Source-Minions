@@ -105,7 +105,7 @@
   "NO_PERMISSION": "&cYou do not have permission to place minions."
   "TYPE_UNKNOWN": "&cThat minion type does not exist in the configuration."
   "WORLD_DISABLED": "&cMinions cannot be placed in this world."
-  "PROTECTED": "&cWorldGuard does not allow minion placement in this region."
+  "PROTECTED": "&cA region protection plugin does not allow minion placement here."
   "WORLD_LIMIT": "&cYou reached the minion limit configured for this world."
   "OWNER_CHUNK_LIMIT": "&cYou reached your personal minion limit in this chunk."
   "SLOT_LIMIT": "&cYou reached your minion limit ({limit}). Discover new types and tiers to earn slots."
