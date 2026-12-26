@@ -21,12 +21,18 @@ final class WorldGuardHook {
     }
 
     boolean canBuild(UUID owner, Block block) {
-        LocalPlayer actor = WorldGuardPlugin.inst().wrapOfflinePlayer(Bukkit.getOfflinePlayer(owner));
+        Player online = Bukkit.getPlayer(owner);
+        LocalPlayer actor = online == null
+                ? WorldGuardPlugin.inst().wrapOfflinePlayer(Bukkit.getOfflinePlayer(owner))
+                : WorldGuardPlugin.inst().wrapPlayer(online);
         return query().testState(BukkitAdapter.adapt(block.getLocation()), actor, Flags.BUILD);
     }
 
     boolean canAccessContainer(UUID owner, Block block) {
-        LocalPlayer actor = WorldGuardPlugin.inst().wrapOfflinePlayer(Bukkit.getOfflinePlayer(owner));
+        Player online = Bukkit.getPlayer(owner);
+        LocalPlayer actor = online == null
+                ? WorldGuardPlugin.inst().wrapOfflinePlayer(Bukkit.getOfflinePlayer(owner))
+                : WorldGuardPlugin.inst().wrapPlayer(online);
         return query().testState(BukkitAdapter.adapt(block.getLocation()), actor, Flags.CHEST_ACCESS);
     }
 
