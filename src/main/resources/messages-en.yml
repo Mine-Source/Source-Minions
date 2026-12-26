@@ -105,6 +105,7 @@
   "NO_PERMISSION": "&cYou do not have permission to place minions."
   "TYPE_UNKNOWN": "&cThat minion type does not exist in the configuration."
   "WORLD_DISABLED": "&cMinions cannot be placed in this world."
+  "WORLD_LIMIT": "&cYou reached the minion limit configured for this world."
   "SLOT_LIMIT": "&cYou reached your minion limit ({limit}). Discover new types and tiers to earn slots."
   "CHUNK_LIMIT": "&cYou already have too many minions in this chunk (maximum {max})."
   "OCCUPIED": "&cThere is no free space to place the minion there."
