@@ -712,6 +712,7 @@
   "give-received": "&aHas recibido &f{amount}x {item}&a."
   "preset-applied": "&aSe aplicó el preset &f{preset}&a. Se instalaron las mejoras que faltaban."
   "preset-unknown": "&cNo existe el preset &f{preset}&c. Revisa upgrades.yml."
+  "preset-current": "&eEl preset &f{preset}&e ya está instalado o no necesita cambios."
   "give-unknown-id": "&cId desconocido: &f{id}"
   "remove-look": "&cMira directamente a un minion (hasta 6 bloques)."
   "remove-deleted": "&aMinion &f{id}&a eliminado definitivamente."
