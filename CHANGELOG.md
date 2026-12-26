@@ -5,6 +5,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 ## Unreleased
 
 ### Added
+- Optional Vault manual minion sales: configurable material prices/tax/payout cap, owner payout, GUI/command entry points and inventory-safe failure handling; disabled by default.
 - Configurable named upgrade presets with strict reload validation and an additive, transactional `/minions preset` command (Spanish/English help and feedback).
 - Versioned implementation roadmap and release process documentation.
 - Persistent, bounded pending-drop delivery for live and offline DROP-policy overflow.
