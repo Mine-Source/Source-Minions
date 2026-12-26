@@ -5,6 +5,7 @@ import com.minesource.sourceminions.config.ConfigFiles;
 import com.minesource.sourceminions.config.Lang;
 import com.minesource.sourceminions.config.Settings;
 import com.minesource.sourceminions.engine.ActionRunner;
+import com.minesource.sourceminions.engine.EconomyService;
 import com.minesource.sourceminions.engine.BonusCalculator;
 import com.minesource.sourceminions.engine.LogisticsService;
 import com.minesource.sourceminions.engine.MinionScheduler;
@@ -65,6 +66,7 @@ public final class SourceMinionsPlugin extends JavaPlugin {
     private MenuManager menus;
     private boolean started;
     private VersionChecker updates;
+    private EconomyService economy;
 
     @Override
     public void onEnable() {
@@ -101,6 +103,8 @@ public final class SourceMinionsPlugin extends JavaPlugin {
         store = new DataStore(this);
         recipes = new RecipeManager(this);
         menus = new MenuManager(this);
+        economy = new EconomyService(this);
+        economy.reload();
 
         recipes.reload();
 
@@ -158,6 +162,7 @@ public final class SourceMinionsPlugin extends JavaPlugin {
         try {
             ConfigFiles.validateAll(this);
             Settings.validate(this);
+            EconomyService.validate(this);
         } catch (Exception ex) {
             throw new IllegalStateException("Invalid configuration: " + ex.getMessage(), ex);
         }
@@ -208,6 +213,7 @@ public final class SourceMinionsPlugin extends JavaPlugin {
         lang = nextLang;
         try {
             recipes.reload();
+            economy.reload();
         } catch (RuntimeException ex) {
             settings = previousSettings;
             types = previousTypes;
@@ -226,6 +232,10 @@ public final class SourceMinionsPlugin extends JavaPlugin {
 
     public VersionChecker updates() {
         return updates;
+    }
+
+    public EconomyService economy() {
+        return economy;
     }
 
     public boolean isStarted() {
