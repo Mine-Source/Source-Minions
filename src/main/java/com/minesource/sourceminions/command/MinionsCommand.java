@@ -12,6 +12,7 @@ import com.minesource.sourceminions.gui.RecipeMenu;
 import com.minesource.sourceminions.gui.SettingsMenu;
 import com.minesource.sourceminions.manager.MinionManager.Access;
 import com.minesource.sourceminions.manager.MinionManager.PickupResult;
+import com.minesource.sourceminions.manager.MinionOps;
 import com.minesource.sourceminions.model.FuelDef;
 import com.minesource.sourceminions.model.Minion;
 import com.minesource.sourceminions.model.PlayerData;
