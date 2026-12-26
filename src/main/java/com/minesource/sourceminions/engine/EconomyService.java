@@ -42,6 +42,9 @@ public final class EconomyService {
     private boolean enabled;
     private BigDecimal taxPercent = BigDecimal.ZERO;
     private BigDecimal maxPayout = new BigDecimal("1000000");
+    private boolean autoSellEnabled;
+    private long autoSellIntervalMs = 60_000L;
+    private int autoSellMinFillPercent = 80;
     private boolean providerWarningLogged;
 
     public EconomyService(SourceMinionsPlugin plugin) {
@@ -69,6 +72,17 @@ public final class EconomyService {
         }
         if (yaml.contains("prices") && yaml.getConfigurationSection("prices") == null) {
             throw new IllegalArgumentException("economy.yml: prices must be a section");
+        }
+        ConfigurationSection autoSell = yaml.getConfigurationSection("auto-sell");
+        if (yaml.contains("auto-sell") && autoSell == null) {
+            throw new IllegalArgumentException("economy.yml: auto-sell must be a section");
+        }
+        if (autoSell != null) {
+            if (autoSell.contains("enabled") && !(autoSell.get("enabled") instanceof Boolean)) {
+                throw new IllegalArgumentException("economy.yml: auto-sell.enabled must be true or false");
+            }
+            integerSetting(autoSell, "interval-seconds", 1, 86400, "economy.yml: auto-sell.interval-seconds");
+            integerSetting(autoSell, "min-fill-percent", 0, 100, "economy.yml: auto-sell.min-fill-percent");
         }
         ConfigurationSection section = yaml.getConfigurationSection("prices");
         Set<Material> seenMaterials = new HashSet<>();
@@ -99,6 +113,9 @@ public final class EconomyService {
         enabled = yaml.getBoolean("enabled", false);
         taxPercent = BigDecimal.valueOf(yaml.getDouble("tax-percent", 0));
         maxPayout = BigDecimal.valueOf(yaml.getDouble("max-payout-per-sale", 1_000_000));
+        autoSellEnabled = yaml.getBoolean("auto-sell.enabled", false);
+        autoSellIntervalMs = yaml.getLong("auto-sell.interval-seconds", 60) * 1000L;
+        autoSellMinFillPercent = yaml.getInt("auto-sell.min-fill-percent", 80);
         prices.clear();
         prices.putAll(next);
     }
@@ -112,6 +129,20 @@ public final class EconomyService {
         if (!plugin.minions().can(seller, minion, com.minesource.sourceminions.manager.MinionManager.Access.OWNER)) {
             return SaleResult.of(Status.NO_ACCESS);
         }
+        return sellVault(minion);
+    }
+
+    /** Live automatic sale; the interval and fill threshold keep provider calls bounded. */
+    public void tryAutoSell(Minion minion, long now) {
+        if (!enabled || !autoSellEnabled || now - minion.lastAutoSellAt < autoSellIntervalMs
+                || minion.vault.fillRatio() * 100.0 < autoSellMinFillPercent) {
+            return;
+        }
+        minion.lastAutoSellAt = now;
+        sellVault(minion);
+    }
+
+    private SaleResult sellVault(Minion minion) {
         EconomyProvider provider = provider();
         if (provider == null) return SaleResult.of(Status.UNAVAILABLE);
 
@@ -145,9 +176,7 @@ public final class EconomyService {
             }
             return SaleResult.of(Status.FAILED);
         }
-        if (!deposited) {
-            return SaleResult.of(Status.FAILED);
-        }
+        if (!deposited) return SaleResult.of(Status.FAILED);
 
         // The deposit succeeded. Only now clear the exact priced slots from the vault.
         for (Map.Entry<Integer, Integer> entry : soldSlots.entrySet()) {
@@ -155,7 +184,6 @@ public final class EconomyService {
             if (current != null && current.getAmount() == entry.getValue()) {
                 minion.vault.set(entry.getKey(), null);
             } else {
-                // No event can interleave this synchronous operation; keep a defensive guard.
                 plugin.getLogger().severe("Minion vault changed during economy sale for " + minion.id
                         + "; payout was made but a slot no longer matched.");
                 return SaleResult.of(Status.FAILED);
@@ -165,6 +193,17 @@ public final class EconomyService {
                 + ":tax=" + tax.toPlainString() + ":net=" + net.toPlainString());
         plugin.store().markDirty(minion.owner);
         return new SaleResult(Status.OK, itemCount, gross.doubleValue(), tax.doubleValue(), net.doubleValue());
+    }
+
+    private static void integerSetting(ConfigurationSection section, String key,
+                                        int min, int max, String path) {
+        if (!section.contains(key)) return;
+        Object raw = section.get(key);
+        if (!(raw instanceof Number number) || !Double.isFinite(number.doubleValue())
+                || number.doubleValue() != number.intValue()
+                || number.intValue() < min || number.intValue() > max) {
+            throw new IllegalArgumentException(path + " must be a whole number between " + min + " and " + max);
+        }
     }
 
     private EconomyProvider provider() {
