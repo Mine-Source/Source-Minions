@@ -68,6 +68,8 @@ protection:
     enabled: true              # Checks claim Build permission for work areas and Container trust for linked containers.
   bentobox:
     enabled: true              # Checks island BREAK_BLOCKS/PLACE_BLOCKS and CONTAINER flags, including wilderness world flags.
+  superiorskyblock:
+    enabled: true              # Checks island Break/Build and Chest Access privileges.
 
 # ----------------------------------------------------------------------------
 # Offline / unloaded-chunk simulation
