@@ -716,7 +716,8 @@
   - "&c/minions give <player> <minion|fuel|upgrade|storage> <id> [tier|amount] [amount]"
   - "&c/minions reload &7- Reload the configuration"
   - "&c/minions remove <id> &7- Delete a minion"
-  - "&c/minions admin <menu|info|perf|save|setslots|near|tp|open|wake|stands>"
+  - "&c/minions admin <menu|info|perf|save|setslots|near|tp|open|wake|stands|repair>"
+  - "&c/minions admin repair [id] &7- Repair safe metadata; never deletes storage contents"
   - "&c/minions admin menu &7- Global minion overview; right-click to teleport"
   "reloaded": "&aConfiguration reloaded. Data and active minions were not touched."
   "reload-failed": "&cReload failed: {error}"
@@ -776,6 +777,8 @@
   "admin-tp": "&aTeleported to minion &f{id}&a."
   "admin-woke": "&aMinion &f{id}&a reactivated."
   "admin-stands": "&aRequested stand regeneration for &f{n}&a minions."
+  "admin-repaired": "&aSafe repair complete: &f{n}&a minions changed ({id})."
+  "admin-repair-none": "&7No repairable metadata found for &f{id}&7."
 "items":
   "fuel":
     "coal_chunk": "&8Coal Chunk"
