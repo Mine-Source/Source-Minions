@@ -181,6 +181,13 @@
     "pickup-confirm": "&eUse shift+click to pick up the minion."
     "picked-up": "&aMinion picked up. All its data is kept."
     "pickup-noroom": "&cYou have no inventory room to pick up the minion."
+  "sell":
+    "name": "&6Sell resources"
+    "lore":
+    - "&7Sells materials with a configured price."
+    - "&7Payout is credited to the minion owner."
+    - "&eRequires Vault and economy.yml enabled."
+    "done": "&aSale complete: {items} items, gross {gross}, tax {tax}, net {net}."
   "tier":
     "name": "&aUpgrade to tier {next}"
     "lore":
@@ -684,6 +691,7 @@
   - "&f/minions collection &7- Collection"
   - "&f/minions recipes [type] &7- Recipes"
   - "&f/minions preset <minion-id> <preset> &7- Apply an upgrade preset"
+  - "&f/minions sell <minion-id> &7- Sell minion resources through Vault"
   - "&f/minions guide &7- Guide"
   - "&f/minions settings &7- Settings"
   - "&f/minions language [code] &7- Language"
@@ -713,6 +721,12 @@
   "preset-applied": "&aPreset &f{preset}&a applied. Missing upgrades were installed."
   "preset-unknown": "&cPreset &f{preset}&c does not exist. Check upgrades.yml."
   "preset-current": "&ePreset &f{preset}&e is already installed or requires no changes."
+  "sell-disabled": "&cSelling is disabled in economy.yml."
+  "sell-unavailable": "&cVault or a compatible economy provider is unavailable."
+  "sell-nothing": "&7There are no priced resources to sell."
+  "sell-limit": "&cThe payout exceeds the configured limit or is invalid."
+  "sell-failed": "&cThe transaction failed. Resources remain in storage."
+  "sell-success": "&aSold &f{items}&a items. Gross: &f{gross}&a, tax: &f{tax}&a, owner received: &f{net}&a."
   "give-unknown-id": "&cUnknown id: &f{id}"
   "remove-look": "&cLook directly at a minion (up to 6 blocks)."
   "remove-deleted": "&aMinion &f{id}&a permanently deleted."
