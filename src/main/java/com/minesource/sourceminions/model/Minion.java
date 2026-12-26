@@ -69,6 +69,7 @@ public final class Minion {
     public long nextDue;
     public long lastScanAt;
     public long lastProtectionCheckAt;
+    public long lastAutoSellAt;
     public boolean protectionAllowed = true;
     public long lastLogisticsAt;
     public long lastFullAlertAt;
@@ -94,6 +95,7 @@ public final class Minion {
         bonusWithout = null;
         lastProtectionCheckAt = 0;
         protectionAllowed = true;
+        lastAutoSellAt = 0;
     }
 
     public void log(String entry) {
