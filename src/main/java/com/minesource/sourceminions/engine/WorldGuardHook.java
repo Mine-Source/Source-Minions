@@ -10,6 +10,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import java.util.UUID;
 
 /** Loaded only when WorldGuard is enabled; keeps its optional API out of the core plugin path. */
 final class WorldGuardHook {
@@ -19,20 +20,17 @@ final class WorldGuardHook {
         return query().testState(BukkitAdapter.adapt(block.getLocation()), actor, Flags.BUILD);
     }
 
-    boolean canBuild(UUIDOwner owner, Block block) {
-        LocalPlayer actor = WorldGuardPlugin.inst().wrapOfflinePlayer(Bukkit.getOfflinePlayer(owner.id()));
+    boolean canBuild(UUID owner, Block block) {
+        LocalPlayer actor = WorldGuardPlugin.inst().wrapOfflinePlayer(Bukkit.getOfflinePlayer(owner));
         return query().testState(BukkitAdapter.adapt(block.getLocation()), actor, Flags.BUILD);
     }
 
-    boolean canAccessContainer(UUIDOwner owner, Block block) {
-        LocalPlayer actor = WorldGuardPlugin.inst().wrapOfflinePlayer(Bukkit.getOfflinePlayer(owner.id()));
+    boolean canAccessContainer(UUID owner, Block block) {
+        LocalPlayer actor = WorldGuardPlugin.inst().wrapOfflinePlayer(Bukkit.getOfflinePlayer(owner));
         return query().testState(BukkitAdapter.adapt(block.getLocation()), actor, Flags.CHEST_ACCESS);
     }
 
     private RegionQuery query() {
         return WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery();
-    }
-
-    record UUIDOwner(java.util.UUID id) {
     }
 }
