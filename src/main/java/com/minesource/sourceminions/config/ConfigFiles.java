@@ -42,7 +42,7 @@ public final class ConfigFiles {
     public static void validateAll(JavaPlugin plugin) throws IOException, org.bukkit.configuration.InvalidConfigurationException {
         File dir = plugin.getDataFolder();
         List<String> files = new ArrayList<>(List.of("config.yml", "storage.yml", "performance.yml",
-                "minion-types.yml", "fuels.yml", "upgrades.yml", "recipes.yml"));
+                "minion-types.yml", "fuels.yml", "upgrades.yml", "recipes.yml", "economy.yml"));
         File[] languages = dir.listFiles((d, n) -> n.startsWith("messages-") && n.endsWith(".yml"));
         if (languages != null) {
             for (File language : languages) files.add(language.getName());
