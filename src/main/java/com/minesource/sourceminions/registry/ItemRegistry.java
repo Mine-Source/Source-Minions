@@ -149,19 +149,13 @@ public final class ItemRegistry {
                         throw new IllegalArgumentException("upgrades.yml: presets." + id + ".upgrades must contain only IDs");
                     }
                     String normalized = upgradeId.toLowerCase(Locale.ROOT);
-                    UpgradeDef def = upgrades.get(normalized);
-                    if (def == null) {
-                        // The live registry may be empty during initial validation; check the YAML catalog directly.
-                        ConfigurationSection configured = upgradesYml.getConfigurationSection("upgrades." + normalized);
-                        if (configured == null) {
-                            throw new IllegalArgumentException("upgrades.yml: presets." + id + " references unknown upgrade '" + upgradeId + "'");
-                        }
-                        String group = configured.getString("group");
-                        if (group != null && !groups.add(group.toUpperCase(Locale.ROOT))) {
-                            throw new IllegalArgumentException("upgrades.yml: presets." + id + " contains conflicting upgrade group '" + group + "'");
-                        }
-                    } else if (def.group() != null && !groups.add(def.group())) {
-                        throw new IllegalArgumentException("upgrades.yml: presets." + id + " contains conflicting upgrade group '" + def.group() + "'");
+                    ConfigurationSection configured = upgradesYml.getConfigurationSection("upgrades." + normalized);
+                    if (configured == null) {
+                        throw new IllegalArgumentException("upgrades.yml: presets." + id + " references unknown upgrade '" + upgradeId + "'");
+                    }
+                    String group = configured.getString("group");
+                    if (group != null && !groups.add(group.toUpperCase(Locale.ROOT))) {
+                        throw new IllegalArgumentException("upgrades.yml: presets." + id + " contains conflicting upgrade group '" + group + "'");
                     }
                     if (!seen.add(normalized)) {
                         throw new IllegalArgumentException("upgrades.yml: presets." + id + " contains duplicate upgrade '" + upgradeId + "'");
