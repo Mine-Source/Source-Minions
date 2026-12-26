@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Latest CI-verified code checkpoint `7a378b1` compiled successfully in GitHub Actions (run #334, JDK 21 build and artifact upload), including the BentoBox and SuperiorSkyblock2 adapters and configurable economy sale multipliers. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Latest CI-verified code checkpoint `f80bd53` compiled successfully in GitHub Actions (run #338, JDK 21 build and artifact upload), including the BentoBox, SuperiorSkyblock2 and Lands adapters plus configurable economy sale multipliers. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -101,7 +101,7 @@ Latest CI-verified code checkpoint `7a378b1` compiled successfully in GitHub Act
 - Added optional GriefPrevention integration through reflection only; no compile-time dependency. It checks ClaimPermission.Build for work areas and Container trust for linked containers, using UUID checks for offline owners and Player checks for online owners. Toggle: protection.griefprevention.enabled.
 - Added optional BentoBox integration through reflection only. It checks BREAK_BLOCKS and PLACE_BLOCKS ranks for work areas, CONTAINER for linked containers, and honors world protection flags outside islands. Online and offline User wrappers are used. Toggle: protection.bentobox.enabled.
 - Added optional SuperiorSkyblock2 integration through reflection only. It checks BREAK and BUILD privileges for work areas, BUILD for placement and CHEST_ACCESS for linked containers, using the API's UUID-aware SuperiorPlayer wrapper. Toggle: protection.superiorskyblock.enabled.
-- Added optional Lands integration through reflection only. It checks BLOCK_BREAK/BLOCK_PLACE for work areas, BLOCK_PLACE for placement and INTERACT_CONTAINER for linked containers, using UUID-based LandPlayer resolution and Lands wilderness flags. Toggle: protection.lands.enabled.
+- Added optional Lands integration through reflection only. It checks BLOCK_BREAK/BLOCK_PLACE for work areas, BLOCK_PLACE for placement and INTERACT_CONTAINER for linked containers, using UUID-based LandPlayer resolution and Lands wilderness flags. Toggle: protection.lands.enabled. CI-verified in run #338; runtime validation remains pending.
 - Work-area decisions are cached per minion for the configured rescan interval. Queries never touch unloaded area chunks. If an optional API fails, automation fails closed and logs one warning.
 - Remaining: Towny adapter (only if offline-owner checks can be made reliable), separate use/pickup/automation policy flags, and runtime checks with each plugin absent/present plus owner/member/non-member cases.
 - Acceptance: minions cannot bypass supported region/island protection; missing integrations do not prevent startup.
