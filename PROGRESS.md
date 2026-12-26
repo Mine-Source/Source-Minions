@@ -29,6 +29,14 @@
 - La validación de recarga también comprueba secciones, IDs, materiales y slots de almacenes extra, además de tipos numéricos y booleanos de almacenamiento/logística.
 - Pendiente: validación runtime de reinicios, entregas parciales, estadísticas y límites de entrega tras apagados abruptos.
 
+## Economía B3
+- Puente opcional a Vault por Bukkit ServicesManager/reflection, sin dependencia compilada ni obligatoria; Vault solo aparece como softdepend.
+- `economy.yml` separado, con validación estricta, precios por material, impuesto porcentual y tope por venta; desactivado por defecto.
+- Venta manual desde GUI o `/minions sell <id-minion>`; solo dueño, abona al dueño y vende únicamente materiales de producción sin metadata.
+- Se deposita una sola transacción por venta y solo se vacían los slots después de que el proveedor confirma éxito. Si Vault falta, falla o rechaza el pago, los objetos permanecen.
+- Registro resumido de ventas en el historial del minion; textos ES/EN y recarga incluidos.
+- Pendiente: auto-venta, multiplicadores por perfil/tipo, sumideros configurables, ledger global y validación runtime con/sin Vault. No se han ejecutado pruebas de servidor.
+
 ## Sistema de mejoras B2
 - Presets con nombre configurables en `upgrades.yml`; validación estricta de ID, cantidad, referencias, duplicados y grupos exclusivos.
 - Comando de jugador `/minions preset <minion-id> <preset-id>` con autocompletado de minions/presets y mensajes ES/EN.
