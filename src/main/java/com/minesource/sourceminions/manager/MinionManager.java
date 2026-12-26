@@ -35,7 +35,7 @@ import java.util.UUID;
 public final class MinionManager {
 
     public enum PlaceResult {
-        OK, NO_PERMISSION, TYPE_UNKNOWN, WORLD_DISABLED, PROTECTED, SLOT_LIMIT, WORLD_LIMIT, CHUNK_LIMIT, OCCUPIED, DUPLICATE, NOT_OWNER, INVALID
+        OK, NO_PERMISSION, TYPE_UNKNOWN, WORLD_DISABLED, PROTECTED, SLOT_LIMIT, WORLD_LIMIT, OWNER_CHUNK_LIMIT, CHUNK_LIMIT, OCCUPIED, DUPLICATE, NOT_OWNER, INVALID
     }
 
     public enum Access { VIEW, COLLECT, INSERT, UPGRADE, OWNER }
@@ -252,6 +252,17 @@ public final class MinionManager {
             }
         }
         ChunkKey ck = new ChunkKey(w.getUID(), spot.getX() >> 4, spot.getZ() >> 4);
+        if (!p.hasPermission("sourceminions.bypass.limit") && s.maxPerOwnerChunk > 0) {
+            int ownerChunkCount = 0;
+            for (Minion existing : placer.minions.values()) {
+                if (existing.placed && w.getUID().equals(existing.worldId)
+                        && (existing.x >> 4) == (spot.getX() >> 4)
+                        && (existing.z >> 4) == (spot.getZ() >> 4)) {
+                    ownerChunkCount++;
+                }
+            }
+            if (ownerChunkCount >= s.maxPerOwnerChunk) return PlaceResult.OWNER_CHUNK_LIMIT;
+        }
         if (ownChunkCount.getOrDefault(ck, 0) >= s.maxPerChunk && !p.hasPermission("sourceminions.bypass.limit")) {
             return PlaceResult.CHUNK_LIMIT;
         }
