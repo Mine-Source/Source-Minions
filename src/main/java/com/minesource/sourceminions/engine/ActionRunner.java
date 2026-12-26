@@ -93,6 +93,7 @@ public final class ActionRunner {
         }
         if (o == Outcome.PRODUCED) {
             plugin.logistics().flush(m, plugin.bonuses().current(m), now, false);
+            plugin.economy().tryAutoSell(m, now);
         }
         if (o.worked()) {
             plugin.store().markDirty(m.owner);
