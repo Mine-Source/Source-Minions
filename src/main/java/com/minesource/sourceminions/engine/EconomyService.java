@@ -46,6 +46,8 @@ public final class EconomyService {
     private long autoSellIntervalMs = 60_000L;
     private int autoSellMinFillPercent = 80;
     private boolean providerWarningLogged;
+    private EconomyProvider cachedProvider;
+    private long providerCheckedAt;
 
     public EconomyService(SourceMinionsPlugin plugin) {
         this.plugin = plugin;
@@ -143,9 +145,6 @@ public final class EconomyService {
     }
 
     private SaleResult sellVault(Minion minion) {
-        EconomyProvider provider = provider();
-        if (provider == null) return SaleResult.of(Status.UNAVAILABLE);
-
         Map<Integer, Integer> soldSlots = new LinkedHashMap<>();
         BigDecimal gross = BigDecimal.ZERO;
         int itemCount = 0;
@@ -159,6 +158,8 @@ public final class EconomyService {
             itemCount += stack.getAmount();
         }
         if (soldSlots.isEmpty()) return SaleResult.of(Status.NOTHING);
+        EconomyProvider provider = provider();
+        if (provider == null) return SaleResult.of(Status.UNAVAILABLE);
 
         BigDecimal tax = gross.multiply(taxPercent).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
         BigDecimal net = gross.subtract(tax).setScale(2, RoundingMode.HALF_UP);
@@ -207,6 +208,10 @@ public final class EconomyService {
     }
 
     private EconomyProvider provider() {
+        long now = System.currentTimeMillis();
+        if (now - providerCheckedAt < 30_000L) return cachedProvider;
+        providerCheckedAt = now;
+        cachedProvider = null;
         Plugin vault = Bukkit.getPluginManager().getPlugin("Vault");
         if (vault == null || !vault.isEnabled()) return null;
         try {
@@ -220,10 +225,11 @@ public final class EconomyService {
             Class<?> responseClass = Class.forName("net.milkbowl.vault.economy.EconomyResponse", true, loader);
             Method deposit = economyClass.getMethod("depositPlayer", OfflinePlayer.class, double.class);
             Method success = responseClass.getMethod("transactionSuccess");
-            return (player, amount) -> {
+            cachedProvider = (player, amount) -> {
                 Object response = deposit.invoke(service, player, amount);
                 return response != null && Boolean.TRUE.equals(success.invoke(response));
             };
+            return cachedProvider;
         } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
             if (!providerWarningLogged) {
                 providerWarningLogged = true;
