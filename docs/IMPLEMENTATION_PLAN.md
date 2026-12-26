@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Latest branch checkpoint ff3468e compiled successfully in GitHub Actions (run #210, JDK 21 build and artifact upload). No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Latest code checkpoint e7748b4 compiled successfully in GitHub Actions (run #227, JDK 21 build and artifact upload). Startup now validates all editable YAML, typed settings and strict type/item catalogs before enabling services. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -29,7 +29,7 @@ Latest branch checkpoint ff3468e compiled successfully in GitHub Actions (run #2
 - Acceptance: operators can identify the build and inspect scheduler/persistence health without exposing player inventory or private data.
 
 ### A3. Safer configuration reload — DONE
-- Validate syntax of all existing editable YAML files before changing live settings; strictly validate enabled minion types, fuel/upgrade materials, categories, processing rules and durations; stage Settings, type/item registries and language before committing the new snapshot.
+- Validate syntax of all existing editable YAML files both during startup and before changing live settings; strictly validate enabled minion types, fuel/upgrade materials, categories, processing rules and durations; stage Settings, type/item registries and language before committing the new snapshot.
 - Report invalid keys/materials/IDs with file and path.
 - Keep the previous working configuration if YAML validation fails or the staged type catalog contains no valid types.
 - Settings ranges and schema types are validated, including profile identifiers/values, specialization identifiers/tier/cooldown, every specialization cost entry and all specialization bonus effects. Storage sections, extra-storage IDs/materials/slot counts, and storage/logistics numeric and boolean options are also validated before reload. Fuel and upgrade catalogs reject malformed IDs, duplicate/conflicting categories, malformed effect sections, unknown effect keys, non-boolean flags, non-finite/out-of-range bonuses and invalid fuel durations before replacing the live registry. Specialization effects use the same bounded validation; specialization costs are aggregated by material before deduction so duplicate cost lines cannot bypass inventory checks. Invalid recipe candidates are rejected before old recipes are removed, and unexpected registration failures restore the previous recipe set and plugin snapshot.
@@ -82,7 +82,7 @@ Latest branch checkpoint ff3468e compiled successfully in GitHub Actions (run #2
 - Named presets now live in `upgrades.yml` under `presets`, with strict validation for IDs, 1-3 entries, known upgrades, duplicates and exclusive-group conflicts. Players can apply them with `/minions preset <minion-id> <preset-id>`; tab completion lists minions and presets.
 - Application is additive and transactional: matching installed upgrades are kept, missing signed upgrade items must be present in inventory, type/category/tier/group/socket rules are checked first, and neither inventory nor minion state changes if any requirement fails. Existing upgrades are never silently removed or refunded.
 - Default examples: `balanced_efficiency` and `automated_storage`. ES/EN command help and feedback are included.
-- Remaining: optional GUI-based preset selection and runtime validation on Paper. The command path is complete in code; CI compilation is the next checkpoint.
+- Remaining: optional GUI-based preset selection and runtime validation on Paper. The command path is complete in code and JDK 21 CI run #227 passed.
 - Acceptance: admins can add an upgrade and named preset in YAML without editing Java; invalid presets fail reload before replacing the live registry.
 
 ### B3. Economy and processing
