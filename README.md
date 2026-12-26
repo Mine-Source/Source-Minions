@@ -11,6 +11,7 @@ ningún otro plugin ni base de datos externa, ni NMS.
 - Cada categoría con su propia lógica (colocar/romper bloques, criaturas virtuales, pesca por líquido).
 - Combustibles temporales y permanentes, 2 espacios de mejora (configurable), almacén extra, especializaciones con compensaciones y 5 perfiles de automatización.
 - Logística: destino (depósito personal, otro minion, contenedor cercano), filtro blanco/negro, envío manual y automático. Sin hoppers.
+- Venta manual opcional mediante Vault: precios por material, impuesto y límite por transacción; desactivada por defecto y sin dependencia obligatoria.
 - Simulación offline determinista y sin duplicados; nunca carga chunks.
 - Gestor de rendimiento: un único scheduler, cola por prioridad, presupuesto por tick, aplazamiento de tareas pesadas bajo carga y recuperación gradual.
 - GUI completa con paginación y protección contra shift-click, doble clic, arrastre, teclas numéricas y cierres.
@@ -55,7 +56,7 @@ sobre él, y con shift+clic derecho recoges su producción. Recógelo con `/mini
 ## Archivos de configuración
 
 `config.yml`, `minion-types.yml`, `upgrades.yml`, `fuels.yml`, `recipes.yml`, `storage.yml`, `performance.yml`,
-`messages-es.yml`, `messages-en.yml`. Todos comentados.
+`messages-es.yml`, `messages-en.yml`, `economy.yml`. Todos comentados.
 
 ## Versiones y actualizaciones
 
