@@ -21,6 +21,7 @@ public final class ProtectionService {
     private GriefPreventionHook griefPrevention;
     private BentoBoxHook bentoBox;
     private SuperiorSkyblockHook superiorSkyblock;
+    private LandsHook lands;
     private boolean warningLogged;
 
     public ProtectionService(SourceMinionsPlugin plugin) {
@@ -33,6 +34,7 @@ public final class ProtectionService {
         griefPrevention = null;
         bentoBox = null;
         superiorSkyblock = null;
+        lands = null;
         warningLogged = false;
     }
 
@@ -42,7 +44,8 @@ public final class ProtectionService {
             if (worldGuardEnabled() && !worldGuard().canBuild(player, block)) return false;
             if (griefPreventionEnabled() && !griefPrevention().canBuild(player, block)) return false;
             if (bentoBoxEnabled() && !bentoBox().canBuild(player, block)) return false;
-            return !superiorSkyblockEnabled() || superiorSkyblock().canPlace(player.getUniqueId(), block);
+            if (superiorSkyblockEnabled() && !superiorSkyblock().canPlace(player.getUniqueId(), block)) return false;
+            return !landsEnabled() || lands().canPlace(player.getUniqueId(), block);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             warn(ex);
             return false;
@@ -72,6 +75,7 @@ public final class ProtectionService {
             BentoBoxHook bb = bentoBoxEnabled() ? bentoBox() : null;
             SuperiorSkyblockHook ss = superiorSkyblockEnabled() ? superiorSkyblock() : null;
             LandsHook lh = landsEnabled() ? lands() : null;
+            LandsHook lh = landsEnabled() ? lands() : null;
             for (int i = 0; i < Area.spotCount(minion.radius); i++) {
                 Block block = Area.spot(world, minion, i);
                 if (wg != null && !wg.canBuild(minion.owner, block)) {
@@ -87,6 +91,10 @@ public final class ProtectionService {
                     return false;
                 }
                 if (ss != null && !ss.canWork(minion.owner, block)) {
+                    minion.protectionAllowed = false;
+                    return false;
+                }
+                if (lh != null && !lh.canWork(minion.owner, block)) {
                     minion.protectionAllowed = false;
                     return false;
                 }
@@ -106,7 +114,8 @@ public final class ProtectionService {
             if (worldGuardEnabled() && !worldGuard().canAccessContainer(minion.owner, block)) return false;
             if (griefPreventionEnabled() && !griefPrevention().canAccessContainer(minion.owner, block)) return false;
             if (bentoBoxEnabled() && !bentoBox().canAccessContainer(minion.owner, block)) return false;
-            return !superiorSkyblockEnabled() || superiorSkyblock().canAccessContainer(minion.owner, block);
+            if (superiorSkyblockEnabled() && !superiorSkyblock().canAccessContainer(minion.owner, block)) return false;
+            return !landsEnabled() || lands().canAccessContainer(minion.owner, block);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             warn(ex);
             return false;
@@ -114,7 +123,7 @@ public final class ProtectionService {
     }
 
     private boolean anyEnabled() {
-        return worldGuardEnabled() || griefPreventionEnabled() || bentoBoxEnabled() || superiorSkyblockEnabled();
+        return worldGuardEnabled() || griefPreventionEnabled() || bentoBoxEnabled() || superiorSkyblockEnabled() || landsEnabled();
     }
 
     private boolean worldGuardEnabled() {
@@ -135,6 +144,16 @@ public final class ProtectionService {
     private boolean superiorSkyblockEnabled() {
         Plugin dependency = Bukkit.getPluginManager().getPlugin("SuperiorSkyblock2");
         return plugin.settings().superiorSkyblockEnabled && dependency != null && dependency.isEnabled();
+    }
+
+    private boolean landsEnabled() {
+        Plugin dependency = Bukkit.getPluginManager().getPlugin("Lands");
+        return plugin.settings().landsEnabled && dependency != null && dependency.isEnabled();
+    }
+
+    private LandsHook lands() throws ReflectiveOperationException {
+        if (lands == null) lands = new LandsHook(plugin);
+        return lands;
     }
 
     private WorldGuardHook worldGuard() {

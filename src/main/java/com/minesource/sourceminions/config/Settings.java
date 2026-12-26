@@ -36,6 +36,7 @@ public final class Settings {
     public final Map<String, Integer> maxPerWorld = new LinkedHashMap<>();
     public boolean allowTransfer, workWhileOwnerOffline, protectWorkBlocks, remoteMenuAccess, standShowName;
     public boolean worldGuardEnabled, griefPreventionEnabled, bentoBoxEnabled, superiorSkyblockEnabled;
+    public boolean landsEnabled;
     public Set<String> enabledWorlds = new HashSet<>();
     public Set<String> disabledWorlds = new HashSet<>();
     public boolean offlineEnabled;
