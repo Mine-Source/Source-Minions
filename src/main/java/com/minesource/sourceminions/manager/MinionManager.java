@@ -236,11 +236,12 @@ public final class MinionManager {
                 || !(spot.getRelative(0, 1, 0).getType().isAir() || spot.getRelative(0, 1, 0).isPassable())) {
             return PlaceResult.OCCUPIED;
         }
+        PlayerData placer = plugin.store().getOrCreate(p.getUniqueId(), p.getName());
         if (!p.hasPermission("sourceminions.bypass.limit")) {
             Integer worldLimit = s.maxPerWorld.get(w.getName().toLowerCase(java.util.Locale.ROOT));
             if (worldLimit != null) {
                 int inWorld = 0;
-                for (Minion existing : placerMinions(p)) {
+                for (Minion existing : placer.minions.values()) {
                     if (existing.placed && w.getUID().equals(existing.worldId)) inWorld++;
                 }
                 if (inWorld >= worldLimit) return PlaceResult.WORLD_LIMIT;
@@ -251,7 +252,6 @@ public final class MinionManager {
             return PlaceResult.CHUNK_LIMIT;
         }
 
-        PlayerData placer = plugin.store().getOrCreate(p.getUniqueId(), p.getName());
         Minion m;
         boolean fresh = info.uid() == null;
         if (fresh) {
@@ -315,11 +315,6 @@ public final class MinionManager {
         plugin.scheduler().requestStand(m);
         plugin.scheduler().wake(m);
         return PlaceResult.OK;
-    }
-
-    private Collection<Minion> placerMinions(Player p) {
-        PlayerData data = plugin.store().get(p.getUniqueId());
-        return data == null ? List.of() : data.minions.values();
     }
 
     private boolean overLimit(Player p, PlayerData pd) {
