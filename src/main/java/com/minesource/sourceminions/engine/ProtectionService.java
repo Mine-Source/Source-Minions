@@ -3,25 +3,21 @@ package com.minesource.sourceminions.engine;
 import com.minesource.sourceminions.SourceMinionsPlugin;
 import com.minesource.sourceminions.model.Minion;
 import com.minesource.sourceminions.util.Area;
-import com.sk89q.worldedit.bukkit.BukkitAdapter;
-import com.sk89q.worldguard.LocalPlayer;
-import com.sk89q.worldguard.WorldGuard;
-import com.sk89q.worldguard.bukkit.WorldGuardPlugin;
-import com.sk89q.worldguard.protection.flags.Flags;
-import com.sk89q.worldguard.protection.regions.RegionQuery;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 import java.util.logging.Level;
 
-/** Optional WorldGuard adapter. All checks are read-only and cached per minion. */
+/**
+ * Optional protection facade. The WorldGuard API is isolated in a separate class and loaded only
+ * when that soft dependency is actually enabled.
+ */
 public final class ProtectionService {
 
     private final SourceMinionsPlugin plugin;
+    private WorldGuardHook worldGuard;
     private boolean warningLogged;
 
     public ProtectionService(SourceMinionsPlugin plugin) {
@@ -31,8 +27,7 @@ public final class ProtectionService {
     public boolean canBuild(Player player, Block block) {
         if (!enabled()) return true;
         try {
-            LocalPlayer actor = WorldGuardPlugin.inst().wrapPlayer(player);
-            return query().testState(BukkitAdapter.adapt(block.getLocation()), actor, Flags.BUILD);
+            return hook().canBuild(player, block);
         } catch (RuntimeException | LinkageError ex) {
             warn(ex);
             return false;
@@ -56,12 +51,10 @@ public final class ProtectionService {
             if (minion.areaChunks != null && !Area.allLoaded(world, minion.areaChunks)) {
                 return true; // Never touch or load an unloaded work-area chunk for a protection query.
             }
-            OfflinePlayer offlineOwner = Bukkit.getOfflinePlayer(minion.owner);
-            LocalPlayer actor = WorldGuardPlugin.inst().wrapOfflinePlayer(offlineOwner);
-            RegionQuery query = query();
+            WorldGuardHook hook = hook();
             for (int i = 0; i < Area.spotCount(minion.radius); i++) {
                 Block block = Area.spot(world, minion, i);
-                if (!query.testState(BukkitAdapter.adapt(block.getLocation()), actor, Flags.BUILD)) {
+                if (!hook.canBuild(minion.owner, block)) {
                     minion.protectionAllowed = false;
                     return false;
                 }
@@ -78,8 +71,7 @@ public final class ProtectionService {
     public boolean canAccessContainer(Minion minion, Block block) {
         if (!enabled()) return true;
         try {
-            LocalPlayer actor = WorldGuardPlugin.inst().wrapOfflinePlayer(Bukkit.getOfflinePlayer(minion.owner));
-            return query().testState(BukkitAdapter.adapt(block.getLocation()), actor, Flags.CHEST_ACCESS);
+            return hook().canAccessContainer(minion.owner, block);
         } catch (RuntimeException | LinkageError ex) {
             warn(ex);
             return false;
@@ -91,8 +83,9 @@ public final class ProtectionService {
         return plugin.settings().worldGuardEnabled && worldGuard != null && worldGuard.isEnabled();
     }
 
-    private RegionQuery query() {
-        return WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery();
+    private WorldGuardHook hook() {
+        if (worldGuard == null) worldGuard = new WorldGuardHook();
+        return worldGuard;
     }
 
     private void warn(Throwable error) {
