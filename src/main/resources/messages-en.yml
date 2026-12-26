@@ -183,6 +183,17 @@
     "pickup-confirm": "&eUse shift+click to pick up the minion."
     "picked-up": "&aMinion picked up. All its data is kept."
     "pickup-noroom": "&cYou have no inventory room to pick up the minion."
+  "admin":
+    "title": "&8SourceMinions • Admin"
+    "entry-lore":
+    - "&7ID: &f{id}"
+    - "&7Owner: &f{owner}"
+    - "&7Tier: &f{tier} &8| &7Status: &f{status}"
+    - "&7Location: &f{where}"
+    - "&7Storage: &f{used}/{size} {bar}"
+    - ""
+    - "&eLeft-click: inspect"
+    - "&eRight-click: teleport"
   "sell":
     "name": "&6Sell resources"
     "lore":
@@ -704,7 +715,8 @@
   - "&c/minions give <player> <minion|fuel|upgrade|storage> <id> [tier|amount] [amount]"
   - "&c/minions reload &7- Reload the configuration"
   - "&c/minions remove <id> &7- Delete a minion"
-  - "&c/minions admin <info|perf|save|setslots|near|tp|open|wake|stands>"
+  - "&c/minions admin <menu|info|perf|save|setslots|near|tp|open|wake|stands>"
+  - "&c/minions admin menu &7- Global minion overview; right-click to teleport"
   "reloaded": "&aConfiguration reloaded. Data and active minions were not touched."
   "reload-failed": "&cReload failed: {error}"
   "language-list": "&7Available languages: &f{langs}"
