@@ -35,7 +35,7 @@ import java.util.UUID;
 public final class MinionManager {
 
     public enum PlaceResult {
-        OK, NO_PERMISSION, TYPE_UNKNOWN, WORLD_DISABLED, SLOT_LIMIT, WORLD_LIMIT, CHUNK_LIMIT, OCCUPIED, DUPLICATE, NOT_OWNER, INVALID
+        OK, NO_PERMISSION, TYPE_UNKNOWN, WORLD_DISABLED, PROTECTED, SLOT_LIMIT, WORLD_LIMIT, CHUNK_LIMIT, OCCUPIED, DUPLICATE, NOT_OWNER, INVALID
     }
 
     public enum Access { VIEW, COLLECT, INSERT, UPGRADE, OWNER }
@@ -231,6 +231,9 @@ public final class MinionManager {
             return PlaceResult.WORLD_DISABLED;
         }
         Block spot = target.getBlock();
+        if (!plugin.protection().canBuild(p, spot)) {
+            return PlaceResult.PROTECTED;
+        }
         BlockKey key = BlockKey.of(spot);
         if (positions.containsKey(key) || !(spot.getType().isAir() || Blocks.replaceable(spot))
                 || !(spot.getRelative(0, 1, 0).getType().isAir() || spot.getRelative(0, 1, 0).isPassable())) {
