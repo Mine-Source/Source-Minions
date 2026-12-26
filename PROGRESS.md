@@ -29,6 +29,14 @@
 - La validación de recarga también comprueba secciones, IDs, materiales y slots de almacenes extra, además de tipos numéricos y booleanos de almacenamiento/logística.
 - Pendiente: validación runtime de reinicios, entregas parciales, estadísticas y límites de entrega tras apagados abruptos.
 
+## Sistema de mejoras B2
+- Presets con nombre configurables en `upgrades.yml`; validación estricta de ID, cantidad, referencias, duplicados y grupos exclusivos.
+- Comando de jugador `/minions preset <minion-id> <preset-id>` con autocompletado de minions/presets y mensajes ES/EN.
+- Aplicación aditiva y transaccional: conserva mejoras coincidentes, consume únicamente objetos firmados faltantes y valida categoría/tipo, tier, grupos y sockets antes de modificar inventario o minion.
+- No retira ni devuelve automáticamente mejoras existentes; un preset incompatible falla sin mutaciones.
+- Presets de ejemplo incluidos: `balanced_efficiency` y `automated_storage`.
+- Pendiente: validar el comportamiento en Paper y valorar selector GUI; no se han ejecutado pruebas de servidor.
+
 ## Progresión B1
 - B1.1 implementado: hitos configurables de producción acumulada otorgan espacios adicionales de minions; se muestran en la GUI de colección y se pueden desactivar.
 - Los hitos se derivan de total-produced ya persistido; no requieren migración de datos.
