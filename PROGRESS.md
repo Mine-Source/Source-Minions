@@ -40,7 +40,8 @@
 - El límite cuenta únicamente minions colocados del propietario en el mundo correspondiente; sourceminions.bypass.limit omite el límite mundial y el de chunk.
 - Los límites por jugador/slots, globales por chunk, permisos y listas de mundos habilitados/deshabilitados ya existían.
 - Añadida GUI administrativa paginada con todos los minions; clic izquierdo abre inspección de solo lectura y clic derecho teletransporta al minion colocado. El permiso admin no concede recoger, insertar ni mejorar.
-- Pendiente: límites por isla, UX de listas negras y reparación masiva. Sin pruebas de servidor. El límite global por chunk sigue aplicándose además del límite opcional por propietario.
+- Añadido /minions admin repair [id] (sin ID repara todos): normaliza fuel inválido/duración huérfana, tier/radio y entradas inválidas de DROP pendiente; nunca elimina ni reduce almacenes. Registra y guarda los registros modificados; reload también persiste saneamientos.
+- Pendiente: límites por isla y UX de listas negras. Sin pruebas de servidor. El límite global por chunk sigue aplicándose además del límite opcional por propietario.
 
 ## Economía B3
 - Puente opcional a Vault por Bukkit ServicesManager/reflection, sin dependencia compilada ni obligatoria; Vault solo aparece como softdepend.
