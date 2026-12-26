@@ -1,0 +1,61 @@
+package com.minesource.sourceminions.engine;
+
+import com.minesource.sourceminions.SourceMinionsPlugin;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.plugin.Plugin;
+
+import java.lang.reflect.Method;
+import java.util.UUID;
+
+/** Reflection-only Lands adapter. No Lands API classes are loaded unless the integration is enabled. */
+final class LandsHook {
+    private final Object integration;
+    private final Method getWorld;
+    private final Method getLandPlayer;
+    private final Method hasRoleFlag;
+    private final Object blockBreak;
+    private final Object blockPlace;
+    private final Object interactContainer;
+
+    LandsHook(SourceMinionsPlugin plugin) throws ReflectiveOperationException {
+        Plugin lands = org.bukkit.Bukkit.getPluginManager().getPlugin("Lands");
+        if (lands == null || !lands.isEnabled()) throw new IllegalStateException("Lands is not enabled");
+        ClassLoader loader = lands.getClass().getClassLoader();
+        Class<?> integrationClass = Class.forName("me.angeschossen.lands.api.LandsIntegration", true, loader);
+        Class<?> landWorldClass = Class.forName("me.angeschossen.lands.api.land.LandWorld", true, loader);
+        Class<?> landPlayerClass = Class.forName("me.angeschossen.lands.api.player.LandPlayer", true, loader);
+        Class<?> flagsClass = Class.forName("me.angeschossen.lands.api.flags.type.Flags", true, loader);
+        Class<?> roleFlagClass = Class.forName("me.angeschossen.lands.api.flags.type.RoleFlag", true, loader);
+        integration = integrationClass.getMethod("of", Plugin.class).invoke(null, plugin);
+        getWorld = integrationClass.getMethod("getWorld", World.class);
+        getLandPlayer = integrationClass.getMethod("getLandPlayer", UUID.class);
+        hasRoleFlag = landWorldClass.getMethod("hasRoleFlag", landPlayerClass, Location.class,
+                roleFlagClass, Material.class, boolean.class);
+        blockBreak = flagsClass.getField("BLOCK_BREAK").get(null);
+        blockPlace = flagsClass.getField("BLOCK_PLACE").get(null);
+        interactContainer = flagsClass.getField("INTERACT_CONTAINER").get(null);
+    }
+
+    boolean canPlace(UUID owner, Block block) throws ReflectiveOperationException {
+        return allowed(owner, block, blockPlace);
+    }
+
+    boolean canWork(UUID owner, Block block) throws ReflectiveOperationException {
+        return allowed(owner, block, blockBreak) && allowed(owner, block, blockPlace);
+    }
+
+    boolean canAccessContainer(UUID owner, Block block) throws ReflectiveOperationException {
+        return allowed(owner, block, interactContainer);
+    }
+
+    private boolean allowed(UUID owner, Block block, Object flag) throws ReflectiveOperationException {
+        Object world = getWorld.invoke(integration, block.getWorld());
+        if (world == null) return true;
+        Object player = getLandPlayer.invoke(integration, owner);
+        if (player == null) return false;
+        return Boolean.TRUE.equals(hasRoleFlag.invoke(world, player, block.getLocation(), flag, block.getType(), false));
+    }
+}

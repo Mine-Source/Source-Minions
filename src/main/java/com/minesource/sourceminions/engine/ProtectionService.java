@@ -71,6 +71,7 @@ public final class ProtectionService {
             GriefPreventionHook gp = griefPreventionEnabled() ? griefPrevention() : null;
             BentoBoxHook bb = bentoBoxEnabled() ? bentoBox() : null;
             SuperiorSkyblockHook ss = superiorSkyblockEnabled() ? superiorSkyblock() : null;
+            LandsHook lh = landsEnabled() ? lands() : null;
             for (int i = 0; i < Area.spotCount(minion.radius); i++) {
                 Block block = Area.spot(world, minion, i);
                 if (wg != null && !wg.canBuild(minion.owner, block)) {

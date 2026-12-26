@@ -128,6 +128,13 @@ public final class Settings {
                 && !(bentoBox.get("enabled") instanceof Boolean)) {
             throw new IllegalArgumentException("config.yml: protection.bentobox.enabled must be true or false");
         }
+        ConfigurationSection lands = protection == null ? null : protection.getConfigurationSection("lands");
+        if (protection != null && protection.contains("lands") && lands == null) {
+            throw new IllegalArgumentException("config.yml: protection.lands must be a section");
+        }
+        if (lands != null && lands.contains("enabled") && !(lands.get("enabled") instanceof Boolean)) {
+            throw new IllegalArgumentException("config.yml: protection.lands.enabled must be true or false");
+        }
         ConfigurationSection superior = protection == null ? null : protection.getConfigurationSection("superiorskyblock");
         if (protection != null && protection.contains("superiorskyblock") && superior == null) {
             throw new IllegalArgumentException("config.yml: protection.superiorskyblock must be a section");
@@ -450,6 +457,7 @@ public final class Settings {
         griefPreventionEnabled = c.getBoolean("protection.griefprevention.enabled", true);
         bentoBoxEnabled = c.getBoolean("protection.bentobox.enabled", true);
         superiorSkyblockEnabled = c.getBoolean("protection.superiorskyblock.enabled", true);
+        landsEnabled = c.getBoolean("protection.lands.enabled", true);
         enabledWorlds = lowerSet(c.getStringList("minions.enabled-worlds"));
         disabledWorlds = lowerSet(c.getStringList("minions.disabled-worlds"));
         offlineEnabled = c.getBoolean("offline.enabled", true);

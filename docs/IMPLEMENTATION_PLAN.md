@@ -101,8 +101,9 @@ Latest CI-verified code checkpoint `7a378b1` compiled successfully in GitHub Act
 - Added optional GriefPrevention integration through reflection only; no compile-time dependency. It checks ClaimPermission.Build for work areas and Container trust for linked containers, using UUID checks for offline owners and Player checks for online owners. Toggle: protection.griefprevention.enabled.
 - Added optional BentoBox integration through reflection only. It checks BREAK_BLOCKS and PLACE_BLOCKS ranks for work areas, CONTAINER for linked containers, and honors world protection flags outside islands. Online and offline User wrappers are used. Toggle: protection.bentobox.enabled.
 - Added optional SuperiorSkyblock2 integration through reflection only. It checks BREAK and BUILD privileges for work areas, BUILD for placement and CHEST_ACCESS for linked containers, using the API's UUID-aware SuperiorPlayer wrapper. Toggle: protection.superiorskyblock.enabled.
+- Added optional Lands integration through reflection only. It checks BLOCK_BREAK/BLOCK_PLACE for work areas, BLOCK_PLACE for placement and INTERACT_CONTAINER for linked containers, using UUID-based LandPlayer resolution and Lands wilderness flags. Toggle: protection.lands.enabled.
 - Work-area decisions are cached per minion for the configured rescan interval. Queries never touch unloaded area chunks. If an optional API fails, automation fails closed and logs one warning.
-- Remaining: Lands/Towny adapters as supported, separate use/pickup/automation policy flags, and runtime checks with each plugin absent/present plus owner/member/non-member cases.
+- Remaining: Towny adapter (only if offline-owner checks can be made reliable), separate use/pickup/automation policy flags, and runtime checks with each plugin absent/present plus owner/member/non-member cases.
 - Acceptance: minions cannot bypass supported region/island protection; missing integrations do not prevent startup.
 
 ### B5. Better server-owner controls — IN PROGRESS
