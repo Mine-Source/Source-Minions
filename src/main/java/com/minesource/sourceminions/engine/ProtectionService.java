@@ -41,16 +41,17 @@ public final class ProtectionService {
         if (now - minion.lastProtectionCheckAt < plugin.settings().rescanMs) {
             return minion.protectionAllowed;
         }
-        minion.lastProtectionCheckAt = now;
         try {
             var world = plugin.minions().world(minion);
             if (world == null) {
+                minion.lastProtectionCheckAt = now;
                 minion.protectionAllowed = false;
                 return false;
             }
             if (minion.areaChunks == null || !Area.allLoaded(world, minion.areaChunks)) {
                 return true; // Never touch or load an unloaded work-area chunk for a protection query.
             }
+            minion.lastProtectionCheckAt = now;
             WorldGuardHook hook = hook();
             for (int i = 0; i < Area.spotCount(minion.radius); i++) {
                 Block block = Area.spot(world, minion, i);
