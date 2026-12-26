@@ -92,6 +92,8 @@ public final class Minion {
     public void invalidate() {
         bonusWith = null;
         bonusWithout = null;
+        lastProtectionCheckAt = 0;
+        protectionAllowed = true;
     }
 
     public void log(String entry) {
