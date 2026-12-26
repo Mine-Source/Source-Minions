@@ -30,10 +30,11 @@
 - Pendiente: validación runtime de reinicios, entregas parciales, estadísticas y límites de entrega tras apagados abruptos.
 
 ## Protección B4
-- Integración opcional con WorldGuard 7.0.13 como dependencia provided y softdepend; sin clases de WorldGuard dentro del JAR.
-- Comprueba BUILD al colocar minions y en todos los espacios de trabajo con identidad del dueño (online/offline); comprueba CHEST_ACCESS para contenedores enlazados.
-- Caché por minion según rescan interval; no consulta chunks no cargados. Si la API falla, bloquea la automatización y registra un aviso por sesión.
-- Pendiente: GriefPrevention/islas, permisos separados y validación runtime con WorldGuard presente/ausente. El bypass por permisos WG no se concede a propietarios offline.
+- Integración opcional con WorldGuard 7.0.13 como dependencia provided/softdepend, sin clases empaquetadas; toggle protection.worldguard.enabled.
+- Integración opcional con GriefPrevention por reflexión, sin dependencia compilada; toggle protection.griefprevention.enabled.
+- Comprueba BUILD en colocación y espacios de trabajo; CHEST_ACCESS/Container trust en contenedores enlazados. GriefPrevention valida UUID para dueños offline y Player para dueños online.
+- Caché por minion, sin consultar chunks no cargados; si una API falla, bloquea la automatización y registra un aviso por sesión.
+- Pendiente: integraciones de islas y pruebas runtime con cada plugin presente/ausente, owner/member/non-member.
 
 ## Controles de servidor B5
 - Añadidos límites opcionales por jugador y mundo (minions.max-per-world) y por propietario dentro de cada chunk (minions.max-per-owner-per-chunk; 0 desactiva), validados en startup/reload.

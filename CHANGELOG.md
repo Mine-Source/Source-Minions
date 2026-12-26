@@ -5,6 +5,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 ## Unreleased
 
 ### Added
+- Optional GriefPrevention claim Build/Container trust checks using UUID-aware permission checks for offline owners.
 - Safe single/bulk admin repair for malformed minion metadata without shrinking or deleting storage.
 - Optional per-owner per-chunk placement cap alongside per-player world caps.
 - Paginated admin minion overview with read-only inspection and teleport shortcuts.
