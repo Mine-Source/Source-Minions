@@ -1,0 +1,18 @@
+# Optional manual selling through Vault. No Vault dependency is required.
+# When disabled or Vault/a provider is unavailable, minions work normally.
+enabled: false
+
+# Percentage removed from the gross value before the owner is paid (0-100).
+tax-percent: 0.0
+
+# Safety ceiling per /minions sell transaction.
+max-payout-per-sale: 1000000.0
+
+# Material -> money per item. Only plain production items with configured prices are sold.
+# Items with custom metadata are never sold.
+prices:
+  DIAMOND: 10.0
+  EMERALD: 5.0
+  GOLD_INGOT: 1.0
+  IRON_INGOT: 0.5
+  COPPER_INGOT: 0.25
