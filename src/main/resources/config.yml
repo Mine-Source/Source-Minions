@@ -57,6 +57,13 @@ minions:
   stand-show-name: true
 
 # ----------------------------------------------------------------------------
+# Optional protection integrations
+# ----------------------------------------------------------------------------
+protection:
+  worldguard:
+    enabled: true              # Checks owner BUILD access for work areas and CHEST_ACCESS for linked containers.
+
+# ----------------------------------------------------------------------------
 # Offline / unloaded-chunk simulation
 # ----------------------------------------------------------------------------
 offline:
