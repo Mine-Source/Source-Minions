@@ -7,7 +7,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 ### Added
 - Optional WorldGuard region checks for minion placement, automation work areas and linked-container access.
 - Optional Vault manual sales and configurable per-player per-world placement limits.
-- Optional Vault manual minion sales: configurable material prices/tax/payout cap, owner payout, GUI/command entry points and inventory-safe failure handling; disabled by default.
+- Optional Vault manual and automatic minion sales: configurable prices, tax, fill threshold and payout cap; owner payout and inventory-safe failure handling; disabled by default.
 - Configurable named upgrade presets with strict reload validation and an additive, transactional `/minions preset` command (Spanish/English help and feedback).
 - Versioned implementation roadmap and release process documentation.
 - Persistent, bounded pending-drop delivery for live and offline DROP-policy overflow.

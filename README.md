@@ -11,7 +11,7 @@ ningún otro plugin ni base de datos externa, ni NMS.
 - Cada categoría con su propia lógica (colocar/romper bloques, criaturas virtuales, pesca por líquido).
 - Combustibles temporales y permanentes, 2 espacios de mejora (configurable), almacén extra, especializaciones con compensaciones y 5 perfiles de automatización.
 - Logística: destino (depósito personal, otro minion, contenedor cercano), filtro blanco/negro, envío manual y automático. Sin hoppers.
-- Venta manual opcional mediante Vault: precios por material, impuesto y límite por transacción; desactivada por defecto y sin dependencia obligatoria.
+- Venta manual y auto-venta opcional mediante Vault: precios por material, impuesto, umbral y límite por transacción; desactivadas por defecto y sin dependencia obligatoria.
 - Integración opcional con WorldGuard: protege colocación, áreas de trabajo y contenedores enlazados.
 - Simulación offline determinista y sin duplicados; nunca carga chunks.
 - Gestor de rendimiento: un único scheduler, cola por prioridad, presupuesto por tick, aplazamiento de tareas pesadas bajo carga y recuperación gradual.
