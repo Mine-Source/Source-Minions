@@ -63,22 +63,22 @@ final class BentoBoxHook {
 
     boolean canBuild(Player player, Block block) throws ReflectiveOperationException {
         Object user = userByPlayer.invoke(null, player);
-        return allowed(user, player.getUniqueId(), block.getLocation(), breakBlocks)
-                && allowed(user, player.getUniqueId(), block.getLocation(), placeBlocks);
+        return allowed(user, block.getLocation(), breakBlocks)
+                && allowed(user, block.getLocation(), placeBlocks);
     }
 
     boolean canBuild(UUID owner, Block block) throws ReflectiveOperationException {
         Object user = userByUuid.invoke(null, owner);
-        return allowed(user, owner, block.getLocation(), breakBlocks)
-                && allowed(user, owner, block.getLocation(), placeBlocks);
+        return allowed(user, block.getLocation(), breakBlocks)
+                && allowed(user, block.getLocation(), placeBlocks);
     }
 
     boolean canAccessContainer(UUID owner, Block block) throws ReflectiveOperationException {
         Object user = userByUuid.invoke(null, owner);
-        return allowed(user, owner, block.getLocation(), container);
+        return allowed(user, block.getLocation(), container);
     }
 
-    private boolean allowed(Object user, UUID owner, Location location, Object flag)
+    private boolean allowed(Object user, Location location, Object flag)
             throws ReflectiveOperationException {
         Optional<?> island = (Optional<?>) getIslandAt.invoke(islandsManager, location);
         if (island.isPresent()) {
