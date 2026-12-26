@@ -27,6 +27,15 @@ public final class ProtectionService {
         this.plugin = plugin;
     }
 
+    /** Drops cached third-party API objects after configuration/plugin reloads. */
+    public void reload() {
+        worldGuard = null;
+        griefPrevention = null;
+        bentoBox = null;
+        superiorSkyblock = null;
+        warningLogged = false;
+    }
+
     public boolean canBuild(Player player, Block block) {
         if (!anyEnabled()) return true;
         try {
