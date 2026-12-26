@@ -33,6 +33,7 @@ public final class Settings {
     public boolean debug;
     public int baseSlots, maxSlots, discoveriesPerSlot, discoverySlotCap;
     public int areaRadius, upgradeSlots, maxPerChunk;
+    public final Map<String, Integer> maxPerWorld = new LinkedHashMap<>();
     public boolean allowTransfer, workWhileOwnerOffline, protectWorkBlocks, remoteMenuAccess, standShowName;
     public Set<String> enabledWorlds = new HashSet<>();
     public Set<String> disabledWorlds = new HashSet<>();
@@ -87,6 +88,15 @@ public final class Settings {
         range(c.getInt("minions.area-radius", 2), 1, 3, "config.yml: minions.area-radius");
         range(c.getInt("minions.upgrade-slots", 2), 0, 3, "config.yml: minions.upgrade-slots");
         range(c.getInt("minions.max-per-chunk", 16), 1, 1000, "config.yml: minions.max-per-chunk");
+        ConfigurationSection worldLimits = c.getConfigurationSection("minions.max-per-world");
+        if (c.contains("minions.max-per-world") && worldLimits == null) {
+            throw new IllegalArgumentException("config.yml: minions.max-per-world must be a section of world-name: limit");
+        }
+        if (worldLimits != null) {
+            for (String world : worldLimits.getKeys(false)) {
+                integerValue(worldLimits, world, 0, 10000, "config.yml: minions.max-per-world." + world);
+            }
+        }
         decimal(c.getDouble("offline.max-hours", 24), 0, 720, "config.yml: offline.max-hours");
         decimal(c.getDouble("offline.min-gap-seconds", 20), 0, 86400, "config.yml: offline.min-gap-seconds");
         decimal(c.getDouble("limits.min-delay-seconds", 1.5), 0.2, 3600, "config.yml: limits.min-delay-seconds");
@@ -388,6 +398,13 @@ public final class Settings {
         protectWorkBlocks = c.getBoolean("minions.protect-work-blocks", true);
         remoteMenuAccess = c.getBoolean("minions.remote-menu-access", true);
         maxPerChunk = c.getInt("minions.max-per-chunk", 16);
+        maxPerWorld.clear();
+        ConfigurationSection worldLimits = c.getConfigurationSection("minions.max-per-world");
+        if (worldLimits != null) {
+            for (String world : worldLimits.getKeys(false)) {
+                maxPerWorld.put(world.toLowerCase(Locale.ROOT), worldLimits.getInt(world));
+            }
+        }
         standShowName = c.getBoolean("minions.stand-show-name", true);
         enabledWorlds = lowerSet(c.getStringList("minions.enabled-worlds"));
         disabledWorlds = lowerSet(c.getStringList("minions.disabled-worlds"));
