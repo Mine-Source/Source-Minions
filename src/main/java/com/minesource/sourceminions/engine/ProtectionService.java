@@ -20,6 +20,7 @@ public final class ProtectionService {
     private WorldGuardHook worldGuard;
     private GriefPreventionHook griefPrevention;
     private BentoBoxHook bentoBox;
+    private SuperiorSkyblockHook superiorSkyblock;
     private boolean warningLogged;
 
     public ProtectionService(SourceMinionsPlugin plugin) {
@@ -31,7 +32,8 @@ public final class ProtectionService {
         try {
             if (worldGuardEnabled() && !worldGuard().canBuild(player, block)) return false;
             if (griefPreventionEnabled() && !griefPrevention().canBuild(player, block)) return false;
-            return !bentoBoxEnabled() || bentoBox().canBuild(player, block);
+            if (bentoBoxEnabled() && !bentoBox().canBuild(player, block)) return false;
+            return !superiorSkyblockEnabled() || superiorSkyblock().canPlace(player.getUniqueId(), block);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             warn(ex);
             return false;
@@ -59,6 +61,7 @@ public final class ProtectionService {
             WorldGuardHook wg = worldGuardEnabled() ? worldGuard() : null;
             GriefPreventionHook gp = griefPreventionEnabled() ? griefPrevention() : null;
             BentoBoxHook bb = bentoBoxEnabled() ? bentoBox() : null;
+            SuperiorSkyblockHook ss = superiorSkyblockEnabled() ? superiorSkyblock() : null;
             for (int i = 0; i < Area.spotCount(minion.radius); i++) {
                 Block block = Area.spot(world, minion, i);
                 if (wg != null && !wg.canBuild(minion.owner, block)) {
@@ -70,6 +73,10 @@ public final class ProtectionService {
                     return false;
                 }
                 if (bb != null && !bb.canBuild(minion.owner, block)) {
+                    minion.protectionAllowed = false;
+                    return false;
+                }
+                if (ss != null && !ss.canWork(minion.owner, block)) {
                     minion.protectionAllowed = false;
                     return false;
                 }
@@ -88,7 +95,8 @@ public final class ProtectionService {
         try {
             if (worldGuardEnabled() && !worldGuard().canAccessContainer(minion.owner, block)) return false;
             if (griefPreventionEnabled() && !griefPrevention().canAccessContainer(minion.owner, block)) return false;
-            return !bentoBoxEnabled() || bentoBox().canAccessContainer(minion.owner, block);
+            if (bentoBoxEnabled() && !bentoBox().canAccessContainer(minion.owner, block)) return false;
+            return !superiorSkyblockEnabled() || superiorSkyblock().canAccessContainer(minion.owner, block);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             warn(ex);
             return false;
@@ -96,7 +104,7 @@ public final class ProtectionService {
     }
 
     private boolean anyEnabled() {
-        return worldGuardEnabled() || griefPreventionEnabled() || bentoBoxEnabled();
+        return worldGuardEnabled() || griefPreventionEnabled() || bentoBoxEnabled() || superiorSkyblockEnabled();
     }
 
     private boolean worldGuardEnabled() {
@@ -114,6 +122,11 @@ public final class ProtectionService {
         return plugin.settings().bentoBoxEnabled && dependency != null && dependency.isEnabled();
     }
 
+    private boolean superiorSkyblockEnabled() {
+        Plugin dependency = Bukkit.getPluginManager().getPlugin("SuperiorSkyblock2");
+        return plugin.settings().superiorSkyblockEnabled && dependency != null && dependency.isEnabled();
+    }
+
     private WorldGuardHook worldGuard() {
         if (worldGuard == null) worldGuard = new WorldGuardHook();
         return worldGuard;
@@ -127,6 +140,11 @@ public final class ProtectionService {
     private BentoBoxHook bentoBox() throws ReflectiveOperationException {
         if (bentoBox == null) bentoBox = new BentoBoxHook();
         return bentoBox;
+    }
+
+    private SuperiorSkyblockHook superiorSkyblock() throws ReflectiveOperationException {
+        if (superiorSkyblock == null) superiorSkyblock = new SuperiorSkyblockHook();
+        return superiorSkyblock;
     }
 
     private void warn(Throwable error) {
