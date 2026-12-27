@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Latest CI-verified code checkpoint `e855951` compiled successfully in GitHub Actions (run #340, JDK 21 build and artifact upload), including the BentoBox, SuperiorSkyblock2 and Lands adapters, configurable economy sale multipliers and the asynchronous global sales ledger. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Latest CI-verified code checkpoint `6a63801` compiled successfully in GitHub Actions (run #343, JDK 21 build and artifact upload), including the BentoBox, SuperiorSkyblock2 and Lands adapters, configurable economy sale multipliers, asynchronous global sales ledger and all-slot prevalidation before vault clearing. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
