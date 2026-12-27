@@ -40,6 +40,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 /** /minions and all of its sub-commands. Every text comes from the language files (cmd.* keys). */
@@ -526,6 +532,49 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    /** Persist an admin edit atomically and roll the file back if the staged reload is rejected. */
+    private boolean saveAdminConfig(CommandSender sender, File file, YamlConfiguration yaml) {
+        Path target = file.toPath();
+        byte[] previous = null;
+        boolean existed = Files.exists(target);
+        try {
+            if (existed) previous = Files.readAllBytes(target);
+            writeAdminBytesAtomically(target, yaml.saveToString().getBytes(StandardCharsets.UTF_8));
+            plugin.reloadAll();
+            return true;
+        } catch (Exception ex) {
+            try {
+                if (existed && previous != null) {
+                    writeAdminBytesAtomically(target, previous);
+                } else {
+                    Files.deleteIfExists(target);
+                }
+            } catch (IOException rollback) {
+                ex.addSuppressed(rollback);
+                plugin.getLogger().severe("Could not roll back failed admin config edit at " + target
+                        + "; restore the configuration from backup before restarting.");
+            }
+            plugin.getLogger().warning("Could not apply admin configuration edit: " + ex.getMessage());
+            plugin.lang().send(sender, "cmd.reload-failed", "error", String.valueOf(ex.getMessage()));
+            return false;
+        }
+    }
+
+    private static void writeAdminBytesAtomically(Path target, byte[] bytes) throws IOException {
+        Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
+        try {
+            Files.write(temporary, bytes, java.nio.file.StandardOpenOption.CREATE,
+                    java.nio.file.StandardOpenOption.TRUNCATE_EXISTING, java.nio.file.StandardOpenOption.WRITE);
+            try {
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
     private YamlConfiguration loadAdminYaml(File file) throws java.io.IOException, org.bukkit.configuration.InvalidConfigurationException {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.load(file);
@@ -575,8 +624,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         yaml.set("minions.enabled-worlds", enabled);
         yaml.set("minions.disabled-worlds", disabled);
         try {
-            yaml.save(file);
-            plugin.reloadAll();
+            if (!saveAdminConfig(sender, file, yaml)) return;
             plugin.lang().send(sender, "cmd.admin-world-updated", "world", world, "action", action);
         } catch (Exception ex) {
             plugin.getLogger().warning("Could not update world rules: " + ex.getMessage());
@@ -614,6 +662,10 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (action.equals("disable")) {
+            if (plugin.types().get(id) != null && plugin.types().size() <= 1) {
+                plugin.lang().send(sender, "cmd.admin-type-last");
+                return;
+            }
             boolean inUse = plugin.minions().all().stream().anyMatch(m -> m.typeId.equalsIgnoreCase(id));
             if (inUse) {
                 plugin.lang().send(sender, "cmd.admin-type-in-use", "type", id);
@@ -622,8 +674,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         }
         yaml.set("types." + id + ".enabled", action.equals("enable"));
         try {
-            yaml.save(file);
-            plugin.reloadAll();
+            if (!saveAdminConfig(sender, file, yaml)) return;
             plugin.lang().send(sender, "cmd.admin-type-updated", "type", id, "action", action);
         } catch (Exception ex) {
             plugin.getLogger().warning("Could not update minion type: " + ex.getMessage());
