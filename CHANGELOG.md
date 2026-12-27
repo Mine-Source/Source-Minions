@@ -11,6 +11,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 - Safe single/bulk admin repair for malformed minion metadata without shrinking or deleting storage.
 - Optional per-owner per-chunk placement cap alongside per-player world caps.
 - Paginated admin minion overview with read-only inspection and teleport shortcuts.
+- Admin commands to list/allow/deny worlds and list/enable/disable minion types; disabled types remain visible for re-enabling.
 - Optional WorldGuard region checks for minion placement, automation work areas and linked-container access.
 - Optional Vault manual sales and configurable per-player per-world placement limits.
 - Optional Vault manual and automatic minion sales: configurable prices, tax, fill threshold and payout cap; owner payout and inventory-safe failure handling; disabled by default.
@@ -21,6 +22,9 @@ All notable changes to SourceMinions are documented here. This project follows S
 
 ### Changed
 - DROP spawn-hook exceptions no longer abort the scheduler tick; successfully spawned stacks remain acknowledged and the unspawned remainder is retried.
+- Admin YAML edits now use atomic replacement and restore the previous file if staged reload fails; disabling the final enabled minion type is blocked.
+- Player-data startup fails closed on unreadable files/backups instead of treating I/O errors as missing data and quarantining valid files.
+- Failed scheduler catch-ups retry with bounded exponential backoff; successful work resets consecutive error counts.
 - Update checker now has bounded HTTP response handling, lifecycle-safe scheduling, overlap protection and SemVer-aware comparisons.
 - GitHub Actions now creates releases only from explicit version tags (v*).
 - Player data format 2 persists overflow drops; format 1 remains readable.
