@@ -22,6 +22,18 @@ import java.util.Map;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.logging.Level;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Optional, reflection-based Vault bridge. SourceMinions has no compile-time or runtime hard
@@ -51,13 +63,29 @@ public final class EconomyService {
     private boolean providerWarningLogged;
     private EconomyProvider cachedProvider;
     private long providerCheckedAt;
+    private boolean ledgerEnabled = true;
+    private final ThreadPoolExecutor ledgerWriter;
+    private final AtomicBoolean ledgerWarningLogged = new AtomicBoolean();
 
     public EconomyService(SourceMinionsPlugin plugin) {
         this.plugin = plugin;
+        this.ledgerWriter = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
+                new ArrayBlockingQueue<>(2048), task -> {
+                    Thread thread = new Thread(task, "SourceMinions-EconomyLedger");
+                    thread.setDaemon(false);
+                    return thread;
+                }, new ThreadPoolExecutor.AbortPolicy());
     }
 
     public static void validate(SourceMinionsPlugin plugin) {
         YamlConfiguration yaml = ConfigFiles.load(plugin, "economy.yml");
+        ConfigurationSection ledger = yaml.getConfigurationSection("ledger");
+        if (yaml.contains("ledger") && ledger == null) {
+            throw new IllegalArgumentException("economy.yml: ledger must be a section");
+        }
+        if (ledger != null && ledger.contains("enabled") && !(ledger.get("enabled") instanceof Boolean)) {
+            throw new IllegalArgumentException("economy.yml: ledger.enabled must be true or false");
+        }
         if (yaml.contains("enabled") && !(yaml.get("enabled") instanceof Boolean)) {
             throw new IllegalArgumentException("economy.yml: enabled must be true or false");
         }
@@ -138,6 +166,7 @@ public final class EconomyService {
             }
         }
         enabled = yaml.getBoolean("enabled", false);
+        ledgerEnabled = yaml.getBoolean("ledger.enabled", true);
         taxPercent = BigDecimal.valueOf(yaml.getDouble("tax-percent", 0));
         maxPayout = BigDecimal.valueOf(yaml.getDouble("max-payout-per-sale", 1_000_000));
         autoSellEnabled = yaml.getBoolean("auto-sell.enabled", false);
@@ -240,7 +269,64 @@ public final class EconomyService {
                 + ":tax=" + tax.toPlainString() + ":multiplier=" + multiplier.toPlainString()
                 + ":net=" + net.toPlainString());
         plugin.store().markDirty(minion.owner);
+        if (ledgerEnabled) {
+            String record = System.currentTimeMillis() + "," + minion.id + "," + minion.owner + ","
+                    + itemCount + "," + gross.toPlainString() + "," + tax.toPlainString() + ","
+                    + multiplier.toPlainString() + "," + net.toPlainString() + "\n";
+            try {
+                ledgerWriter.execute(() -> appendLedger(record));
+            } catch (RejectedExecutionException ex) {
+                warnLedger("Economy ledger queue is full; sale remains recorded in minion history.", ex);
+            }
+        }
         return new SaleResult(Status.OK, itemCount, gross.doubleValue(), tax.doubleValue(), net.doubleValue());
+    }
+
+    /**
+     * Drains the bounded audit queue before the plugin's player-data store is shut down.
+     * The ledger is best-effort and is not an atomic transaction with Vault or player data.
+     */
+    public void shutdown() {
+        ledgerWriter.shutdown();
+        try {
+            if (!ledgerWriter.awaitTermination(5, TimeUnit.SECONDS)) {
+                int abandoned = ledgerWriter.shutdownNow().size();
+                plugin.getLogger().severe("Economy ledger shutdown timed out; " + abandoned
+                        + " queued audit records were not written.");
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            ledgerWriter.shutdownNow();
+            plugin.getLogger().warning("Interrupted while draining the economy ledger.");
+        }
+    }
+
+    private void appendLedger(String record) {
+        Path file = plugin.getDataFolder().toPath().resolve("data").resolve("economy-transactions.csv");
+        try {
+            Files.createDirectories(file.getParent());
+            boolean writeHeader = !Files.exists(file) || Files.size(file) == 0;
+            try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE,
+                    StandardOpenOption.WRITE, StandardOpenOption.APPEND)) {
+                if (writeHeader) writeLedgerBytes(channel,
+                        "timestamp_ms,minion_id,owner_uuid,item_count,gross,tax,multiplier,net\n");
+                writeLedgerBytes(channel, record);
+                channel.force(false);
+            }
+        } catch (IOException | RuntimeException ex) {
+            warnLedger("Could not append data/economy-transactions.csv; per-minion sale history remains available.", ex);
+        }
+    }
+
+    private static void writeLedgerBytes(FileChannel channel, String value) throws IOException {
+        ByteBuffer buffer = StandardCharsets.UTF_8.encode(value);
+        while (buffer.hasRemaining()) channel.write(buffer);
+    }
+
+    private void warnLedger(String message, Throwable error) {
+        if (ledgerWarningLogged.compareAndSet(false, true)) {
+            plugin.getLogger().log(Level.WARNING, message, error);
+        }
     }
 
     private static void validateMultiplierSection(ConfigurationSection section, String path, boolean typeIds) {

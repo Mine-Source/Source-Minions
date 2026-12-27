@@ -2,6 +2,11 @@
 # When disabled or Vault/a provider is unavailable, minions work normally.
 enabled: false
 
+# Append successful sales to a global audit ledger (does not affect Vault payout).
+# File: plugins/SourceMinions/data/economy-transactions.csv
+ledger:
+  enabled: true
+
 # Percentage removed from the gross value before the owner is paid (0-100).
 tax-percent: 0.0
 

@@ -93,7 +93,8 @@ Latest CI-verified code checkpoint `f80bd53` compiled successfully in GitHub Act
 - Existing smelting and compacting rules remain configurable in `upgrades.yml`.
 - Automatic selling is now configurable under economy.yml (disabled by default), with a per-minion interval and minimum occupied-slot threshold. It runs after live production actions, shares the same one-deposit/clear-on-success transaction path, and credits owners even while offline. Offline catch-up does not invoke external economy transactions; accumulated items remain available for manual sale.
 - Implemented: multiplicador global, multiplicadores por perfil de automatización y por tipo de minion; se combinan multiplicativamente antes del impuesto y se aplican a ventas manuales y automáticas. Los valores se validan estrictamente (0.01–100) y los perfiles deben existir. Los tipos no configurados usan 1.0. Verificado por CI #334.
-- Remaining: configurable tax destinations, global transaction ledger and runtime checks with/without Vault.
+- Added a bounded asynchronous append-only CSV audit ledger at plugins/SourceMinions/data/economy-transactions.csv. It records successful sales (timestamp, minion, owner UUID, item count, gross, tax, multiplier and net), drains on shutdown and never performs file I/O on the server thread. The ledger is best-effort, independent of Vault payout, and not atomic with Vault/player-file persistence.
+- Remaining: configurable tax destinations and runtime checks with/without Vault.
 - Acceptance: disabled/missing integrations never prevent startup; prices and payouts are validated; failed transactions cannot consume resources.
 
 ### B4. Server protection integrations — IN PROGRESS

@@ -47,14 +47,15 @@
 - Pendiente: límites por isla y UX de listas negras. Sin pruebas de servidor. El límite global por chunk sigue aplicándose además del límite opcional por propietario.
 
 ## Economía B3
-- Añadidos multiplicadores combinables globales, por perfil y por tipo en `economy.yml`; afectan ventas manuales y automáticas antes del impuesto. Valores validados y predeterminados a 1.0. CI pendiente.
+- Añadidos multiplicadores combinables globales, por perfil y por tipo en economy.yml; afectan ventas manuales y automáticas antes del impuesto. Valores validados y predeterminados a 1.0. CI #334.
+- Ledger global CSV asíncrono y acotado en data/economy-transactions.csv; registra ventas confirmadas con propietario, minion, importes e impuesto; drena al apagar. Es auditoría best-effort, no transacción atómica con Vault.
 - Puente opcional a Vault por Bukkit ServicesManager/reflection, sin dependencia compilada ni obligatoria; Vault solo aparece como softdepend.
 - `economy.yml` separado, con validación estricta, precios por material, impuesto porcentual y tope por venta; desactivado por defecto.
 - Venta manual desde GUI o `/minions sell <id-minion>`; solo dueño, abona al dueño y vende únicamente materiales de producción sin metadata.
 - Se deposita una sola transacción por venta y solo se vacían los slots después de que el proveedor confirma éxito. Si Vault falta, falla o rechaza el pago, los objetos permanecen.
 - Registro resumido de ventas en el historial del minion; textos ES/EN y recarga incluidos. Existe una ventana de duplicación si el servidor cae después de que Vault confirme el pago pero antes de guardar durablemente el almacén vacío; no se promete semántica exactly-once.
 - Auto-venta configurable (apagada por defecto), limitada por intervalo y porcentaje de almacén ocupado; se ejecuta tras producción live y también acredita al dueño offline. El catch-up offline no llama proveedores externos.
-- Pendiente: multiplicadores por perfil/tipo, destinos de impuestos, ledger global y validación runtime con/sin Vault. No se han ejecutado pruebas de servidor.
+- Pendiente: destinos de impuestos y validación runtime con/sin Vault. No se han ejecutado pruebas de servidor.
 
 ## Sistema de mejoras B2
 - Presets con nombre configurables en `upgrades.yml`; validación estricta de ID, cantidad, referencias, duplicados y grupos exclusivos.

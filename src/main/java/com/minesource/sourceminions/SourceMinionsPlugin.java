@@ -156,6 +156,9 @@ public final class SourceMinionsPlugin extends JavaPlugin {
         if (recipes != null) {
             recipes.unregisterAll();
         }
+        if (economy != null) {
+            economy.shutdown();
+        }
         if (store != null) {
             store.shutdown();
         }
