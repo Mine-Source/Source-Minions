@@ -541,7 +541,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         }
         String action = args[2].toLowerCase(Locale.ROOT);
         String world = args[3].trim().toLowerCase(Locale.ROOT);
-        if (!world.matches("[a-z0-9_\\-]{1,64}")) {
+        if (!world.matches("[a-z0-9_.-]{1,64}")) {
             plugin.lang().send(sender, "cmd.number-invalid");
             return;
         }
