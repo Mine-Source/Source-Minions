@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Latest CI-verified code checkpoint `50729ae` compiled successfully in GitHub Actions (run #347, JDK 21 build and artifact upload), including the BentoBox, SuperiorSkyblock2 and Lands adapters, configurable economy sale multipliers, asynchronous global sales ledger, all-slot prevalidation before vault clearing and optional per-owner island limits. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run #373, JDK 21 build and artifact upload), including the BentoBox, SuperiorSkyblock2 and Lands adapters, configurable economy sale multipliers, asynchronous global sales ledger, all-slot prevalidation before vault clearing and optional per-owner island limits. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -116,7 +116,7 @@ Latest CI-verified code checkpoint `50729ae` compiled successfully in GitHub Act
 - Added a paginated administrator GUI listing all minions. Left-click opens a read-only inspection menu; right-click teleports to a placed minion. Admins receive VIEW access only, not collection, insertion or upgrade rights.
 - Added /minions admin repair [id] (or no ID for all records): normalizes invalid fuel metadata, tier/radius bounds, orphaned fuel duration and invalid pending-drop entries. Storage is only expanded, never deleted or shrunk. Changed records are logged and marked dirty; reload also persists sanitization changes.
 - Added optional per-owner island cap via BentoBox or SuperiorSkyblock2 (minions.max-per-island, 0 disables). Island identity is resolved from stored coordinates without loading chunks; API failures fail closed for placement. CI-verified in run #346.
-- Added `/minions admin world list|allow|deny <world>` to manage the existing allowlist/denylist without manual YAML edits. `/minions admin type list|enable|disable <type>` toggles the existing `enabled` field; disabling is refused while any stored minion uses that type. Changes are persisted and applied through the transactional reload, with ES/EN messages. Runtime command/persistence validation remains pending.
+- Added `/minions admin world list|allow|deny <world>` to manage the existing allowlist/denylist without manual YAML edits. `/minions admin type list|enable|disable <type>` toggles the existing `enabled` field; disabling is refused while any stored minion uses that type. Changes are persisted through atomic file replacement and applied through the staged reload; a rejected reload restores the previous file. The list includes disabled types so they can be re-enabled, and disabling the last enabled type is blocked. ES/EN messages and JDK 21 CI run #373 are verified; runtime command/persistence validation remains pending.
 - Acceptance: invalid world cap configuration fails before startup/reload commit; operators can locate and diagnose minions through commands.
 
 ## Track C — differentiation (1.3.x+)
@@ -147,7 +147,7 @@ Latest CI-verified code checkpoint `50729ae` compiled successfully in GitHub Act
 ## Track D — reliability and scale (required before stable production claims)
 
 - Resolve all known correctness issues, including offline overflow.
-- Validate save/load, backup recovery, corrupt files and shutdown persistence. Startup now fails closed if the player-data directory cannot be enumerated, rather than proceeding with an empty store; runtime recovery/restart validation remains pending.
+- Validate save/load, backup recovery, corrupt files and shutdown persistence. Startup now fails closed if the player-data directory cannot be enumerated or a player/backup file cannot be read, rather than treating I/O failure as a missing/corrupt file; runtime recovery/restart validation remains pending. Failed scheduler catch-ups retry with bounded exponential backoff, and consecutive error counters reset after successful work.
 - Measure scheduler cost with increasing minion counts and report reproducible results.
 - Verify chunk-unload/load and server restart behaviour.
 - Verify supported Paper and Spigot versions; do not claim Folia support until scheduler and entity/world access are implemented with Folia-safe schedulers.
