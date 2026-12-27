@@ -27,6 +27,7 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.stream.Stream;
 
@@ -47,6 +48,8 @@ public final class DataStore {
     private final Path dir;
     private final Map<UUID, PlayerData> players = new HashMap<>();
     private final Set<UUID> dirty = new LinkedHashSet<>();
+    // A recovered .bak is already the known-good backup; never replace it with the corrupt main file.
+    private final Set<UUID> recoveredFromBackup = ConcurrentHashMap.newKeySet();
     private final ArrayDeque<UUID> pendingSave = new ArrayDeque<>();
     private final ExecutorService io;
     private BukkitTask saveTask;
@@ -200,6 +203,7 @@ public final class DataStore {
                 pd = tryParse(codec, raw.bak(), raw.uuid(), "backup");
                 if (pd != null) {
                     plugin.getLogger().warning("Recovered " + raw.uuid() + " from its .bak backup.");
+                    recoveredFromBackup.add(raw.uuid());
                     markDirty(raw.uuid());
                 }
             }
@@ -301,10 +305,11 @@ public final class DataStore {
         String yaml = codec().serialize(pd);
         boolean empty = pd.isEmptyData();
         boolean backups = plugin.settings().keepBackups;
-        io.execute(() -> write(id, yaml, backups, empty));
+        boolean preserveBackup = recoveredFromBackup.contains(id);
+        io.execute(() -> write(id, yaml, backups, empty, preserveBackup));
     }
 
-    private void write(UUID id, String yaml, boolean backups, boolean emptySnapshot) {
+    private void write(UUID id, String yaml, boolean backups, boolean emptySnapshot, boolean preserveBackup) {
         long t0 = System.nanoTime();
         Path file = dir.resolve(id + ".yml");
         Path tmp = dir.resolve(id + ".yml.tmp");
@@ -317,12 +322,13 @@ public final class DataStore {
             }
 
             writeDurably(tmp, yaml);
-            if (backups && Files.exists(file)) {
+            if (backups && Files.exists(file) && !preserveBackup) {
                 Files.copy(file, backupTmp, StandardCopyOption.REPLACE_EXISTING);
                 forceFile(backupTmp);
                 moveReplacing(backupTmp, backup);
             }
             moveReplacing(tmp, file);
+            if (preserveBackup) recoveredFromBackup.remove(id);
             filesWritten++;
             lastWriteMs = (System.nanoTime() - t0) / 1_000_000L;
         } catch (IOException ex) {
