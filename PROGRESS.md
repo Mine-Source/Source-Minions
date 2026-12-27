@@ -114,4 +114,11 @@
 - Sin pruebas de servidor, simulaciones ni benchmarks, conforme a la restricción vigente.
 - Próxima revisión de código pendiente: adaptadores de protección y eventos de mundo/chunk, ciclo completo de apagado/recarga, menús y comandos administrativos; después, consolidar cualquier corrección demostrada en un único checkpoint y volver a exigir CI verde.
 
-- Checkpoint actual: rama `work/update-system-v1`, HEAD `8d67851`; 392 commits ahead y 0 behind `main` según la última comparación; `main` intacta; no se ha abierto ningún PR.
+- Checkpoint actual: rama `work/update-system-v1`, HEAD `84ba352`; `main` intacta; no se ha abierto ningún PR.
+
+
+## Auditoría de eventos de mundo — 2026-12-27
+- Corregido un defecto de integridad en WorldListener: cuando protectWorkBlocks=false, las explosiones destruían bloques de trabajo pero no limpiaban placedMask ni el índice workBlocks. Ahora el listener libera únicamente los bloques que permanecen en la lista final de destrucción, actualiza el registro del minion y evita referencias obsoletas.
+- Cuando protectWorkBlocks=true, los bloques se eliminan de la lista en prioridad HIGHEST; los handlers MONITOR solo observan y nunca modifican el evento.
+- Commit de código: 84ba35257ef8f2affd5f342135b7e52170cf1be3.
+- CI #393 verificó el HEAD anterior 8d67851. No se ha confirmado una ejecución CI para los commits creados mediante la actualización de contenidos; por tanto, el cambio de explosiones queda pendiente de compilación automatizada. No se ha ejecutado ninguna prueba de servidor.
