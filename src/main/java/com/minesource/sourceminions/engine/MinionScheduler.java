@@ -293,6 +293,7 @@ public final class MinionScheduler implements Runnable {
             Outcome o;
             try {
                 o = plugin.runner().act(m, t, now);
+                errors.remove(m.id);
             } catch (RuntimeException ex) {
                 fail(m, ex);
                 schedule(m, now + delay);
