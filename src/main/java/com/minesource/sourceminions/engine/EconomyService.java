@@ -254,16 +254,21 @@ public final class EconomyService {
         }
         if (!deposited) return SaleResult.of(Status.FAILED);
 
-        // The deposit succeeded. Only now clear the exact priced slots from the vault.
+        // Verify every slot before mutating any of them. If a provider callback changed the vault
+        // during deposit, retain the complete contents rather than partially clearing the sale.
         for (Map.Entry<Integer, Integer> entry : soldSlots.entrySet()) {
             ItemStack current = minion.vault.get(entry.getKey());
-            if (current != null && current.getAmount() == entry.getValue()) {
-                minion.vault.set(entry.getKey(), null);
-            } else {
+            if (current == null || current.getAmount() != entry.getValue()
+                    || current.hasItemMeta() || !prices.containsKey(current.getType())) {
                 plugin.getLogger().severe("Minion vault changed during economy sale for " + minion.id
-                        + "; payout was made but a slot no longer matched.");
+                        + "; payout was made but no vault slots were cleared. Manual reconciliation is required.");
+                minion.log("sell-reconciliation-required");
+                plugin.store().markDirty(minion.owner);
                 return SaleResult.of(Status.FAILED);
             }
+        }
+        for (Integer slot : soldSlots.keySet()) {
+            minion.vault.set(slot, null);
         }
         minion.log("sell:items=" + itemCount + ":gross=" + gross.toPlainString()
                 + ":tax=" + tax.toPlainString() + ":multiplier=" + multiplier.toPlainString()
