@@ -134,7 +134,7 @@ public final class DataStore {
                         // not a player file
                     }
                 }
-            } catch (IOException ex) {
+            } catch (IOException | SecurityException ex) {
                 plugin.getLogger().log(Level.SEVERE,
                         "Cannot list player files. Refusing startup to avoid running with an empty player store.", ex);
                 try {
@@ -151,12 +151,13 @@ public final class DataStore {
         });
     }
 
-    private static String readQuiet(Path p) {
-        try {
-            return Files.exists(p) ? Files.readString(p, StandardCharsets.UTF_8) : null;
-        } catch (IOException ex) {
+    private static String readQuiet(Path p) throws IOException {
+        // Distinguish a genuinely absent backup from an unreadable file. Treating an IO
+        // failure as "missing" could quarantine a valid player file after a transient error.
+        if (Files.notExists(p)) {
             return null;
         }
+        return Files.readString(p, StandardCharsets.UTF_8);
     }
 
     private void startParsing(ArrayDeque<Raw> queue, Runnable onDone, int total) {
