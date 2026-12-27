@@ -2,6 +2,7 @@ package com.minesource.sourceminions.manager;
 
 import com.minesource.sourceminions.SourceMinionsPlugin;
 import com.minesource.sourceminions.config.Settings;
+import com.minesource.sourceminions.engine.ProtectionService;
 import com.minesource.sourceminions.item.ItemFactory;
 import com.minesource.sourceminions.model.BlockKey;
 import com.minesource.sourceminions.model.ChunkKey;
@@ -35,7 +36,7 @@ import java.util.UUID;
 public final class MinionManager {
 
     public enum PlaceResult {
-        OK, NO_PERMISSION, TYPE_UNKNOWN, WORLD_DISABLED, PROTECTED, SLOT_LIMIT, WORLD_LIMIT, OWNER_CHUNK_LIMIT, CHUNK_LIMIT, OCCUPIED, DUPLICATE, NOT_OWNER, INVALID
+        OK, NO_PERMISSION, TYPE_UNKNOWN, WORLD_DISABLED, PROTECTED, SLOT_LIMIT, WORLD_LIMIT, OWNER_CHUNK_LIMIT, ISLAND_LIMIT, CHUNK_LIMIT, OCCUPIED, DUPLICATE, NOT_OWNER, INVALID
     }
 
     public enum Access { VIEW, COLLECT, INSERT, UPGRADE, OWNER }
@@ -288,6 +289,22 @@ public final class MinionManager {
                     if (existing.placed && w.getUID().equals(existing.worldId)) inWorld++;
                 }
                 if (inWorld >= worldLimit) return PlaceResult.WORLD_LIMIT;
+            }
+        }
+        if (!p.hasPermission("sourceminions.bypass.limit") && s.maxPerIsland > 0) {
+            ProtectionService.IslandLookup targetIsland = plugin.protection().islandAt(spot.getLocation());
+            if (targetIsland.failed()) return PlaceResult.PROTECTED;
+            if (targetIsland.key() != null) {
+                int islandCount = 0;
+                for (Minion existing : placer.minions.values()) {
+                    if (!existing.placed || !w.getUID().equals(existing.worldId)) continue;
+                    Location existingLocation = new Location(w,
+                            existing.x + 0.5, existing.y + 0.5, existing.z + 0.5);
+                    ProtectionService.IslandLookup existingIsland = plugin.protection().islandAt(existingLocation);
+                    if (existingIsland.failed()) return PlaceResult.PROTECTED;
+                    if (targetIsland.key().equals(existingIsland.key())) islandCount++;
+                }
+                if (islandCount >= s.maxPerIsland) return PlaceResult.ISLAND_LIMIT;
             }
         }
         ChunkKey ck = new ChunkKey(w.getUID(), spot.getX() >> 4, spot.getZ() >> 4);

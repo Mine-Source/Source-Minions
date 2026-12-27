@@ -38,6 +38,26 @@ public final class ProtectionService {
         warningLogged = false;
     }
 
+    public record IslandLookup(String key, boolean failed) { }
+
+    /** Resolves island identity from coordinates only; it never requests a chunk load. */
+    public IslandLookup islandAt(org.bukkit.Location location) {
+        try {
+            if (bentoBoxEnabled()) {
+                String key = bentoBox().islandKeyAt(location);
+                if (key != null) return new IslandLookup("bentobox:" + key, false);
+            }
+            if (superiorSkyblockEnabled()) {
+                String key = superiorSkyblock().islandKeyAt(location);
+                if (key != null) return new IslandLookup("superiorskyblock:" + key, false);
+            }
+            return new IslandLookup(null, false);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+            warn(ex);
+            return new IslandLookup(null, true);
+        }
+    }
+
     public boolean canBuild(Player player, Block block) {
         if (!anyEnabled()) return true;
         try {

@@ -44,7 +44,8 @@
 - Los límites por jugador/slots, globales por chunk, permisos y listas de mundos habilitados/deshabilitados ya existían.
 - Añadida GUI administrativa paginada con todos los minions; clic izquierdo abre inspección de solo lectura y clic derecho teletransporta al minion colocado. El permiso admin no concede recoger, insertar ni mejorar.
 - Añadido /minions admin repair [id] (sin ID repara todos): normaliza fuel inválido/duración huérfana, tier/radio y entradas inválidas de DROP pendiente; nunca elimina ni reduce almacenes. Registra y guarda los registros modificados; reload también persiste saneamientos.
-- Pendiente: límites por isla y UX de listas negras. Sin pruebas de servidor. El límite global por chunk sigue aplicándose además del límite opcional por propietario.
+- Añadido límite opcional por propietario y por isla mediante BentoBox o SuperiorSkyblock2 (minions.max-per-island, 0 desactivado). La identidad se consulta por coordenadas guardadas, sin forzar carga de chunks; los fallos de API bloquean la colocación. CI pendiente.
+- Pendiente: UX de listas negras. Sin pruebas de servidor. El límite global por chunk sigue aplicándose además de los límites opcionales por propietario.
 
 ## Economía B3
 - Añadidos multiplicadores combinables globales, por perfil y por tipo en economy.yml; afectan ventas manuales y automáticas antes del impuesto. Valores validados y predeterminados a 1.0. CI #334.

@@ -47,6 +47,8 @@ minions:
   max-per-chunk: 16
   # Optional per-owner cap inside each chunk (0 = disabled); the global cap above still applies.
   max-per-owner-per-chunk: 0
+  # Optional per-owner cap across a BentoBox or SuperiorSkyblock2 island (0 = disabled).
+  max-per-island: 0
   # Optional per-player caps by world name. Omit worlds to use the normal slot/chunk limits.
   # Example:
   # max-per-world:

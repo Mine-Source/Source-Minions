@@ -115,7 +115,8 @@ Latest CI-verified code checkpoint `6a63801` compiled successfully in GitHub Act
 - Existing admin diagnostics include /minions admin info, near, tp, open, wake and stands; no player YAML editing is required for common inspection/recovery.
 - Added a paginated administrator GUI listing all minions. Left-click opens a read-only inspection menu; right-click teleports to a placed minion. Admins receive VIEW access only, not collection, insertion or upgrade rights.
 - Added /minions admin repair [id] (or no ID for all records): normalizes invalid fuel metadata, tier/radius bounds, orphaned fuel duration and invalid pending-drop entries. Storage is only expanded, never deleted or shrunk. Changed records are logged and marked dirty; reload also persists sanitization changes.
-- Remaining: per-island caps/adapters and world/type blacklist UX.
+- Added optional per-owner island cap via BentoBox or SuperiorSkyblock2 (minions.max-per-island, 0 disables). Island identity is resolved from stored coordinates without loading chunks; API failures fail closed for placement. CI pending.
+- Remaining: world/type blacklist UX.
 - Acceptance: invalid world cap configuration fails before startup/reload commit; operators can locate and diagnose minions through commands.
 
 ## Track C — differentiation (1.3.x+)

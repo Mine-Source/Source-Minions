@@ -19,6 +19,7 @@ final class BentoBoxHook {
     private final Class<?> userClass;
     private final Class<?> flagClass;
     private final Method getIslandAt;
+    private final Method islandUniqueId;
     private final Method inWorld;
     private final Method userByUuid;
     private final Method userByPlayer;
@@ -50,6 +51,7 @@ final class BentoBoxHook {
                 "world.bentobox.bentobox.managers.IslandWorldManager", true, loader);
 
         getIslandAt = islandsManagerClass.getMethod("getIslandAt", Location.class);
+        islandUniqueId = islandClass.getMethod("getUniqueId");
         inWorld = iwmClass.getMethod("inWorld", World.class);
         userByUuid = userClass.getMethod("getInstance", UUID.class);
         userByPlayer = userClass.getMethod("getInstance", Player.class);
@@ -59,6 +61,14 @@ final class BentoBoxHook {
         breakBlocks = staticField(flagsClass, "BREAK_BLOCKS");
         placeBlocks = staticField(flagsClass, "PLACE_BLOCKS");
         container = staticField(flagsClass, "CONTAINER");
+    }
+
+    String islandKeyAt(Location location) throws ReflectiveOperationException {
+        if (!Boolean.TRUE.equals(inWorld.invoke(islandWorldManager, location.getWorld()))) return null;
+        Optional<?> island = (Optional<?>) getIslandAt.invoke(islandsManager, location);
+        if (island.isEmpty()) return null;
+        Object id = islandUniqueId.invoke(island.get());
+        return id == null ? null : id.toString();
     }
 
     boolean canBuild(Player player, Block block) throws ReflectiveOperationException {

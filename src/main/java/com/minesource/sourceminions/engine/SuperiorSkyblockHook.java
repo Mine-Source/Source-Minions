@@ -11,6 +11,7 @@ import java.util.UUID;
 final class SuperiorSkyblockHook {
 
     private final Method getIslandAt;
+    private final Method islandUniqueId;
     private final Method getPlayer;
     private final Method getPrivilege;
     private final Method hasPermission;
@@ -33,6 +34,7 @@ final class SuperiorSkyblockHook {
                 "com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer", true, loader);
 
         getIslandAt = api.getMethod("getIslandAt", Location.class);
+        islandUniqueId = islandClass.getMethod("getUniqueId");
         getPlayer = api.getMethod("getPlayer", UUID.class);
         getPrivilege = privilegeClass.getMethod("getByName", String.class);
         hasPermission = islandClass.getMethod("hasPermission", playerClass, privilegeClass);
@@ -43,6 +45,13 @@ final class SuperiorSkyblockHook {
         if (breakPrivilege == null || buildPrivilege == null || chestPrivilege == null) {
             throw new NoSuchMethodException("Required SuperiorSkyblock island privileges are unavailable");
         }
+    }
+
+    String islandKeyAt(Location location) throws ReflectiveOperationException {
+        Object island = getIslandAt.invoke(null, location);
+        if (island == null) return null;
+        Object id = islandUniqueId.invoke(island);
+        return id == null ? null : id.toString();
     }
 
     boolean canPlace(UUID owner, Block block) throws ReflectiveOperationException {
