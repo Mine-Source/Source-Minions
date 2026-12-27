@@ -282,8 +282,14 @@ public final class MinionScheduler implements Runnable {
                 try {
                     plugin.simulator().catchUp(m, now);
                     plugin.production().flushPendingDrops(m);
+                    errors.remove(m.id);
                 } catch (RuntimeException ex) {
                     fail(m, ex);
+                    if (!m.parked && m.placed && !m.queued) {
+                        int attempts = Math.max(1, errors.getOrDefault(m.id, 1));
+                        long retryDelay = Math.min(60_000L, 1_000L << Math.min(6, attempts - 1));
+                        schedule(m, now + retryDelay);
+                    }
                     continue;
                 }
                 spent += 1;
