@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Latest CI-verified code checkpoint `f80bd53` compiled successfully in GitHub Actions (run #338, JDK 21 build and artifact upload), including the BentoBox, SuperiorSkyblock2 and Lands adapters plus configurable economy sale multipliers. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Latest CI-verified code checkpoint `e855951` compiled successfully in GitHub Actions (run #340, JDK 21 build and artifact upload), including the BentoBox, SuperiorSkyblock2 and Lands adapters, configurable economy sale multipliers and the asynchronous global sales ledger. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -94,6 +94,7 @@ Latest CI-verified code checkpoint `f80bd53` compiled successfully in GitHub Act
 - Automatic selling is now configurable under economy.yml (disabled by default), with a per-minion interval and minimum occupied-slot threshold. It runs after live production actions, shares the same one-deposit/clear-on-success transaction path, and credits owners even while offline. Offline catch-up does not invoke external economy transactions; accumulated items remain available for manual sale.
 - Implemented: multiplicador global, multiplicadores por perfil de automatización y por tipo de minion; se combinan multiplicativamente antes del impuesto y se aplican a ventas manuales y automáticas. Los valores se validan estrictamente (0.01–100) y los perfiles deben existir. Los tipos no configurados usan 1.0. Verificado por CI #334.
 - Added a bounded asynchronous append-only CSV audit ledger at plugins/SourceMinions/data/economy-transactions.csv. It records successful sales (timestamp, minion, owner UUID, item count, gross, tax, multiplier and net), drains on shutdown and never performs file I/O on the server thread. The ledger is best-effort, independent of Vault payout, and not atomic with Vault/player-file persistence.
+- Added a bounded asynchronous append-only CSV audit ledger at plugins/SourceMinions/data/economy-transactions.csv. It records successful sales (timestamp, minion, owner UUID, item count, gross, tax, multiplier and net), drains on shutdown and never performs file I/O on the server thread. The ledger is best-effort, independent of Vault payout, and not atomic with Vault/player-file persistence. CI-verified in run #340.
 - Remaining: configurable tax destinations and runtime checks with/without Vault.
 - Acceptance: disabled/missing integrations never prevent startup; prices and payouts are validated; failed transactions cannot consume resources.
 

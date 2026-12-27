@@ -6,7 +6,7 @@
 - Workflow de GitHub Actions para compilar y publicar el JAR.
 
 ## Validación
-- GitHub Actions ha compilado con éxito los checkpoints indicados en sus ejecuciones; el último build verificado es el run #338 (JDK 21, build y artifact upload), commit `f80bd53`. La compilación no sustituye las pruebas runtime.
+- GitHub Actions ha compilado con éxito los checkpoints indicados en sus ejecuciones; el último build verificado es el run #340 (JDK 21, build y artifact upload), commit `e855951`. La compilación no sustituye las pruebas runtime.
 - No se han ejecutado pruebas de servidor, simulaciones de juego ni benchmarks. La compilación no demuestra todavía el comportamiento runtime.
 
 ## Trabajo de gestión de versiones (rama work/update-system-v1)
@@ -48,7 +48,7 @@
 
 ## Economía B3
 - Añadidos multiplicadores combinables globales, por perfil y por tipo en economy.yml; afectan ventas manuales y automáticas antes del impuesto. Valores validados y predeterminados a 1.0. CI #334.
-- Ledger global CSV asíncrono y acotado en data/economy-transactions.csv; registra ventas confirmadas con propietario, minion, importes e impuesto; drena al apagar. Es auditoría best-effort, no transacción atómica con Vault.
+- Ledger global CSV asíncrono y acotado en data/economy-transactions.csv; registra ventas confirmadas con propietario, minion, importes e impuesto; drena al apagar. Es auditoría best-effort, no transacción atómica con Vault. CI #340 verificado.
 - Puente opcional a Vault por Bukkit ServicesManager/reflection, sin dependencia compilada ni obligatoria; Vault solo aparece como softdepend.
 - `economy.yml` separado, con validación estricta, precios por material, impuesto porcentual y tope por venta; desactivado por defecto.
 - Venta manual desde GUI o `/minions sell <id-minion>`; solo dueño, abona al dueño y vende únicamente materiales de producción sin metadata.
