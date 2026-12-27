@@ -719,6 +719,8 @@
   - "&c/minions remove <id> &7- Elimina un minion"
   - "&c/minions admin <menu|info|perf|save|setslots|near|tp|open|wake|stands|repair>"
   - "&c/minions admin repair [id] &7- Repara metadatos seguros; sin borrar contenido"
+  - "&c/minions admin world <allow|deny|list> [mundo] &7- Gestiona restricciones de mundos"
+  - "&c/minions admin type <enable|disable|list> [tipo] &7- Gestiona tipos de minion"
   - "&c/minions admin menu &7- Vista global de minions; clic derecho para teletransportarte"
   "reloaded": "&aConfiguración recargada. Los datos y los minions activos no se han tocado."
   "reload-failed": "&cNo se pudo recargar: {error}"
