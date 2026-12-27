@@ -6,7 +6,7 @@
 - Workflow de GitHub Actions para compilar y publicar el JAR.
 
 ## Validación
-- GitHub Actions ha compilado con éxito los checkpoints indicados en sus ejecuciones; el último build verificado es el run #393 (JDK 21, build y artifact upload), sobre HEAD `8d6785175644d22d651f302d081bdbab7373d4e0`. La compilación no sustituye las pruebas runtime.
+- GitHub Actions ha compilado con éxito los checkpoints indicados en sus ejecuciones; el último build de código verificado es el run #400 (JDK 21, build y artifact upload), sobre HEAD `401ae19738eaa4a6dde434d4676429fd8bd872fc`. La compilación no sustituye las pruebas runtime. Los commits documentales posteriores no modifican código compilado.
 - No se han ejecutado pruebas de servidor, simulaciones de juego ni benchmarks. La compilación no demuestra todavía el comportamiento runtime.
 
 ## Trabajo de gestión de versiones (rama work/update-system-v1)
@@ -45,7 +45,7 @@
 - Añadida GUI administrativa paginada con todos los minions; clic izquierdo abre inspección de solo lectura y clic derecho teletransporta al minion colocado. El permiso admin no concede recoger, insertar ni mejorar.
 - Añadido /minions admin repair [id] (sin ID repara todos): normaliza fuel inválido/duración huérfana, tier/radio y entradas inválidas de DROP pendiente; nunca elimina ni reduce almacenes. Registra y guarda los registros modificados; reload también persiste saneamientos.
 - Añadido límite opcional por propietario y por isla mediante BentoBox o SuperiorSkyblock2 (minions.max-per-island, 0 desactivado). La identidad se consulta por coordenadas guardadas, sin forzar carga de chunks; los fallos de API bloquean la colocación. CI #346 verificado.
-- B5 UX de listas de mundos/tipos implementada: `/minions admin world list|allow|deny <mundo>` gestiona allowlist/denylist sin editar YAML manualmente; `/minions admin type list|enable|disable <tipo>` usa el flag `enabled` ya soportado por `minion-types.yml`. La desactivación se bloquea si existen minions registrados de ese tipo. Cambios aplicados mediante `reloadAll()` transaccional y mensajes ES/EN. La lista incluye también los tipos deshabilitados; no se permite desactivar el último tipo activo. Los YAML administrativos se escriben con reemplazo atómico y se restauran si la recarga falla. CI #393 correcto en HEAD `8d67851`; pendiente validar comandos y persistencia en servidor. El límite global por chunk sigue aplicándose además de los límites opcionales por propietario.
+- B5 UX de listas de mundos/tipos implementada: `/minions admin world list|allow|deny <mundo>` gestiona allowlist/denylist sin editar YAML manualmente; `/minions admin type list|enable|disable <tipo>` usa el flag `enabled` ya soportado por `minion-types.yml`. La desactivación se bloquea si existen minions registrados de ese tipo. Cambios aplicados mediante `reloadAll()` transaccional y mensajes ES/EN. La lista incluye también los tipos deshabilitados; no se permite desactivar el último tipo activo. Los YAML administrativos se escriben con reemplazo atómico y se restauran si la recarga falla. CI #400 también compila este conjunto de cambios; pendiente validar comandos y persistencia en servidor. El límite global por chunk sigue aplicándose además de los límites opcionales por propietario.
 
 ## Economía B3
 - Añadidos multiplicadores combinables globales, por perfil y por tipo en economy.yml; afectan ventas manuales y automáticas antes del impuesto. Valores validados y predeterminados a 1.0. CI #334.
