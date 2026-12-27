@@ -23,7 +23,8 @@ All notable changes to SourceMinions are documented here. This project follows S
 ### Changed
 - DROP spawn-hook exceptions no longer abort the scheduler tick; successfully spawned stacks remain acknowledged and the unspawned remainder is retried.
 - Admin YAML edits now use atomic replacement and restore the previous file if staged reload fails; disabling the final enabled minion type is blocked.
-- Player-data startup fails closed on unreadable files/backups instead of treating I/O errors as missing data and quarantining valid files.
+- Player-data startup fails closed on unreadable files/backups instead of treating I/O errors as missing data and quarantining valid files; when both primary and backup are genuinely corrupt, both are quarantined to avoid retry loops.
+- Scheduler catch-up failures (wake-up and lag-triggered) retry with bounded exponential backoff; successful work clears the consecutive-error streak.
 - Failed scheduler catch-ups retry with bounded exponential backoff; successful work resets consecutive error counts.
 - Update checker now has bounded HTTP response handling, lifecycle-safe scheduling, overlap protection and SemVer-aware comparisons.
 - GitHub Actions now creates releases only from explicit version tags (v*).
