@@ -75,21 +75,35 @@ public final class WorldListener implements Listener {
         plugin.store().markDirty(m.owner);
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent e) {
-        filter(e.blockList());
+        processExplosionBlocks(e.blockList());
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent e) {
-        filter(e.blockList());
+        processExplosionBlocks(e.blockList());
     }
 
-    private void filter(List<Block> blocks) {
-        if (!plugin.settings().protectWorkBlocks || blocks.isEmpty()) {
+    /**
+     * At MONITOR the final affected-block list is known. Protected work blocks are removed
+     * from that list; when protection is disabled, blocks that will actually be destroyed
+     * must be unregistered just like a player-broken work block.
+     */
+    private void processExplosionBlocks(List<Block> blocks) {
+        if (blocks.isEmpty()) {
             return;
         }
-        blocks.removeIf(b -> plugin.minions().workBlockOwner(b) != null);
+        if (plugin.settings().protectWorkBlocks) {
+            blocks.removeIf(b -> plugin.minions().workBlockOwner(b) != null);
+            return;
+        }
+        for (Block block : blocks) {
+            Minion owner = plugin.minions().workBlockOwner(block);
+            if (owner != null) {
+                release(owner, block);
+            }
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
