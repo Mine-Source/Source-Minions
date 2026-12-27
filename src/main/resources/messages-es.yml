@@ -786,4 +786,5 @@
   "admin-type-list": "Tipos de minion habilitados: {types}"
   "admin-type-updated": "Tipo de minion {type}: {action}. Configuración recargada."
   "admin-type-in-use": "No se puede desactivar {type}: todavía hay minions que utilizan este tipo."
+  "admin-type-last": "Debe permanecer habilitado al menos un tipo de minion."
   "admin-repair-none": "&7No se encontraron metadatos que reparar en &f{id}&7."
