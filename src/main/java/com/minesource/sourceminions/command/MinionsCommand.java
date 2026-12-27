@@ -892,6 +892,9 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
                 if (!s.hasPermission("sourceminions.admin")) {
                     return out;
                 }
+                if (a.length == 4 && a[1].equalsIgnoreCase("type")) {
+                    return filter(allTypeIds(), a[3]);
+                }
                 if (a.length == 2) {
                     return filter(ADMIN, a[1]);
                 }
@@ -900,7 +903,9 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
                         case "setslots" -> {
                             return filter(onlineNames(), a[2]);
                         }
-                        case "type" -> { return a.length == 4 ? filter(allTypeIds(), a[3]) : out; }\n                        case "tp", "open", "wake", "info", "repair" -> {
+                        case "type" -> { return filter(List.of("enable", "disable", "list"), a[2]); }
+                        case "world" -> { return filter(List.of("allow", "deny", "list"), a[2]); }
+                        case "tp", "open", "wake", "info", "repair" -> {
                             int n = 0;
                             for (Minion m : plugin.minions().all()) {
                                 if (n++ >= 200) {
