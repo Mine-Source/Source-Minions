@@ -98,6 +98,7 @@
 
 
 ## Endurecimiento de integridad — checkpoint actual
+- DataStore ahora falla de forma cerrada si no puede enumerar `data/players`: desactiva el plugin en lugar de arrancar con un almacén vacío y arriesgar sobrescrituras de datos. La lectura normal, recuperación `.bak` y cuarentena se mantienen.
 - Los contadores de producción por minion saturan en Long.MAX_VALUE; el cálculo de eficiencia evita overflow al sumar tiempos.
 - Los contadores de producción/estadísticas negativos encontrados en archivos de jugador se normalizan a cero al cargar.
 - Semántica A4 documentada: DROP ofrece entrega al menos una vez después de persistir el excedente; un cierre abrupto entre spawn y guardado puede duplicar una tanda, y los cambios recientes aún no guardados pueden perderse. No se promete exactly-once.
