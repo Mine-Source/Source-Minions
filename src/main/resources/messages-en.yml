@@ -786,6 +786,7 @@
   "admin-type-list": "Configured enabled minion types: {types}"
   "admin-type-updated": "Minion type {type} set to {action}. Configuration reloaded."
   "admin-type-in-use": "Cannot disable {type}: existing minions still use this type."
+  "admin-type-last": "At least one minion type must remain enabled."
   "admin-repair-none": "&7No repairable metadata found for &f{id}&7."
 "items":
   "fuel":
