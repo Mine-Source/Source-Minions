@@ -147,7 +147,7 @@ Latest CI-verified code checkpoint `50729ae` compiled successfully in GitHub Act
 ## Track D — reliability and scale (required before stable production claims)
 
 - Resolve all known correctness issues, including offline overflow.
-- Validate save/load, backup recovery, corrupt files and shutdown persistence.
+- Validate save/load, backup recovery, corrupt files and shutdown persistence. Startup now fails closed if the player-data directory cannot be enumerated, rather than proceeding with an empty store; runtime recovery/restart validation remains pending.
 - Measure scheduler cost with increasing minion counts and report reproducible results.
 - Verify chunk-unload/load and server restart behaviour.
 - Verify supported Paper and Spigot versions; do not claim Folia support until scheduler and entity/world access are implemented with Folia-safe schedulers.
