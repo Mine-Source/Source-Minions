@@ -75,27 +75,35 @@ public final class WorldListener implements Listener {
         plugin.store().markDirty(m.owner);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onEntityExplode(EntityExplodeEvent e) {
-        processExplosionBlocks(e.blockList());
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEntityExplodeProtect(EntityExplodeEvent e) {
+        protectExplosionBlocks(e.blockList());
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBlockExplode(BlockExplodeEvent e) {
-        processExplosionBlocks(e.blockList());
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBlockExplodeProtect(BlockExplodeEvent e) {
+        protectExplosionBlocks(e.blockList());
     }
 
-    /**
-     * At MONITOR the final affected-block list is known. Protected work blocks are removed
-     * from that list; when protection is disabled, blocks that will actually be destroyed
-     * must be unregistered just like a player-broken work block.
-     */
-    private void processExplosionBlocks(List<Block> blocks) {
-        if (blocks.isEmpty()) {
-            return;
-        }
-        if (plugin.settings().protectWorkBlocks) {
+    private void protectExplosionBlocks(List<Block> blocks) {
+        if (plugin.settings().protectWorkBlocks && !blocks.isEmpty()) {
             blocks.removeIf(b -> plugin.minions().workBlockOwner(b) != null);
+        }
+    }
+
+    // MONITOR only observes the final affected-block list; it never mutates the event.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEntityExplodeRelease(EntityExplodeEvent e) {
+        releaseExplodedWorkBlocks(e.blockList());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockExplodeRelease(BlockExplodeEvent e) {
+        releaseExplodedWorkBlocks(e.blockList());
+    }
+
+    private void releaseExplodedWorkBlocks(List<Block> blocks) {
+        if (plugin.settings().protectWorkBlocks || blocks.isEmpty()) {
             return;
         }
         for (Block block : blocks) {
