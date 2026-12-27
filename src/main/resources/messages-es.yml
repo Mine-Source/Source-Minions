@@ -108,6 +108,7 @@
   "PROTECTED": "&cEl plugin de protección de regiones no permite colocar un minion aquí."
   "WORLD_LIMIT": "&cHas alcanzado el límite de minions permitido en este mundo."
   "OWNER_CHUNK_LIMIT": "&cHas alcanzado tu límite de minions en este chunk."
+  "ISLAND_LIMIT": "&cHas alcanzado tu límite personal de minions en esta isla.",
   "SLOT_LIMIT": "&cHas alcanzado tu límite de minions ({limit}). Descubre nuevos tipos y tiers para ganar espacios."
   "CHUNK_LIMIT": "&cYa hay demasiados minions tuyos en este chunk (máximo {max})."
   "OCCUPIED": "&cNo hay espacio libre para colocar el minion ahí."
