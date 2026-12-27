@@ -15,6 +15,7 @@ import com.minesource.sourceminions.model.FuelDef;
 import com.minesource.sourceminions.model.Minion;
 import com.minesource.sourceminions.model.MinionStatus;
 import com.minesource.sourceminions.model.TypeDef;
+import com.minesource.sourceminions.util.Area;
 import org.bukkit.World;
 
 import java.util.EnumMap;
@@ -42,6 +43,19 @@ public final class ActionRunner {
 
     /** Re-checks the real area of the minion (read only). */
     public boolean evaluate(Minion m, TypeDef t, World w) {
+        // Placement and startup recovery can call evaluate before every work-area chunk
+        // is loaded. Never inspect blocks in that state: World#getBlockAt may load chunks.
+        if (w == null) {
+            m.areaOk = false;
+            return false;
+        }
+        if (m.areaChunks == null) {
+            m.areaChunks = Area.chunks(m);
+        }
+        if (!Area.allLoaded(w, m.areaChunks)) {
+            m.areaOk = false;
+            return false;
+        }
         if (!plugin.protection().canWork(m)) {
             m.areaOk = false;
             return false;
