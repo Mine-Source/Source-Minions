@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Latest CI-verified code checkpoint `6a63801` compiled successfully in GitHub Actions (run #343, JDK 21 build and artifact upload), including the BentoBox, SuperiorSkyblock2 and Lands adapters, configurable economy sale multipliers, asynchronous global sales ledger and all-slot prevalidation before vault clearing. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Latest CI-verified code checkpoint `ec01bc9` compiled successfully in GitHub Actions (run #346, JDK 21 build and artifact upload), including the BentoBox, SuperiorSkyblock2 and Lands adapters, configurable economy sale multipliers, asynchronous global sales ledger, all-slot prevalidation before vault clearing and optional per-owner island limits. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -115,7 +115,7 @@ Latest CI-verified code checkpoint `6a63801` compiled successfully in GitHub Act
 - Existing admin diagnostics include /minions admin info, near, tp, open, wake and stands; no player YAML editing is required for common inspection/recovery.
 - Added a paginated administrator GUI listing all minions. Left-click opens a read-only inspection menu; right-click teleports to a placed minion. Admins receive VIEW access only, not collection, insertion or upgrade rights.
 - Added /minions admin repair [id] (or no ID for all records): normalizes invalid fuel metadata, tier/radius bounds, orphaned fuel duration and invalid pending-drop entries. Storage is only expanded, never deleted or shrunk. Changed records are logged and marked dirty; reload also persists sanitization changes.
-- Added optional per-owner island cap via BentoBox or SuperiorSkyblock2 (minions.max-per-island, 0 disables). Island identity is resolved from stored coordinates without loading chunks; API failures fail closed for placement. CI pending.
+- Added optional per-owner island cap via BentoBox or SuperiorSkyblock2 (minions.max-per-island, 0 disables). Island identity is resolved from stored coordinates without loading chunks; API failures fail closed for placement. CI-verified in run #346.
 - Remaining: world/type blacklist UX.
 - Acceptance: invalid world cap configuration fails before startup/reload commit; operators can locate and diagnose minions through commands.
 

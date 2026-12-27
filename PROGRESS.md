@@ -6,7 +6,7 @@
 - Workflow de GitHub Actions para compilar y publicar el JAR.
 
 ## Validación
-- GitHub Actions ha compilado con éxito los checkpoints indicados en sus ejecuciones; el último build verificado es el run #343 (JDK 21, build y artifact upload), commit `6a63801`. La compilación no sustituye las pruebas runtime.
+- GitHub Actions ha compilado con éxito los checkpoints indicados en sus ejecuciones; el último build verificado es el run #346 (JDK 21, build y artifact upload), commit `ec01bc9`. La compilación no sustituye las pruebas runtime.
 - No se han ejecutado pruebas de servidor, simulaciones de juego ni benchmarks. La compilación no demuestra todavía el comportamiento runtime.
 
 ## Trabajo de gestión de versiones (rama work/update-system-v1)
@@ -44,7 +44,7 @@
 - Los límites por jugador/slots, globales por chunk, permisos y listas de mundos habilitados/deshabilitados ya existían.
 - Añadida GUI administrativa paginada con todos los minions; clic izquierdo abre inspección de solo lectura y clic derecho teletransporta al minion colocado. El permiso admin no concede recoger, insertar ni mejorar.
 - Añadido /minions admin repair [id] (sin ID repara todos): normaliza fuel inválido/duración huérfana, tier/radio y entradas inválidas de DROP pendiente; nunca elimina ni reduce almacenes. Registra y guarda los registros modificados; reload también persiste saneamientos.
-- Añadido límite opcional por propietario y por isla mediante BentoBox o SuperiorSkyblock2 (minions.max-per-island, 0 desactivado). La identidad se consulta por coordenadas guardadas, sin forzar carga de chunks; los fallos de API bloquean la colocación. CI pendiente.
+- Añadido límite opcional por propietario y por isla mediante BentoBox o SuperiorSkyblock2 (minions.max-per-island, 0 desactivado). La identidad se consulta por coordenadas guardadas, sin forzar carga de chunks; los fallos de API bloquean la colocación. CI #346 verificado.
 - Pendiente: UX de listas negras. Sin pruebas de servidor. El límite global por chunk sigue aplicándose además de los límites opcionales por propietario.
 
 ## Economía B3
