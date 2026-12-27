@@ -237,13 +237,18 @@ public final class DataStore {
 
     private void quarantine(UUID id) {
         io.execute(() -> {
-            Path f = dir.resolve(id + ".yml");
+            long stamp = System.currentTimeMillis();
+            Path main = dir.resolve(id + ".yml");
+            Path backup = dir.resolve(id + ".bak");
             try {
-                if (Files.exists(f)) {
-                    Files.move(f, dir.resolve(id + ".corrupt-" + System.currentTimeMillis()), StandardCopyOption.REPLACE_EXISTING);
+                if (Files.exists(main)) {
+                    Files.move(main, dir.resolve(id + ".corrupt-" + stamp), StandardCopyOption.REPLACE_EXISTING);
+                }
+                if (Files.exists(backup)) {
+                    Files.move(backup, dir.resolve(id + ".bak.corrupt-" + stamp), StandardCopyOption.REPLACE_EXISTING);
                 }
             } catch (IOException ex) {
-                plugin.getLogger().log(Level.WARNING, "Could not quarantine " + f, ex);
+                plugin.getLogger().log(Level.WARNING, "Could not quarantine player data and backup for " + id, ex);
             }
         });
     }
