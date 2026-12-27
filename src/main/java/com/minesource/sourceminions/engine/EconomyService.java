@@ -216,7 +216,7 @@ public final class EconomyService {
     }
 
     private SaleResult sellVault(Minion minion) {
-        Map<Integer, Integer> soldSlots = new LinkedHashMap<>();
+        Map<Integer, SoldStack> soldSlots = new LinkedHashMap<>();
         BigDecimal gross = BigDecimal.ZERO;
         int itemCount = 0;
         for (int slot = 0; slot < minion.vault.size(); slot++) {
@@ -225,7 +225,7 @@ public final class EconomyService {
             BigDecimal unit = prices.get(stack.getType());
             if (unit == null) continue;
             gross = gross.add(unit.multiply(BigDecimal.valueOf(stack.getAmount())));
-            soldSlots.put(slot, stack.getAmount());
+            soldSlots.put(slot, new SoldStack(stack.getType(), stack.getAmount()));
             itemCount += stack.getAmount();
         }
         if (soldSlots.isEmpty()) return SaleResult.of(Status.NOTHING);
@@ -256,9 +256,10 @@ public final class EconomyService {
 
         // Verify every slot before mutating any of them. If a provider callback changed the vault
         // during deposit, retain the complete contents rather than partially clearing the sale.
-        for (Map.Entry<Integer, Integer> entry : soldSlots.entrySet()) {
+        for (Map.Entry<Integer, SoldStack> entry : soldSlots.entrySet()) {
             ItemStack current = minion.vault.get(entry.getKey());
-            if (current == null || current.getAmount() != entry.getValue()
+            if (current == null || current.getType() != entry.getValue().material()
+                    || current.getAmount() != entry.getValue().amount()
                     || current.hasItemMeta() || !prices.containsKey(current.getType())) {
                 plugin.getLogger().severe("Minion vault changed during economy sale for " + minion.id
                         + "; payout was made but no vault slots were cleared. Manual reconciliation is required.");
@@ -333,6 +334,8 @@ public final class EconomyService {
             plugin.getLogger().log(Level.WARNING, message, error);
         }
     }
+
+    private record SoldStack(Material material, int amount) { }
 
     private static void validateMultiplierSection(ConfigurationSection section, String path, boolean typeIds) {
         if (section == null) return;

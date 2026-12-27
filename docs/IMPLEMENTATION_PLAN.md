@@ -95,7 +95,8 @@ Latest CI-verified code checkpoint `e855951` compiled successfully in GitHub Act
 - Implemented: multiplicador global, multiplicadores por perfil de automatización y por tipo de minion; se combinan multiplicativamente antes del impuesto y se aplican a ventas manuales y automáticas. Los valores se validan estrictamente (0.01–100) y los perfiles deben existir. Los tipos no configurados usan 1.0. Verificado por CI #334.
 - Added a bounded asynchronous append-only CSV audit ledger at plugins/SourceMinions/data/economy-transactions.csv. It records successful sales (timestamp, minion, owner UUID, item count, gross, tax, multiplier and net), drains on shutdown and never performs file I/O on the server thread. The ledger is best-effort, independent of Vault payout, and not atomic with Vault/player-file persistence.
 - Added a bounded asynchronous append-only CSV audit ledger at plugins/SourceMinions/data/economy-transactions.csv. It records successful sales (timestamp, minion, owner UUID, item count, gross, tax, multiplier and net), drains on shutdown and never performs file I/O on the server thread. The ledger is best-effort, independent of Vault payout, and not atomic with Vault/player-file persistence. CI-verified in run #340.
-- Remaining: configurable tax destinations and runtime checks with/without Vault.
+- Tax destination routing is intentionally deferred: Vault exposes separate account/bank deposits, not an atomic multi-recipient transaction. Splitting owner and tax deposits can pay one recipient while the other fails, leaving the minion vault in an ambiguous state. Current tax is deducted from owner payout (sink/burn); routing requires a provider-independent escrow/idempotency design.
+- Remaining: runtime checks with/without Vault.
 - Acceptance: disabled/missing integrations never prevent startup; prices and payouts are validated; failed transactions cannot consume resources.
 
 ### B4. Server protection integrations — IN PROGRESS

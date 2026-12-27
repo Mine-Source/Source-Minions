@@ -48,7 +48,9 @@
 
 ## Economía B3
 - Añadidos multiplicadores combinables globales, por perfil y por tipo en economy.yml; afectan ventas manuales y automáticas antes del impuesto. Valores validados y predeterminados a 1.0. CI #334.
-- Ledger global CSV asíncrono y acotado en data/economy-transactions.csv; registra ventas confirmadas con propietario, minion, importes e impuesto; drena al apagar. Es auditoría best-effort, no transacción atómica con Vault. CI #340 verificado.
+- Ledger global CSV asíncrono y acotado en data/economy-transactions.csv; registra ventas confirmadas con propietario, minion, importes e impuesto; drena al apagar. Es auditoría best-effort, no transacción atómica con Vault. CI #340.
+- Endurecida la limpieza de ventas: valida material, cantidad y metadata de todos los slots antes de vaciar cualquiera; ante cambios conserva el almacén completo y exige reconciliación manual. CI #342.
+- El destino configurable del impuesto queda aplazado: Vault no ofrece una operación atómica multi-cuenta; dividir depósitos podría pagar parcialmente y provocar duplicaciones. El impuesto actual se descuenta del pago del dueño (sink). CI #340 verificado.
 - Puente opcional a Vault por Bukkit ServicesManager/reflection, sin dependencia compilada ni obligatoria; Vault solo aparece como softdepend.
 - `economy.yml` separado, con validación estricta, precios por material, impuesto porcentual y tope por venta; desactivado por defecto.
 - Venta manual desde GUI o `/minions sell <id-minion>`; solo dueño, abona al dueño y vende únicamente materiales de producción sin metadata.
