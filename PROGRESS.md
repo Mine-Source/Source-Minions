@@ -97,6 +97,8 @@
 **Restricción vigente:** no ejecutar pruebas de servidor, simulaciones de juego ni benchmarks antes de completar las implementaciones de código. La compilación CI Java 21 sí está permitida.
 
 
+- Scheduler: corregido el camino de fallo de una acción normal: al alcanzar `MAX_ERRORS`, `fail()` pausa el minion y ahora el caller ya no vuelve a encolarlo. Los reintentos con backoff solo se programan si el minion sigue colocado, activo y sin cola. Commit `4f05493`; CI de este checkpoint pendiente.
+
 ## Endurecimiento de integridad — checkpoint actual
 - DataStore ahora falla de forma cerrada si no puede enumerar `data/players` o leer un archivo/backup: desactiva el plugin en lugar de tratar un error de E/S como archivo ausente y poner un archivo válido en cuarentena. La lectura normal, recuperación `.bak` y cuarentena por corrupción real se mantienen.
 - El scheduler reintenta tanto catch-ups por reactivación como catch-ups por retraso del tick con backoff exponencial acotado; un fallo temporal ya no deja al minion activo sin trabajo programado. Los contadores de errores consecutivos se reinician después de una acción/catch-up exitoso.
