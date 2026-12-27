@@ -135,7 +135,14 @@ public final class DataStore {
                     }
                 }
             } catch (IOException ex) {
-                plugin.getLogger().log(Level.SEVERE, "Cannot list player files", ex);
+                plugin.getLogger().log(Level.SEVERE,
+                        "Cannot list player files. Refusing startup to avoid running with an empty player store.", ex);
+                try {
+                    Bukkit.getScheduler().runTask(plugin, () -> Bukkit.getPluginManager().disablePlugin(plugin));
+                } catch (IllegalStateException | org.bukkit.plugin.IllegalPluginAccessException late) {
+                    plugin.getLogger().severe("Could not disable SourceMinions after a player-data directory read failure.");
+                }
+                return;
             }
             Bukkit.getScheduler().runTask(plugin, () -> {
                 queue.addAll(raws);
