@@ -99,7 +99,8 @@
 
 ## Endurecimiento de integridad — checkpoint actual
 - DataStore ahora falla de forma cerrada si no puede enumerar `data/players` o leer un archivo/backup: desactiva el plugin en lugar de tratar un error de E/S como archivo ausente y poner un archivo válido en cuarentena. La lectura normal, recuperación `.bak` y cuarentena por corrupción real se mantienen.
-- El scheduler reintenta catch-ups fallidos con backoff exponencial acotado; un fallo temporal ya no deja al minion activo sin trabajo programado. Los contadores de errores consecutivos se reinician después de una acción/catch-up exitoso.
+- El scheduler reintenta tanto catch-ups por reactivación como catch-ups por retraso del tick con backoff exponencial acotado; un fallo temporal ya no deja al minion activo sin trabajo programado. Los contadores de errores consecutivos se reinician después de una acción/catch-up exitoso.
+- Cuando un archivo principal y su backup están realmente corruptos, ambos se ponen en cuarentena con nombres distintos; el backup inválido no vuelve a disparar la misma recuperación fallida en cada reinicio.
 - Los contadores de producción por minion saturan en Long.MAX_VALUE; el cálculo de eficiencia evita overflow al sumar tiempos.
 - Los contadores de producción/estadísticas negativos encontrados en archivos de jugador se normalizan a cero al cargar.
 - Semántica A4 documentada: DROP ofrece entrega al menos una vez después de persistir el excedente; un cierre abrupto entre spawn y guardado puede duplicar una tanda, y los cambios recientes aún no guardados pueden perderse. No se promete exactly-once.
