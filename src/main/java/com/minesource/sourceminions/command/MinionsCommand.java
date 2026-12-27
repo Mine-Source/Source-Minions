@@ -950,7 +950,8 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         var section = yaml.getConfigurationSection("types");
         return section == null ? List.of() : new ArrayList<>(section.getKeys(false));
     }
-\n    private List<String> idsOf(String kind) {
+
+    private List<String> idsOf(String kind) {
         return switch (kind.toLowerCase(Locale.ROOT)) {
             case "minion" -> plugin.types().ids();
             case "fuel" -> plugin.items().fuels().stream().map(FuelDef::id).toList();
