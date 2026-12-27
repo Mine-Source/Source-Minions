@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run #387, JDK 21 build and artifact upload), including the BentoBox, SuperiorSkyblock2 and Lands adapters, configurable economy sale multipliers, asynchronous global sales ledger, all-slot prevalidation before vault clearing and optional per-owner island limits. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run #400, JDK 21 build and artifact upload, code HEAD `401ae19738eaa4a6dde434d4676429fd8bd872fc`). It includes the BentoBox, SuperiorSkyblock2 and Lands adapters, configurable economy sale multipliers, asynchronous global sales ledger, all-slot prevalidation before vault clearing, optional per-owner island limits, safer block-break/explosion tracking, no-scan guard for unloaded work-area chunks and persistence of stale work-block mask cleanup. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -116,7 +116,7 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 - Added a paginated administrator GUI listing all minions. Left-click opens a read-only inspection menu; right-click teleports to a placed minion. Admins receive VIEW access only, not collection, insertion or upgrade rights.
 - Added /minions admin repair [id] (or no ID for all records): normalizes invalid fuel metadata, tier/radius bounds, orphaned fuel duration and invalid pending-drop entries. Storage is only expanded, never deleted or shrunk. Changed records are logged and marked dirty; reload also persists sanitization changes.
 - Added optional per-owner island cap via BentoBox or SuperiorSkyblock2 (minions.max-per-island, 0 disables). Island identity is resolved from stored coordinates without loading chunks; API failures fail closed for placement. CI-verified in run #346.
-- Added `/minions admin world list|allow|deny <world>` to manage the existing allowlist/denylist without manual YAML edits. `/minions admin type list|enable|disable <type>` toggles the existing `enabled` field; disabling is refused while any stored minion uses that type. Changes are persisted through atomic file replacement and applied through the staged reload; a rejected reload restores the previous file. The list includes disabled types so they can be re-enabled, and disabling the last enabled type is blocked. ES/EN messages and JDK 21 CI run #387 are verified; runtime command/persistence validation remains pending.
+- Added `/minions admin world list|allow|deny <world>` to manage the existing allowlist/denylist without manual YAML edits. `/minions admin type list|enable|disable <type>` toggles the existing `enabled` field; disabling is refused while any stored minion uses that type. Changes are persisted through atomic file replacement and applied through the staged reload; a rejected reload restores the previous file. The list includes disabled types so they can be re-enabled, and disabling the last enabled type is blocked. ES/EN messages and JDK 21 CI run #387 are verified; subsequent code checkpoint #400 also compiles. Runtime command/persistence validation remains pending.
 - Acceptance: invalid world cap configuration fails before startup/reload commit; operators can locate and diagnose minions through commands.
 
 ## Track C — differentiation (1.3.x+)
@@ -167,3 +167,12 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 ## Definition of done
 
 An item is complete only when its code, configuration defaults, language messages, documentation, compatibility notes and relevant validation evidence agree. A feature is not complete merely because it compiles or because its GUI exists.
+
+
+## Latest static-integrity checkpoint (2026-12-27)
+- CI #400 passed for code HEAD `401ae19738eaa4a6dde434d4676429fd8bd872fc` (JDK 21 build and artifact upload). Documentation-only commits after that code checkpoint do not alter compiled sources.
+- World event handling now releases work-block ownership only after a BlockBreakEvent remains uncancelled at MONITOR; protection for player breaks and piston movement is enforced at HIGHEST. Explosion protection mutates the affected list at HIGHEST, while MONITOR only observes and releases blocks when protection is disabled.
+- ActionRunner refuses area evaluation until all relevant chunks are already loaded, preventing the placement/recovery path from reading blocks in unloaded chunks.
+- BlockCycleBehavior marks player data dirty when it removes stale placedMask bits after detecting that a work block was externally replaced or removed.
+- Static review covered protection adapters, lifecycle/indexing, stand lifecycle, recipe reload, menu event routing, player interaction, production delivery, operation transactions and DataStore shutdown. No further proven code defect was found in this pass; deferred transactional limitations and optional features remain listed above.
+- No server tests, simulations or benchmarks have been run, as required. Track D runtime validation remains outstanding and the project is not yet a production-validated release.
