@@ -526,6 +526,12 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private YamlConfiguration loadAdminYaml(File file) throws java.io.IOException, org.bukkit.configuration.InvalidConfigurationException {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.load(file);
+        return yaml;
+    }
+
     /** Safely edits an operator list in config.yml, then applies it through the transactional reload. */
     private void adminWorld(CommandSender sender, String[] args) {
         if (args.length < 3 || args[2].equalsIgnoreCase("list")) {
@@ -550,7 +556,13 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
             return;
         }
         File file = new File(plugin.getDataFolder(), "config.yml");
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration yaml;
+        try {
+            yaml = loadAdminYaml(file);
+        } catch (Exception ex) {
+            plugin.lang().send(sender, "cmd.reload-failed", "error", String.valueOf(ex.getMessage()));
+            return;
+        }
         List<String> enabled = new ArrayList<>(yaml.getStringList("minions.enabled-worlds"));
         List<String> disabled = new ArrayList<>(yaml.getStringList("minions.disabled-worlds"));
         if (action.equals("deny")) {
@@ -590,7 +602,13 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
             return;
         }
         File file = new File(plugin.getDataFolder(), "minion-types.yml");
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration yaml;
+        try {
+            yaml = loadAdminYaml(file);
+        } catch (Exception ex) {
+            plugin.lang().send(sender, "cmd.reload-failed", "error", String.valueOf(ex.getMessage()));
+            return;
+        }
         if (!yaml.isConfigurationSection("types." + id)) {
             plugin.lang().send(sender, "cmd.give-unknown-id", "id", id);
             return;
