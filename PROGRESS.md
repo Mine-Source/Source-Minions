@@ -122,3 +122,14 @@
 - Cuando protectWorkBlocks=true, los bloques se eliminan de la lista en prioridad HIGHEST; los handlers MONITOR solo observan y nunca modifican el evento.
 - Commit de código: 84ba35257ef8f2affd5f342135b7e52170cf1be3.
 - CI #393 verificó el HEAD anterior 8d67851. No se ha confirmado una ejecución CI para los commits creados mediante la actualización de contenidos; por tanto, el cambio de explosiones queda pendiente de compilación automatizada. No se ha ejecutado ninguna prueba de servidor.
+
+
+## Integridad de bloques y chunks — checkpoint 2026-12-27
+- Corregido WorldListener: el índice de work blocks ya solo se libera en MONITOR si el BlockBreakEvent sigue sin cancelar. La protección de rotura y pistones se aplica en HIGHEST; los eventos MONITOR no alteran los eventos.
+- Corregido ActionRunner.evaluate: antes de inspeccionar el área, comprueba que todos los chunks de trabajo ya estén cargados. La evaluación de colocación/recuperación ya no consulta bloques de chunks no cargados.
+- Corregido BlockCycleBehavior: los bits de placedMask que apuntan a bloques sustituidos/retirados se limpian y marcan como datos sucios, tanto en el ciclo de rotura como en la evaluación del área.
+- Commits de código: b9914ea (rotura), 10cdd9a (chunk guard), 401ae19 (persistencia de máscara).
+- CI #400: éxito, build JDK 21 y subida de artifact para HEAD 401ae19738eaa4a6dde434d4676429fd8bd872fc. CI #399 también pasó para 10cdd9a.
+- Revisión estática complementaria de ProtectionService y adaptadores WorldGuard/GriefPrevention/BentoBox/SuperiorSkyblock2/Lands, MinionManager, StandManager, RecipeManager, MenuManager, MinionListener, BlockCycleBehavior, ProductionService, MinionOps y DataStore. No se añadió una corrección especulativa a esas áreas.
+- Sin pruebas de servidor, simulaciones ni benchmarks; se reservan para la fase final solicitada.
+- Estado: rama work/update-system-v1; HEAD 401ae19 antes de esta actualización documental; 400 commits ahead, 0 behind main; main intacta; sin PRs.
