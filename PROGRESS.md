@@ -108,3 +108,5 @@
 - Semántica A4 documentada: DROP ofrece entrega al menos una vez después de persistir el excedente; un cierre abrupto entre spawn y guardado puede duplicar una tanda, y los cambios recientes aún no guardados pueden perderse. No se promete exactly-once.
 - Estadísticas: STOP cuenta solo lo almacenado; DROP/DISCARD cuentan lo generado; offlineProduced es subconjunto de producción generada durante catch-up.
 - Pendiente: validación runtime en Paper de reinicios, entregas parciales y estadísticas.
+
+- CI: el primer workflow disparado para `4f05493` fue cancelado por una ejecución posterior concurrente; se solicita una compilación nueva sobre el HEAD actualizado antes de aceptar este checkpoint.
