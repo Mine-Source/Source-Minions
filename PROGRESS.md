@@ -110,3 +110,5 @@
 - Pendiente: validación runtime en Paper de reinicios, entregas parciales y estadísticas.
 
 - CI: el primer workflow disparado para `4f05493` fue cancelado por una ejecución posterior concurrente; se solicita una compilación nueva sobre el HEAD actualizado antes de aceptar este checkpoint.
+
+- Checkpoint final de revisión estática: scheduler terminal-failure fix incluido; el siguiente workflow debe validar el HEAD de esta nota (sin commits posteriores).
