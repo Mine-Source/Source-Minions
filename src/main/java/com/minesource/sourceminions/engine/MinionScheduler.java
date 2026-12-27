@@ -302,7 +302,12 @@ public final class MinionScheduler implements Runnable {
                 errors.remove(m.id);
             } catch (RuntimeException ex) {
                 fail(m, ex);
-                schedule(m, now + delay);
+                // fail() parks the minion after MAX_ERRORS; never enqueue a parked minion again.
+                if (!m.parked && m.placed && !m.queued) {
+                    int attempts = Math.max(1, errors.getOrDefault(m.id, 1));
+                    long retryDelay = Math.min(60_000L, 1_000L << Math.min(6, attempts - 1));
+                    schedule(m, now + retryDelay);
+                }
                 continue;
             }
             spent += cost;
