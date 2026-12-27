@@ -39,12 +39,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.io.File;
+import org.bukkit.configuration.file.YamlConfiguration;
 
 /** /minions and all of its sub-commands. Every text comes from the language files (cmd.* keys). */
 public final class MinionsCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> KINDS = List.of("minion", "fuel", "upgrade", "storage");
-    private static final List<String> ADMIN = List.of("menu", "info", "perf", "save", "setslots", "near", "tp", "open", "wake", "stands", "repair");
+    private static final List<String> ADMIN = List.of("menu", "info", "perf", "save", "setslots", "near", "tp", "open", "wake", "stands", "repair", "world", "type");
 
     private final SourceMinionsPlugin plugin;
 
@@ -508,6 +510,8 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
             case "open" -> adminOpen(s, a);
             case "wake" -> adminWake(s, a);
             case "repair" -> adminRepair(s, a);
+            case "world" -> adminWorld(s, a);
+            case "type" -> adminType(s, a);
             case "stands" -> {
                 int n = 0;
                 for (Minion m : plugin.minions().all()) {
@@ -519,6 +523,93 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
                 plugin.lang().send(s, "cmd.admin-stands", "n", String.valueOf(n));
             }
             default -> usage(s, "/minions admin <" + String.join("|", ADMIN) + ">");
+        }
+    }
+
+    /** Safely edits an operator list in config.yml, then applies it through the transactional reload. */
+    private void adminWorld(CommandSender sender, String[] args) {
+        if (args.length < 3 || args[2].equalsIgnoreCase("list")) {
+            var settings = plugin.settings();
+            plugin.lang().sendRaw(sender, "cmd.admin-world-list",
+                    "enabled", settings.enabledWorlds.isEmpty() ? "all (no allowlist)" : String.join(", ", new java.util.TreeSet<>(settings.enabledWorlds)),
+                    "disabled", settings.disabledWorlds.isEmpty() ? "none" : String.join(", ", new java.util.TreeSet<>(settings.disabledWorlds)));
+            return;
+        }
+        if (args.length < 4) {
+            usage(sender, "/minions admin world <allow|deny|list> <world>");
+            return;
+        }
+        String action = args[2].toLowerCase(Locale.ROOT);
+        String world = args[3].trim().toLowerCase(Locale.ROOT);
+        if (!world.matches("[a-z0-9_\\-]{1,64}")) {
+            plugin.lang().send(sender, "cmd.number-invalid");
+            return;
+        }
+        if (!action.equals("allow") && !action.equals("deny")) {
+            usage(sender, "/minions admin world <allow|deny|list> <world>");
+            return;
+        }
+        File file = new File(plugin.getDataFolder(), "config.yml");
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        List<String> enabled = new ArrayList<>(yaml.getStringList("minions.enabled-worlds"));
+        List<String> disabled = new ArrayList<>(yaml.getStringList("minions.disabled-worlds"));
+        if (action.equals("deny")) {
+            disabled.removeIf(v -> v.equalsIgnoreCase(world));
+            disabled.add(world);
+        } else {
+            disabled.removeIf(v -> v.equalsIgnoreCase(world));
+            if (!enabled.isEmpty() && enabled.stream().noneMatch(v -> v.equalsIgnoreCase(world))) enabled.add(world);
+        }
+        yaml.set("minions.enabled-worlds", enabled);
+        yaml.set("minions.disabled-worlds", disabled);
+        try {
+            yaml.save(file);
+            plugin.reloadAll();
+            plugin.lang().send(sender, "cmd.admin-world-updated", "world", world, "action", action);
+        } catch (Exception ex) {
+            plugin.getLogger().warning("Could not update world rules: " + ex.getMessage());
+            plugin.lang().send(sender, "cmd.reload-failed", "error", String.valueOf(ex.getMessage()));
+        }
+    }
+
+    /** Type toggles use the existing minion-types.yml enabled flag; active minions prevent disabling their type. */
+    private void adminType(CommandSender sender, String[] args) {
+        if (args.length < 3 || args[2].equalsIgnoreCase("list")) {
+            plugin.lang().send(sender, "cmd.admin-type-list",
+                    "types", String.join(", ", new java.util.TreeSet<>(plugin.types().ids())));
+            return;
+        }
+        if (args.length < 4) {
+            usage(sender, "/minions admin type <enable|disable|list> <type>");
+            return;
+        }
+        String action = args[2].toLowerCase(Locale.ROOT);
+        String id = args[3].toLowerCase(Locale.ROOT);
+        if (!action.equals("enable") && !action.equals("disable")) {
+            usage(sender, "/minions admin type <enable|disable|list> <type>");
+            return;
+        }
+        File file = new File(plugin.getDataFolder(), "minion-types.yml");
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        if (!yaml.isConfigurationSection("types." + id)) {
+            plugin.lang().send(sender, "cmd.give-unknown-id", "id", id);
+            return;
+        }
+        if (action.equals("disable")) {
+            boolean inUse = plugin.minions().all().stream().anyMatch(m -> m.typeId.equalsIgnoreCase(id));
+            if (inUse) {
+                plugin.lang().send(sender, "cmd.admin-type-in-use", "type", id);
+                return;
+            }
+        }
+        yaml.set("types." + id + ".enabled", action.equals("enable"));
+        try {
+            yaml.save(file);
+            plugin.reloadAll();
+            plugin.lang().send(sender, "cmd.admin-type-updated", "type", id, "action", action);
+        } catch (Exception ex) {
+            plugin.getLogger().warning("Could not update minion type: " + ex.getMessage());
+            plugin.lang().send(sender, "cmd.reload-failed", "error", String.valueOf(ex.getMessage()));
         }
     }
 
@@ -809,7 +900,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
                         case "setslots" -> {
                             return filter(onlineNames(), a[2]);
                         }
-                        case "tp", "open", "wake", "info", "repair" -> {
+                        case "type" -> { return a.length == 4 ? filter(allTypeIds(), a[3]) : out; }\n                        case "tp", "open", "wake", "info", "repair" -> {
                             int n = 0;
                             for (Minion m : plugin.minions().all()) {
                                 if (n++ >= 200) {
@@ -830,7 +921,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         return out;
     }
 
-    private List<String> idsOf(String kind) {
+    private List<String> allTypeIds() {\n        File file = new File(plugin.getDataFolder(), "minion-types.yml");\n        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);\n        var section = yaml.getConfigurationSection("types");\n        return section == null ? List.of() : new ArrayList<>(section.getKeys(false));\n    }\n\n    private List<String> idsOf(String kind) {
         return switch (kind.toLowerCase(Locale.ROOT)) {
             case "minion" -> plugin.types().ids();
             case "fuel" -> plugin.items().fuels().stream().map(FuelDef::id).toList();
