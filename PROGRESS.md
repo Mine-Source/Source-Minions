@@ -6,7 +6,7 @@
 - Workflow de GitHub Actions para compilar y publicar el JAR.
 
 ## Validación
-- GitHub Actions ha compilado con éxito los checkpoints indicados en sus ejecuciones; el último build verificado es el run #346 (JDK 21, build y artifact upload), commit `ec01bc9`. La compilación no sustituye las pruebas runtime.
+- GitHub Actions ha compilado con éxito los checkpoints indicados en sus ejecuciones; el último build verificado es el run #347 (JDK 21, build y artifact upload), commit `50729ae`. La compilación no sustituye las pruebas runtime.
 - No se han ejecutado pruebas de servidor, simulaciones de juego ni benchmarks. La compilación no demuestra todavía el comportamiento runtime.
 
 ## Trabajo de gestión de versiones (rama work/update-system-v1)
