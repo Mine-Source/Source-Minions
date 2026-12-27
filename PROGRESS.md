@@ -6,7 +6,7 @@
 - Workflow de GitHub Actions para compilar y publicar el JAR.
 
 ## Validación
-- GitHub Actions ha compilado con éxito los checkpoints indicados en sus ejecuciones; el último build verificado es el run #387 (JDK 21, build y artifact upload), que incluye los controles administrativos B5 y el endurecimiento de persistencia/scheduler. La compilación no sustituye las pruebas runtime.
+- GitHub Actions ha compilado con éxito los checkpoints indicados en sus ejecuciones; el último build verificado es el run #393 (JDK 21, build y artifact upload), sobre HEAD `8d6785175644d22d651f302d081bdbab7373d4e0`. La compilación no sustituye las pruebas runtime.
 - No se han ejecutado pruebas de servidor, simulaciones de juego ni benchmarks. La compilación no demuestra todavía el comportamiento runtime.
 
 ## Trabajo de gestión de versiones (rama work/update-system-v1)
@@ -45,7 +45,7 @@
 - Añadida GUI administrativa paginada con todos los minions; clic izquierdo abre inspección de solo lectura y clic derecho teletransporta al minion colocado. El permiso admin no concede recoger, insertar ni mejorar.
 - Añadido /minions admin repair [id] (sin ID repara todos): normaliza fuel inválido/duración huérfana, tier/radio y entradas inválidas de DROP pendiente; nunca elimina ni reduce almacenes. Registra y guarda los registros modificados; reload también persiste saneamientos.
 - Añadido límite opcional por propietario y por isla mediante BentoBox o SuperiorSkyblock2 (minions.max-per-island, 0 desactivado). La identidad se consulta por coordenadas guardadas, sin forzar carga de chunks; los fallos de API bloquean la colocación. CI #346 verificado.
-- B5 UX de listas de mundos/tipos implementada: `/minions admin world list|allow|deny <mundo>` gestiona allowlist/denylist sin editar YAML manualmente; `/minions admin type list|enable|disable <tipo>` usa el flag `enabled` ya soportado por `minion-types.yml`. La desactivación se bloquea si existen minions registrados de ese tipo. Cambios aplicados mediante `reloadAll()` transaccional y mensajes ES/EN. La lista incluye también los tipos deshabilitados; no se permite desactivar el último tipo activo. Los YAML administrativos se escriben con reemplazo atómico y se restauran si la recarga falla. CI #387 correcto; pendiente validar comandos y persistencia en servidor. El límite global por chunk sigue aplicándose además de los límites opcionales por propietario.
+- B5 UX de listas de mundos/tipos implementada: `/minions admin world list|allow|deny <mundo>` gestiona allowlist/denylist sin editar YAML manualmente; `/minions admin type list|enable|disable <tipo>` usa el flag `enabled` ya soportado por `minion-types.yml`. La desactivación se bloquea si existen minions registrados de ese tipo. Cambios aplicados mediante `reloadAll()` transaccional y mensajes ES/EN. La lista incluye también los tipos deshabilitados; no se permite desactivar el último tipo activo. Los YAML administrativos se escriben con reemplazo atómico y se restauran si la recarga falla. CI #393 correcto en HEAD `8d67851`; pendiente validar comandos y persistencia en servidor. El límite global por chunk sigue aplicándose además de los límites opcionales por propietario.
 
 ## Economía B3
 - Añadidos multiplicadores combinables globales, por perfil y por tipo en economy.yml; afectan ventas manuales y automáticas antes del impuesto. Valores validados y predeterminados a 1.0. CI #334.
@@ -97,7 +97,7 @@
 **Restricción vigente:** no ejecutar pruebas de servidor, simulaciones de juego ni benchmarks antes de completar las implementaciones de código. La compilación CI Java 21 sí está permitida.
 
 
-- Scheduler: corregido el camino de fallo de una acción normal: al alcanzar `MAX_ERRORS`, `fail()` pausa el minion y ahora el caller ya no vuelve a encolarlo. Los reintentos con backoff solo se programan si el minion sigue colocado, activo y sin cola. Commit `4f05493`; CI de este checkpoint pendiente.
+- Scheduler: corregido el camino de fallo de una acción normal: al alcanzar `MAX_ERRORS`, `fail()` pausa el minion y ahora el caller ya no vuelve a encolarlo. Los reintentos con backoff solo se programan si el minion sigue colocado, activo y sin cola. Commit `4f05493`; CI #393 completado correctamente sobre el HEAD actualizado.
 
 ## Endurecimiento de integridad — checkpoint actual
 - DataStore ahora falla de forma cerrada si no puede enumerar `data/players` o leer un archivo/backup: desactiva el plugin en lugar de tratar un error de E/S como archivo ausente y poner un archivo válido en cuarentena. La lectura normal, recuperación `.bak` y cuarentena por corrupción real se mantienen.
@@ -109,6 +109,9 @@
 - Estadísticas: STOP cuenta solo lo almacenado; DROP/DISCARD cuentan lo generado; offlineProduced es subconjunto de producción generada durante catch-up.
 - Pendiente: validación runtime en Paper de reinicios, entregas parciales y estadísticas.
 
-- CI: el primer workflow disparado para `4f05493` fue cancelado por una ejecución posterior concurrente; se solicita una compilación nueva sobre el HEAD actualizado antes de aceptar este checkpoint.
+- CI #393: éxito confirmado para HEAD `8d6785175644d22d651f302d081bdbab7373d4e0`. Los runs #390–#392 fueron cancelados por pushes posteriores; #393 es el build válido del HEAD actual.
+- Revisión estática posterior de LogisticsService, DataStore, ProtectionService, MinionListener, MinionScheduler, ProductionService, ActionRunner, MinionManager, MinionOps, Items, Vault y PlayerDataCodec. No se encontró en esta pasada un defecto nuevo demostrado que justifique modificar código de inventario/persistencia de forma especulativa. Se mantienen documentadas las ventanas conocidas de reconciliación Vault y entrega DROP.
+- Sin pruebas de servidor, simulaciones ni benchmarks, conforme a la restricción vigente.
+- Próxima revisión de código pendiente: adaptadores de protección y eventos de mundo/chunk, ciclo completo de apagado/recarga, menús y comandos administrativos; después, consolidar cualquier corrección demostrada en un único checkpoint y volver a exigir CI verde.
 
-- Checkpoint final de revisión estática: scheduler terminal-failure fix incluido; el siguiente workflow debe validar el HEAD de esta nota (sin commits posteriores).
+- Checkpoint actual: rama `work/update-system-v1`, HEAD `8d67851`; 392 commits ahead y 0 behind `main` según la última comparación; `main` intacta; no se ha abierto ningún PR.
