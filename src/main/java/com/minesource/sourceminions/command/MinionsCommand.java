@@ -588,7 +588,7 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
     private void adminType(CommandSender sender, String[] args) {
         if (args.length < 3 || args[2].equalsIgnoreCase("list")) {
             plugin.lang().send(sender, "cmd.admin-type-list",
-                    "types", String.join(", ", new java.util.TreeSet<>(plugin.types().ids())));
+                    "types", String.join(", ", new java.util.TreeSet<>(allTypeIds())));
             return;
         }
         if (args.length < 4) {
