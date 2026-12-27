@@ -779,6 +779,11 @@
   "admin-woke": "&aMinion &f{id}&a reactivated."
   "admin-stands": "&aRequested stand regeneration for &f{n}&a minions."
   "admin-repaired": "&aSafe repair complete: &f{n}&a minions changed ({id})."
+  "admin-world-list": "World rules — allowed: {enabled}; denied: {disabled}"
+  "admin-world-updated": "World {world} rule updated: {action}. Configuration reloaded."
+  "admin-type-list": "Configured enabled minion types: {types}"
+  "admin-type-updated": "Minion type {type} set to {action}. Configuration reloaded."
+  "admin-type-in-use": "Cannot disable {type}: existing minions still use this type."
   "admin-repair-none": "&7No repairable metadata found for &f{id}&7."
 "items":
   "fuel":
