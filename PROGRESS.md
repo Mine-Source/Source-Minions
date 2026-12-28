@@ -133,3 +133,14 @@
 - Revisión estática complementaria de ProtectionService y adaptadores WorldGuard/GriefPrevention/BentoBox/SuperiorSkyblock2/Lands, MinionManager, StandManager, RecipeManager, MenuManager, MinionListener, BlockCycleBehavior, ProductionService, MinionOps y DataStore. No se añadió una corrección especulativa a esas áreas.
 - Sin pruebas de servidor, simulaciones ni benchmarks; se reservan para la fase final solicitada.
 - Estado: rama work/update-system-v1; HEAD 401ae19 antes de esta actualización documental; 400 commits ahead, 0 behind main; main intacta; sin PRs.
+
+
+## Cierre de revisión estática — 2026-12-28
+- Rama activa: `work/update-system-v1`. Se continúa sobre el checkpoint existente; no se crea PR ni se modifica `main`.
+- HEAD documental anterior: `9511a6f26e8e9dbb1f2ddf1a7799941e8e5e3744`; el último checkpoint de código sigue siendo `401ae19738eaa4a6dde434d4676429fd8bd872fc`, compilado con éxito en CI #400 (JDK 21 + artifact upload).
+- Comparación confirmada antes de esta actualización documental: 404 commits ahead, 0 behind; `main` intacta; no hay PRs abiertos ni cerrados en este repositorio.
+- Revisión estática final adicional: OfflineSimulator, MinionScheduler, ProductionService, LogisticsService, Area, DataStore, WorldListener, SourceMinionsPlugin y MinionManager. Se verificaron rutas de catch-up, reintentos, carga/descarga de chunks, drenaje DROP, transferencia de inventario, persistencia y ciclo de vida. No apareció un defecto nuevo demostrado que justificara una modificación especulativa.
+- Se consolidó `docs/IMPLEMENTATION_PLAN.md`: se eliminó una entrada duplicada del ledger y se documentó el cierre de la revisión estática, los aplazamientos y los límites de transacción conocidos.
+- Código prioritario: en cierre de revisión estática. Mejoras opcionales y sistemas de Track C quedan planificados para versiones posteriores, no son bloqueos de esta entrega.
+- No se han ejecutado pruebas de servidor, simulaciones ni benchmarks. La validación runtime en Paper, pruebas de reinicio/recuperación, matriz de integraciones y benchmarks siguen pendientes y son obligatorios antes de declarar producción.
+- CI #400 valida el código, no la ejecución real del plugin. Los commits documentales actuales no modifican fuentes compiladas.
