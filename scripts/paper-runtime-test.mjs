@@ -153,11 +153,16 @@ async function runFirstBoot() {
   if (!ground) throw new Error('No flat grass block found near test player spawn');
 
   await client.equip(minionItem, 'hand');
-  await client.placeBlock(ground, new Vec3(0, 1, 0));
-  await wait(1800);
-
-  if (!messages.some(m => /minion placed|placed/i.test(m))) {
-    log('No localized placement confirmation was observed; checking authoritative server-side placed count.');
+  try {
+    await client.placeBlock(ground, new Vec3(0, 1, 0));
+  } catch (error) {
+    // SourceMinions cancels vanilla block placement after consuming its signed item and
+    // creating its own minion record/entity; Mineflayer therefore sees the target remain air.
+    log(`Placement packet returned expected cancelled-block response: ${error.message}`);
+  }
+  await wait(1200);
+  if (!messages.some(m => /minion placed/i.test(m))) {
+    throw new Error('SourceMinions did not confirm placement of the signed minion item');
   }
   client.chat('/minions admin info');
   await wait(1500);
