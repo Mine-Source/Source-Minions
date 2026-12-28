@@ -41,6 +41,9 @@ public final class TypeRegistry {
         if (strict && ts == null) {
             throw new IllegalArgumentException("minion-types.yml: missing 'types' section");
         }
+        if (strict) {
+            validateCategoryTables(cats);
+        }
         if (ts != null) {
             for (String id : ts.getKeys(false)) {
                 ConfigurationSection s = ts.getConfigurationSection(id);
@@ -48,6 +51,9 @@ public final class TypeRegistry {
                     continue;
                 }
                 try {
+                    if (strict) {
+                        validateNumericTables(s, "types." + id);
+                    }
                     next.put(id.toLowerCase(Locale.ROOT), parse(id.toLowerCase(Locale.ROOT), s, cats));
                 } catch (Exception ex) {
                     if (strict) {
@@ -62,6 +68,51 @@ public final class TypeRegistry {
         }
         types = next;
         log.info("Loaded " + next.size() + " minion types.");
+    }
+
+    /** Reject malformed numeric tier tables before Bukkit's getIntegerList/getDoubleList can silently drop entries. */
+    private static void validateCategoryTables(ConfigurationSection categories) {
+        if (categories == null) {
+            throw new IllegalArgumentException("minion-types.yml: missing 'categories' section");
+        }
+        for (String id : categories.getKeys(false)) {
+            ConfigurationSection section = categories.getConfigurationSection(id);
+            if (section == null) {
+                throw new IllegalArgumentException("minion-types.yml: categories." + id + " must be a section");
+            }
+            if (Category.parse(id, null) == null) {
+                throw new IllegalArgumentException("minion-types.yml: unknown category '" + id + "'");
+            }
+            validateNumericTables(section, "categories." + id);
+        }
+    }
+
+    private static void validateNumericTables(ConfigurationSection section, String path) {
+        validateNumericList(section, "delays", false, 0.1, 3600.0, path + ".delays");
+        validateNumericList(section, "storage", true, 1.0, 10000.0, path + ".storage");
+        validateNumericList(section, "costs", true, 1.0, 1_000_000_000.0, path + ".costs");
+    }
+
+    private static void validateNumericList(ConfigurationSection section, String key,
+                                            boolean wholeNumbers, double min, double max, String path) {
+        if (!section.contains(key)) {
+            return;
+        }
+        Object raw = section.get(key);
+        if (!(raw instanceof List<?> values)) {
+            throw new IllegalArgumentException("minion-types.yml: " + path + " must be a list of numbers");
+        }
+        for (int i = 0; i < values.size(); i++) {
+            Object value = values.get(i);
+            if (!(value instanceof Number number)) {
+                throw new IllegalArgumentException("minion-types.yml: " + path + "[" + i + "] must be numeric");
+            }
+            double numeric = number.doubleValue();
+            if (!Double.isFinite(numeric) || numeric < min || numeric > max
+                    || (wholeNumbers && numeric != Math.rint(numeric))) {
+                throw new IllegalArgumentException("minion-types.yml: " + path + "[" + i + "] is outside the allowed numeric range");
+            }
+        }
     }
 
     private TypeDef parse(String id, ConfigurationSection s, ConfigurationSection cats) {
