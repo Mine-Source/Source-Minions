@@ -35,7 +35,7 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 - Settings ranges and schema types are validated, including profile identifiers/values, specialization identifiers/tier/cooldown, every specialization cost entry and all specialization bonus effects. Storage sections, extra-storage IDs/materials/slot counts, and storage/logistics numeric and boolean options are also validated before reload. Fuel and upgrade catalogs reject malformed IDs, duplicate/conflicting categories, malformed effect sections, unknown effect keys, non-boolean flags, non-finite/out-of-range bonuses and invalid fuel durations before replacing the live registry. Specialization effects use the same bounded validation; specialization costs are aggregated by material before deduction so duplicate cost lines cannot bypass inventory checks. Invalid recipe candidates are rejected before old recipes are removed, and unexpected registration failures restore the previous recipe set and plugin snapshot.
 - Acceptance: malformed or semantically invalid config cannot leave the plugin half-reloaded; invalid reload preserves current settings, registries, language and recipes.
 
-### A4. Overflow delivery correctness — IN PROGRESS / HIGH
+### A4. Overflow delivery correctness — IMPLEMENTED / RUNTIME VALIDATION PENDING
 - Define explicit offline semantics for STOP, DISCARD and DROP.
 - Never spawn entities or modify unloaded worlds during catch-up.
 - Persist live and offline DROP overflow per material on the minion and drain it only when the minion's own chunk is loaded, with a per-call spawn budget and central scheduler queue.
@@ -52,7 +52,7 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 - Both language bundles contain the same status keys.
 - Future status additions must add both translations and an actionable explanation.
 
-### A6. Update availability notifications — IN PROGRESS
+### A6. Update availability notifications — IMPLEMENTED / RUNTIME VALIDATION PENDING
 - Added an optional asynchronous check of the latest stable GitHub Release, scheduled after startup and repeated every six hours.
 - Uses short connect/read timeouts; network failures and rate limits are silent and never block the server thread.
 - Notifies online administrators with `sourceminions.admin`; `/minions version` repeats the notice when an update is available.
@@ -64,7 +64,7 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 
 ## Track B — market-average parity (1.2.x)
 
-### B1. Progression that rewards play — IN PROGRESS
+### B1. Progression that rewards play — IMPLEMENTED / OPTIONAL EXPANSIONS DEFERRED
 - Existing baseline: per-minion XP/levels, discovered type/tier collection and discovery-based slot progression.
 - B1.1 implemented and CI-verified (run #108, JDK 21 build + artifact): cumulative lifetime production milestones grant additional minion slots; thresholds are configurable, strictly validated, visible in the collection GUI and can be disabled. No new player-data fields or migration are needed because rewards derive from the persisted production total.
 - Progression hardening: XP gains reject non-finite values and saturate safely at the long limit; lifetime and per-material production counters also saturate instead of wrapping negative.
@@ -74,7 +74,7 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 - Remaining: optional owner skill XP and broader reward definitions. Collection progression and its separate milestone indicators compile successfully in JDK 21 CI (run #136); runtime validation is not performed.
 - Acceptance: progression is configurable, data-driven and can be disabled by server owners.
 
-### B2. Better upgrade system — IN PROGRESS
+### B2. Better upgrade system — IMPLEMENTED / GUI PRESET SELECTOR DEFERRED
 - Existing modular YAML upgrades support effects, category restrictions, minimum tier, duplicate prevention and exclusive groups; up to three sockets are configurable.
 - Added optional exact minion-type allow-lists (for example, `types: [diamond, iron]`) alongside category restrictions. Type IDs are strictly validated against the staged enabled minion catalog during reload, including list shape and duplicate IDs; installation enforces both restrictions, and item lore displays the allow-list.
 - Existing exclusive groups prevent conflicting upgrades from stacking; upgrades without a group may coexist, subject to socket count and global bonus clamps.
@@ -85,7 +85,7 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 - Remaining: optional GUI-based preset selection and runtime validation on Paper. The command path is complete in code and JDK 21 CI run #227 passed.
 - Acceptance: admins can add an upgrade and named preset in YAML without editing Java; invalid presets fail reload before replacing the live registry.
 
-### B3. Economy and processing — IN PROGRESS
+### B3. Economy and processing — IMPLEMENTED / RUNTIME VALIDATION PENDING
 - Optional Vault bridge implemented through Bukkit's ServicesManager and reflection; no Vault API dependency is compiled or shaded. Vault is declared as a soft dependency only.
 - Added `economy.yml` with strict validation, disabled-by-default manual selling, material prices, tax percentage and a per-sale payout ceiling.
 - Owners can sell configured plain production materials from a minion using `/minions sell <minion-id>` or the minion GUI. The full payout is deposited to the minion owner in one Vault transaction; inventory slots are cleared only after the provider confirms success. Failed/unavailable transactions leave resources untouched. Custom-metadata items are never sold.
@@ -98,7 +98,7 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 - Remaining: runtime checks with/without Vault.
 - Acceptance: disabled/missing integrations never prevent startup; prices and payouts are validated; failed transactions cannot consume resources.
 
-### B4. Server protection integrations — IN PROGRESS
+### B4. Server protection integrations — IMPLEMENTED / RUNTIME VALIDATION PENDING
 - Added optional WorldGuard 7.0.13 integration using a provided API dependency and softdepend; no WorldGuard classes are bundled. Toggle: protection.worldguard.enabled.
 - Added optional GriefPrevention integration through reflection only; no compile-time dependency. It checks ClaimPermission.Build for work areas and Container trust for linked containers, using UUID checks for offline owners and Player checks for online owners. Toggle: protection.griefprevention.enabled.
 - Added optional BentoBox integration through reflection only. It checks BREAK_BLOCKS and PLACE_BLOCKS ranks for work areas, CONTAINER for linked containers, and honors world protection flags outside islands. Online and offline User wrappers are used. Toggle: protection.bentobox.enabled.
@@ -108,7 +108,7 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 - Remaining: Towny adapter (only if offline-owner checks can be made reliable), separate use/pickup/automation policy flags, and runtime checks with each plugin absent/present plus owner/member/non-member cases.
 - Acceptance: minions cannot bypass supported region/island protection; missing integrations do not prevent startup.
 
-### B5. Better server-owner controls — IN PROGRESS
+### B5. Better server-owner controls — IMPLEMENTED / RUNTIME VALIDATION PENDING
 - Existing per-player slot limits (discovery rewards, admin slot overrides and permission nodes), global per-chunk cap, world allow/deny lists and type enable/disable controls remain active.
 - Added optional per-player per-world caps in config.yml under minions.max-per-world and per-owner per-chunk caps under minions.max-per-owner-per-chunk (0 disables); both are bypassed by sourceminions.bypass.limit. The global per-chunk cap still applies.
 - Existing admin diagnostics include /minions admin info, near, tp, open, wake and stands; no player YAML editing is required for common inspection/recovery.
@@ -153,15 +153,11 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 - Review inventory movement, item signing, crafting, pickup and duplication boundaries.
 - Add targeted automated tests where feasible and a repeatable manual test matrix.
 
-## Priority order
+## Priority order and current closure
 
-1. A1 release discipline — completed in this change-set.
-2. A4 offline overflow correctness — next correctness priority.
-3. A3 safe config reload and A2 diagnostics.
-4. Track D validation and reliability.
-5. B1 progression, B2 upgrades, B3 economy.
-6. B4 protection, B5 admin controls.
-7. C1 automation networks, C2 advanced production, C3 cosmetics, C4 API.
+1. Code implementation A1–A6 and B1–B5: implemented; final static review closed on 2026-12-28.
+2. Track D: mandatory Paper runtime validation, recovery/restart checks, integration matrix and reproducible performance benchmarks. Not yet executed.
+3. Track C and explicitly optional extensions (owner skill XP, preset GUI, Towny, tax routing): deferred to later versions/designs; not blockers for closing this code track.
 
 ## Definition of done
 
@@ -183,3 +179,12 @@ An item is complete only when its code, configuration defaults, language message
 - The following are intentionally deferred to later versions or a separate design: owner skill XP and expanded rewards, GUI preset selector, Towny support until offline-owner authorization can be reliable, tax routing until multi-recipient payout can be made idempotent, and Track C systems.
 - Implementation code is therefore at a static-review closure checkpoint, not a production-ready sign-off. Paper runtime validation, restart/recovery checks, integration matrix, and reproducible performance benchmarks remain mandatory before a stable production claim.
 - User-requested sequencing respected: no live server tests, gameplay simulations, or benchmarks were run during code work.
+
+
+## Final code-track status (2026-12-28)
+
+- A1–A6 and B1–B5 implementation work is at a code/static-review closure checkpoint. This does not mean every feature has passed runtime acceptance.
+- CI #400 passed the latest compiled code checkpoint (`401ae19738eaa4a6dde434d4676429fd8bd872fc`), including JDK 21 build and JAR artifact upload. CI #406 also passed the latest documentation checkpoint (`4d4d276e399f0c5e4af7fe7297bea43b8d9ff9d6`) and uploaded the artifact.
+- Optional additions deferred: owner skill XP and broader reward definitions, GUI preset selection, Towny until offline-owner authorization is reliable, tax destination routing until payouts can be idempotent, and all Track C systems.
+- Required remaining work is exclusively the final runtime/release validation track: Paper startup and compatibility; placement/pickup/fuel/upgrades/logistics; offline catch-up and DROP; save/load/restart/backup/corruption recovery; Vault present/absent and payment-failure cases; protection adapters present/absent with owner/member/non-member; admin commands/reload persistence; chunk load/unload; inventory/item-signing boundaries; and repeatable performance measurements at increasing minion counts.
+- These tests require an actual Paper test server and the relevant optional plugins/providers. No server tests, simulations or benchmarks have been run. Until evidence is recorded, do not call this a production-validated release.
