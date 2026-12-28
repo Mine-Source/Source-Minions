@@ -1,0 +1,79 @@
+name: Paper runtime validation
+
+on:
+  push:
+    branches: [ work/update-system-v1 ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sourceminions-paper-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  paper-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build plugin
+        run: mvn -B -ntp clean package
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Minecraft test client
+        run: npm install --no-save mineflayer@4
+
+      - name: Download official Paper 1.21.4 stable build
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, urllib.request
+          ua = "MineSource-SourceMinions-RuntimeTest/1.0 (https://github.com/Mine-Source/Source-Minions)"
+          endpoint = "https://fill.papermc.io/v3/projects/paper/versions/1.21.4/builds?channel=STABLE&limit=1"
+          request = urllib.request.Request(endpoint, headers={"User-Agent": ua})
+          with urllib.request.urlopen(request, timeout=30) as response:
+              builds = json.load(response)
+          if not builds:
+              raise SystemExit("Paper 1.21.4 has no stable build available")
+          build = builds[0]
+          download = build["downloads"]["server:default"]
+          request = urllib.request.Request(download["url"], headers={"User-Agent": ua})
+          with urllib.request.urlopen(request, timeout=120) as response:
+              jar = response.read()
+          actual = hashlib.sha256(jar).hexdigest()
+          expected = download["checksums"]["sha256"]
+          if actual.lower() != expected.lower():
+              raise SystemExit(f"Paper SHA-256 mismatch: {actual} != {expected}")
+          pathlib.Path("paper.jar").write_bytes(jar)
+          pathlib.Path("paper-build.txt").write_text(
+              f"Paper 1.21.4 build {build['id']}\\nSHA-256 {actual}\\n"
+          )
+          print(f"Downloaded verified Paper 1.21.4 build {build['id']} ({len(jar)} bytes)")
+          PY
+
+      - name: Run real Paper server integration smoke tests
+        run: node scripts/paper-runtime-test.mjs
+
+      - name: Upload Paper logs and test data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sourceminions-paper-runtime-${{ github.run_number }}
+          path: |
+            .paper-test/
+            paper-build.txt
+          if-no-files-found: warn
