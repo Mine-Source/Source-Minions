@@ -179,8 +179,14 @@ async function runFirstBoot() {
   await wait(38000);
   client.chat('/minions admin save');
   await wait(2200);
-  const livePlayerFile = path.join(dir, 'plugins', 'SourceMinions', 'data', 'players', `${client.uuid}.yml`);
-  if (!fs.existsSync(livePlayerFile)) throw new Error('Player data file was not written by admin save');
+  const livePlayerDir = path.join(dir, 'plugins', 'SourceMinions', 'data', 'players');
+  const livePlayerFiles = fs.existsSync(livePlayerDir)
+    ? fs.readdirSync(livePlayerDir).filter(name => name.endsWith('.yml'))
+    : [];
+  if (livePlayerFiles.length !== 1) {
+    throw new Error(`Expected one player data file after admin save, found ${livePlayerFiles.length}`);
+  }
+  const livePlayerFile = path.join(livePlayerDir, livePlayerFiles[0]);
   const liveYaml = fs.readFileSync(livePlayerFile, 'utf8');
   const minionMatch = liveYaml.match(/^  ([0-9a-f-]{36}):\\s*$/m);
   if (!minionMatch) throw new Error('Could not find the persisted minion UUID in player data');
