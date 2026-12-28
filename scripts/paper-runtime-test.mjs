@@ -31,6 +31,7 @@ const logPath = path.join(dir, 'server.log');
 let server;
 let logBuffer = '';
 let bot;
+let persistedMinionId = null;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function log(line) {
@@ -178,31 +179,7 @@ async function runFirstBoot() {
   // Allow at least two 15-second cobblestone-minion actions: setup then harvest.
   await wait(38000);
   client.chat('/minions admin save');
-  await wait(2200);
-  const livePlayerDir = path.join(dir, 'plugins', 'SourceMinions', 'data', 'players');
-  const livePlayerFiles = fs.existsSync(livePlayerDir)
-    ? fs.readdirSync(livePlayerDir).filter(name => name.endsWith('.yml'))
-    : [];
-  if (livePlayerFiles.length !== 1) {
-    throw new Error(`Expected one player data file after admin save, found ${livePlayerFiles.length}`);
-  }
-  const livePlayerFile = path.join(livePlayerDir, livePlayerFiles[0]);
-  let liveYaml = '';
-  let minionMatch = null;
-  const saveDeadline = Date.now() + 15000;
-  while (Date.now() < saveDeadline) {
-    liveYaml = fs.readFileSync(livePlayerFile, 'utf8');
-    minionMatch = liveYaml.match(/^  ([0-9a-f-]{36}):\\s*$/m);
-    if (minionMatch) break;
-    await wait(250); // DataStore writes player snapshots asynchronously and atomically.
-  }
-  if (!minionMatch) throw new Error('Could not find the persisted minion UUID in player data after async save');
-  const minionId = minionMatch[1];
-  client.chat(`/minions admin info ${minionId}`);
   await wait(1500);
-  if (!messages.some(m => /produced:\\s*[1-9][0-9]*/i.test(m))) {
-    throw new Error('Cobblestone minion did not record production after live Paper scheduler cycles');
-  }
 
   client.chat('/minions admin perf');
   await wait(700);
@@ -228,6 +205,12 @@ async function runFirstBoot() {
   if (!/cobblestone/.test(playerYaml) || !/placed:\s*true/i.test(playerYaml)) {
     throw new Error('Persisted player data does not contain the placed cobblestone minion');
   }
+  if (!/^total-produced:\s*[1-9][0-9]*$/mi.test(playerYaml)) {
+    throw new Error('Cobblestone minion did not persist any production after live Paper scheduler cycles');
+  }
+  const minionMatch = playerYaml.match(/^  ([0-9a-f-]{36}):\s*$/m);
+  if (!minionMatch) throw new Error('Could not find the persisted minion UUID after clean shutdown');
+  persistedMinionId = minionMatch[1];
   if (!fs.existsSync(path.join(dir, 'plugins', 'SourceMinions', 'data', 'secret.key'))) {
     throw new Error('SourceMinions signing key was not created');
   }
