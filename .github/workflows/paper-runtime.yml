@@ -77,3 +77,4 @@ jobs:
             .paper-test/
             paper-build.txt
           if-no-files-found: warn
+          include-hidden-files: true
