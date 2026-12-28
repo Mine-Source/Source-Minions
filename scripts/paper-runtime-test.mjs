@@ -21,7 +21,6 @@ fs.writeFileSync(path.join(dir, 'server.properties'), [
   'max-players=5',
   'view-distance=4',
   'simulation-distance=4',
-  'level-type=minecraft:flat',
   'generate-structures=false',
   'motd=SourceMinions isolated Paper runtime test',
   'enable-command-block=false',
@@ -127,12 +126,13 @@ async function runFirstBoot() {
   await waitForLog(/SourceMinions ready:/);
 
   consoleCommand('op SourceMinionsQA');
-  consoleCommand('gamemode creative SourceMinionsQA');
   await wait(1500);
 
   const { client, messages } = await connectBot();
   bot = client;
   await wait(1200);
+  client.chat('/gamemode creative');
+  await wait(800);
 
   client.chat('/minions version');
   await wait(1200);
@@ -143,7 +143,7 @@ async function runFirstBoot() {
   client.chat('/minions language en');
   await wait(800);
   client.chat('/minions give SourceMinionsQA minion cobblestone 1 1');
-  const minionItem = await waitForInventory(client, item => item.name === 'player_head');
+  const minionItem = await waitForInventory(client, item => item.name === 'cobblestone');
   log(`Found signed minion item: ${minionItem.name} x${minionItem.count}`);
 
   const ground = client.findBlock({
