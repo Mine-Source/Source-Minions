@@ -108,7 +108,7 @@
   "PROTECTED": "&cA region protection plugin does not allow minion placement here."
   "WORLD_LIMIT": "&cYou reached the minion limit configured for this world."
   "OWNER_CHUNK_LIMIT": "&cYou reached your personal minion limit in this chunk."
-  "ISLAND_LIMIT": "&cYou reached your personal minion limit on this island.",
+  "ISLAND_LIMIT": "&cYou reached your personal minion limit on this island."
   "SLOT_LIMIT": "&cYou reached your minion limit ({limit}). Discover new types and tiers to earn slots."
   "CHUNK_LIMIT": "&cYou already have too many minions in this chunk (maximum {max})."
   "OCCUPIED": "&cThere is no free space to place the minion there."
