@@ -146,16 +146,15 @@ async function runFirstBoot() {
   const minionItem = await waitForInventory(client, item => item.name === 'cobblestone');
   log(`Found signed minion item: ${minionItem.name} x${minionItem.count}`);
 
-  // Click the solid block directly beneath the player's feet; SourceMinions places
-  // its minion into the air block at foot level (it does not place the icon as a block).
-  let ground = client.blockAt(client.entity.position.offset(0, -1, 0));
+  // Build a clear 7x7 working pad with a solid floor so a mining minion can
+  // perform both its setup and harvest cycles without terrain blocking its area.
+  client.chat('/fill ~-3 ~-1 ~-3 ~3 ~-1 ~3 stone');
+  await wait(500);
+  client.chat('/fill ~-3 ~ ~-3 ~3 ~2 ~3 air');
+  await wait(700);
+  const ground = client.blockAt(client.entity.position.offset(0, -1, 0));
   if (!ground || ground.boundingBox !== 'block') {
-    client.chat('/setblock ~ ~-1 ~ stone');
-    await wait(900);
-    ground = client.blockAt(client.entity.position.offset(0, -1, 0));
-  }
-  if (!ground || ground.boundingBox !== 'block') {
-    throw new Error('Could not find a solid, reachable block beneath the test player');
+    throw new Error('Could not prepare a solid floor beneath the test minion');
   }
 
   await client.equip(minionItem, 'hand');
@@ -174,6 +173,22 @@ async function runFirstBoot() {
   await wait(1500);
   if (!messages.some(m => /placed:\s*1/i.test(m))) {
     throw new Error('Server-side admin diagnostics did not confirm exactly one placed minion');
+  }
+
+  // Allow at least two 15-second cobblestone-minion actions: setup then harvest.
+  await wait(38000);
+  client.chat('/minions admin save');
+  await wait(2200);
+  const livePlayerFile = path.join(dir, 'plugins', 'SourceMinions', 'data', 'players', `${client.uuid}.yml`);
+  if (!fs.existsSync(livePlayerFile)) throw new Error('Player data file was not written by admin save');
+  const liveYaml = fs.readFileSync(livePlayerFile, 'utf8');
+  const minionMatch = liveYaml.match(/^  ([0-9a-f-]{36}):\\s*$/m);
+  if (!minionMatch) throw new Error('Could not find the persisted minion UUID in player data');
+  const minionId = minionMatch[1];
+  client.chat(`/minions admin info ${minionId}`);
+  await wait(1500);
+  if (!messages.some(m => /produced:\\s*[1-9][0-9]*/i.test(m))) {
+    throw new Error('Cobblestone minion did not record production after live Paper scheduler cycles');
   }
 
   client.chat('/minions admin perf');
