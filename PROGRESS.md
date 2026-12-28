@@ -144,3 +144,14 @@
 - Código prioritario: en cierre de revisión estática. Mejoras opcionales y sistemas de Track C quedan planificados para versiones posteriores, no son bloqueos de esta entrega.
 - No se han ejecutado pruebas de servidor, simulaciones ni benchmarks. La validación runtime en Paper, pruebas de reinicio/recuperación, matriz de integraciones y benchmarks siguen pendientes y son obligatorios antes de declarar producción.
 - CI #400 valida el código, no la ejecución real del plugin. Los commits documentales actuales no modifican fuentes compiladas.
+
+
+## Cierre definitivo de código y estado de validación — 2026-12-28
+- Estado confirmado directamente en GitHub: rama `work/update-system-v1`, HEAD `4d4d276e399f0c5e4af7fe7297bea43b8d9ff9d6`; `main` permanece en `82be586adc59c43ab782c1fdee5fd3320c2eaf56` y no fue modificada.
+- La rama está 406 commits por delante y 0 por detrás de `main`. No existen PRs abiertos ni cerrados en este repositorio; no se creó ninguno.
+- CI #400: éxito para el último checkpoint de código `401ae19738eaa4a6dde434d4676429fd8bd872fc`, build JDK 21 y artefacto `SourceMinions` disponible.
+- CI #406: éxito para HEAD documental `4d4d276e399f0c5e4af7fe7297bea43b8d9ff9d6`, build JDK 21 y artefacto `SourceMinions` disponible.
+- La implementación prioritaria A1–A6 y B1–B5 y la revisión estática están cerradas. Se actualizaron los estados del roadmap para separar código implementado de aceptación runtime pendiente.
+- Lo único que bloquea la certificación de producción es la matriz real en Paper: persistencia/reinicio/recuperación, DROP/offline, economía con y sin Vault, protecciones con y sin sus plugins, comandos/reload, chunks, inventario y benchmarks reproducibles.
+- No se ejecutaron pruebas de servidor, simulaciones ni benchmarks. No hay una conexión a un servidor Paper disponible en este entorno para ejecutarlas de forma real; no se inventan resultados. Los sistemas Track C y extensiones opcionales siguen documentados para versiones futuras.
+- No se modificó `main`, no se abrió PR y no se publicó una release/tag.
