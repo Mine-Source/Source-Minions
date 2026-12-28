@@ -187,9 +187,16 @@ async function runFirstBoot() {
     throw new Error(`Expected one player data file after admin save, found ${livePlayerFiles.length}`);
   }
   const livePlayerFile = path.join(livePlayerDir, livePlayerFiles[0]);
-  const liveYaml = fs.readFileSync(livePlayerFile, 'utf8');
-  const minionMatch = liveYaml.match(/^  ([0-9a-f-]{36}):\\s*$/m);
-  if (!minionMatch) throw new Error('Could not find the persisted minion UUID in player data');
+  let liveYaml = '';
+  let minionMatch = null;
+  const saveDeadline = Date.now() + 15000;
+  while (Date.now() < saveDeadline) {
+    liveYaml = fs.readFileSync(livePlayerFile, 'utf8');
+    minionMatch = liveYaml.match(/^  ([0-9a-f-]{36}):\\s*$/m);
+    if (minionMatch) break;
+    await wait(250); // DataStore writes player snapshots asynchronously and atomically.
+  }
+  if (!minionMatch) throw new Error('Could not find the persisted minion UUID in player data after async save');
   const minionId = minionMatch[1];
   client.chat(`/minions admin info ${minionId}`);
   await wait(1500);
