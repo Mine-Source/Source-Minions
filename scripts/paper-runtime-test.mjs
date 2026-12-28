@@ -132,7 +132,7 @@ async function runFirstBoot() {
   const defaultMiningStorage = 'storage: [1, 3, 5, 7, 9, 12, 15, 18, 21, 24, 27]';
   if (!typesText.includes(defaultMiningStorage)) throw new Error('Default mining storage tier table not found');
   fs.writeFileSync(typesFile, typesText.replace(defaultMiningStorage,
-    'storage: [4, 3, 5, 7, 9, 12, 15, 18, 21, 24, 27]'));
+    'storage: [4, 5, 6, 7, 9, 12, 15, 18, 21, 24, 27]'));
   consoleCommand('minions reload');
   await wait(1500);
   if (/Reload failed:/i.test(logBuffer)) throw new Error('Valid runtime configuration reload failed');
