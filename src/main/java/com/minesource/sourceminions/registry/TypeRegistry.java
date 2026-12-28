@@ -73,7 +73,7 @@ public final class TypeRegistry {
     /** Reject malformed numeric tier tables before Bukkit's getIntegerList/getDoubleList can silently drop entries. */
     private static void validateCategoryTables(ConfigurationSection categories) {
         if (categories == null) {
-            throw new IllegalArgumentException("minion-types.yml: missing 'categories' section");
+            return; // Every enabled type may provide its own complete tier tables.
         }
         for (String id : categories.getKeys(false)) {
             ConfigurationSection section = categories.getConfigurationSection(id);
