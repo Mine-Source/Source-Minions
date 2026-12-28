@@ -214,7 +214,7 @@ async function runRestartBoot() {
 
   consoleCommand('minions admin info');
   await wait(1200);
-  if (!/minions: 1 \(placed: 1\)/i.test(logBuffer)) {
+  if (!/minions: 1 \((?:placed|colocados): 1\)/i.test(logBuffer)) {
     throw new Error('Persisted minion was not restored as one placed minion after restart');
   }
 
