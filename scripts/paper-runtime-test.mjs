@@ -137,6 +137,26 @@ async function runFirstBoot() {
   await wait(1500);
   if (/Reload failed:/i.test(logBuffer)) throw new Error('Valid runtime configuration reload failed');
 
+  const validTypesText = fs.readFileSync(typesFile, 'utf8');
+  const invalidTypesText = validTypesText.replace(
+    'storage: [4, 5, 6, 7, 9, 12, 15, 18, 21, 24, 27]',
+    'storage: [not-a-number, 5, 6, 7, 9, 12, 15, 18, 21, 24, 27]');
+  if (invalidTypesText === validTypesText) throw new Error('Could not stage invalid type config for rollback test');
+  fs.writeFileSync(typesFile, invalidTypesText);
+  const invalidReloadStart = logBuffer.length;
+  consoleCommand('minions reload');
+  await wait(1200);
+  if (!/Reload failed:/i.test(logBuffer.slice(invalidReloadStart))) {
+    throw new Error('Invalid type configuration was not rejected by safe reload');
+  }
+  fs.writeFileSync(typesFile, validTypesText);
+  const restoredReloadStart = logBuffer.length;
+  consoleCommand('minions reload');
+  await wait(1200);
+  if (/Reload failed:/i.test(logBuffer.slice(restoredReloadStart))) {
+    throw new Error('Restored valid type configuration did not reload after rollback test');
+  }
+
   consoleCommand('op SourceMinionsQA');
   await wait(1500);
 
