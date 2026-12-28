@@ -74,7 +74,9 @@ jobs:
         with:
           name: sourceminions-paper-runtime-${{ github.run_number }}
           path: |
-            .paper-test/
+            .paper-test/server.log
+            .paper-test/test.log
+            .paper-test/plugins/SourceMinions/data/players/*.yml
             paper-build.txt
           if-no-files-found: warn
           include-hidden-files: true
