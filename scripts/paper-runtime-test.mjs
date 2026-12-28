@@ -126,6 +126,17 @@ async function runFirstBoot() {
   await waitForLog(/Done \([\d.]+s\)!/);
   await waitForLog(/SourceMinions ready:/);
 
+  // Expand only the test world minion storage to exercise offline catch-up without a full vault.
+  const typesFile = path.join(dir, 'plugins', 'SourceMinions', 'minion-types.yml');
+  const typesText = fs.readFileSync(typesFile, 'utf8');
+  const defaultMiningStorage = 'storage: [1, 3, 5, 7, 9, 12, 15, 18, 21, 24, 27]';
+  if (!typesText.includes(defaultMiningStorage)) throw new Error('Default mining storage tier table not found');
+  fs.writeFileSync(typesFile, typesText.replace(defaultMiningStorage,
+    'storage: [4, 3, 5, 7, 9, 12, 15, 18, 21, 24, 27]'));
+  consoleCommand('minions reload');
+  await wait(1500);
+  if (/Reload failed:/i.test(logBuffer)) throw new Error('Valid runtime configuration reload failed');
+
   consoleCommand('op SourceMinionsQA');
   await wait(1500);
 
@@ -208,6 +219,9 @@ async function runFirstBoot() {
   if (!/^total-produced:\s*[1-9][0-9]*$/mi.test(playerYaml)) {
     throw new Error('Cobblestone minion did not persist any production after live Paper scheduler cycles');
   }
+  if (!/vault:\s*\n\s+size: 4/m.test(playerYaml)) {
+    throw new Error('Runtime config reload did not apply four-slot mining storage');
+  }
   const minionMatch = playerYaml.match(/^  ([0-9a-f-]{36}):\s*$/m);
   if (!minionMatch) throw new Error('Could not find the persisted minion UUID after clean shutdown');
   persistedMinionId = minionMatch[1];
@@ -223,12 +237,14 @@ async function runRestartBoot() {
   await waitForLog(/Loaded 1 player files \(1 read\)\./);
   await waitForLog(/SourceMinions ready:/);
 
+  // Keep the owner offline beyond the configured catch-up minimum.
+  await wait(23000);
   consoleCommand('minions admin info');
-  await wait(1200);
+  await wait(1000);
   if (!/minions: 1 \((?:placed|colocados): 1\)/i.test(logBuffer)) {
     throw new Error('Persisted minion was not restored as one placed minion after restart');
   }
-  if (!persistedMinionId) throw new Error('Missing minion identity from the first boot snapshot');
+  if (!persistedMinionId) throw new Error('Missing minion ID from first boot snapshot');
   consoleCommand(`minions admin info ${persistedMinionId}`);
   await wait(900);
   if (!/producido: [1-9][0-9]*/i.test(logBuffer)) {
@@ -237,20 +253,81 @@ async function runRestartBoot() {
 
   const { client, messages } = await connectBot();
   bot = client;
-  await wait(800);
+  await wait(1000);
   client.chat('/minions version');
-  await wait(1200);
+  await wait(1000);
   if (!messages.some(m => m.includes('1.0.0'))) {
     throw new Error('Plugin player command failed after server restart');
   }
+
+  client.chat(`/minions admin info ${persistedMinionId}`);
+  await wait(1800);
+  if (!messages.some(m => /produced: [2-9][0-9]*/i.test(m))) {
+    throw new Error('Offline catch-up did not add production when the owner rejoined');
+  }
+
+  client.chat(`/minions sell ${persistedMinionId}`);
+  await wait(900);
+  if (!messages.some(m => /Selling is disabled in economy.yml/i.test(m))) {
+    throw new Error('Disabled economy did not safely reject selling without Vault');
+  }
+
+  client.chat('/minions give SourceMinionsQA upgrade swift_gear');
+  await wait(700);
+  client.chat('/minions give SourceMinionsQA upgrade resource_optimizer');
+  await wait(700);
+  client.chat(`/minions preset ${persistedMinionId} balanced_efficiency`);
+  await wait(1500);
+  if (!messages.some(m => /Preset balanced_efficiency applied/i.test(m))) {
+    throw new Error('Signed upgrade preset did not apply to the placed minion');
+  }
+
   client.chat('/minions admin repair');
-  await wait(1000);
+  await wait(900);
   client.chat('/minions admin save');
-  await wait(1000);
+  await wait(900);
   client.quit();
   bot = null;
   await stopServer();
-  log('PASS: restart recovered the player file and placed minion; admin repair/save commands ran.');
+
+  const playerDir = path.join(dir, 'plugins', 'SourceMinions', 'data', 'players');
+  const playerFiles = fs.readdirSync(playerDir).filter(name => name.endsWith('.yml'));
+  if (playerFiles.length !== 1) throw new Error('Player data file missing after offline/preset test');
+  const finalYaml = fs.readFileSync(path.join(playerDir, playerFiles[0]), 'utf8');
+  if (!/^\s+offline:\s*[1-9][0-9]*/mi.test(finalYaml)) {
+    throw new Error('Offline production statistics were not persisted');
+  }
+  if (!/swift_gear/.test(finalYaml) || !/resource_optimizer/.test(finalYaml)) {
+    throw new Error('Balanced efficiency preset upgrades were not persisted');
+  }
+  log('PASS: offline catch-up, disabled economy, and signed upgrade preset persisted.');
+  await runFinalBoot();
+}
+
+async function runFinalBoot() {
+  startServer();
+  await waitForLog(/Done \([\d.]+s\)!/);
+  await waitForLog(/Loaded 1 player files \(1 read\)\./);
+  await waitForLog(/SourceMinions ready:/);
+  const { client, messages } = await connectBot();
+  bot = client;
+  await wait(800);
+  client.chat(`/minions preset ${persistedMinionId} balanced_efficiency`);
+  await wait(1200);
+  if (!messages.some(m => /already installed or requires no changes/i.test(m))) {
+    throw new Error('Installed upgrade preset was not restored after another Paper restart');
+  }
+  client.chat(`/minions sell ${persistedMinionId}`);
+  await wait(800);
+  if (!messages.some(m => /Selling is disabled in economy.yml/i.test(m))) {
+    throw new Error('Disabled economy state did not survive the final restart');
+  }
+  client.chat('/minions admin save');
+  await wait(900);
+  client.quit();
+  bot = null;
+  await stopServer();
+  log('PASS: final boot recovered installed upgrades and disabled-economy configuration.');
 }
 
 try {
