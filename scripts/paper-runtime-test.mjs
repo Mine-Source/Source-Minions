@@ -228,6 +228,12 @@ async function runRestartBoot() {
   if (!/minions: 1 \((?:placed|colocados): 1\)/i.test(logBuffer)) {
     throw new Error('Persisted minion was not restored as one placed minion after restart');
   }
+  if (!persistedMinionId) throw new Error('Missing minion identity from the first boot snapshot');
+  consoleCommand(`minions admin info ${persistedMinionId}`);
+  await wait(900);
+  if (!/producido:\\s*[1-9][0-9]*/i.test(logBuffer)) {
+    throw new Error('Production statistics did not survive the Paper restart');
+  }
 
   const { client, messages } = await connectBot();
   bot = client;
