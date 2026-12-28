@@ -146,12 +146,16 @@ async function runFirstBoot() {
   const minionItem = await waitForInventory(client, item => item.name === 'cobblestone');
   log(`Found signed minion item: ${minionItem.name} x${minionItem.count}`);
 
-  // Build a controlled, reachable placement surface under the test player.
-  client.chat('/setblock ~ ~-2 ~ grass_block');
-  await wait(900);
-  const ground = client.blockAt(client.entity.position.offset(0, -2, 0));
-  if (!ground || ground.name !== 'grass_block') {
-    throw new Error('Could not create a reachable grass placement surface below the test player');
+  // Click the solid block directly beneath the player's feet; SourceMinions places
+  // its minion into the air block at foot level (it does not place the icon as a block).
+  let ground = client.blockAt(client.entity.position.offset(0, -1, 0));
+  if (!ground || ground.boundingBox !== 'block') {
+    client.chat('/setblock ~ ~-1 ~ stone');
+    await wait(900);
+    ground = client.blockAt(client.entity.position.offset(0, -1, 0));
+  }
+  if (!ground || ground.boundingBox !== 'block') {
+    throw new Error('Could not find a solid, reachable block beneath the test player');
   }
 
   await client.equip(minionItem, 'hand');
