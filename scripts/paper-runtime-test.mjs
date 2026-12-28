@@ -146,11 +146,13 @@ async function runFirstBoot() {
   const minionItem = await waitForInventory(client, item => item.name === 'cobblestone');
   log(`Found signed minion item: ${minionItem.name} x${minionItem.count}`);
 
-  const ground = client.findBlock({
-    matching: block => block.name === 'grass_block',
-    maxDistance: 8
-  });
-  if (!ground) throw new Error('No flat grass block found near test player spawn');
+  // Build a controlled, reachable placement surface under the test player.
+  client.chat('/setblock ~ ~-2 ~ grass_block');
+  await wait(900);
+  const ground = client.blockAt(client.entity.position.offset(0, -2, 0));
+  if (!ground || ground.name !== 'grass_block') {
+    throw new Error('Could not create a reachable grass placement surface below the test player');
+  }
 
   await client.equip(minionItem, 'hand');
   try {
