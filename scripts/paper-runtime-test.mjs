@@ -231,7 +231,7 @@ async function runRestartBoot() {
   if (!persistedMinionId) throw new Error('Missing minion identity from the first boot snapshot');
   consoleCommand(`minions admin info ${persistedMinionId}`);
   await wait(900);
-  if (!/producido:\\s*[1-9][0-9]*/i.test(logBuffer)) {
+  if (!/producido: [1-9][0-9]*/i.test(logBuffer)) {
     throw new Error('Production statistics did not survive the Paper restart');
   }
 
