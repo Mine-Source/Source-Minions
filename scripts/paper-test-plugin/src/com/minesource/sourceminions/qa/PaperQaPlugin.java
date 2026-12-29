@@ -41,6 +41,7 @@ public final class PaperQaPlugin extends JavaPlugin {
                 switch (args[0].toLowerCase(java.util.Locale.ROOT)) {
                     case "chunk" -> testChunkLifecycle(source, minion);
                     case "logistics" -> testLogistics(source, minion);
+                    case "protection" -> testProtection(source, minion);
                     case "durable" -> {
                         source.store().markDirty(minion.owner);
                         int written = source.store().flushDirty();
@@ -93,6 +94,48 @@ public final class PaperQaPlugin extends JavaPlugin {
             getLogger().info("PAPER_QA_CHUNK_WORK_RESUMED status=" + minion.status
                     + " produced=" + minion.stats.totalProduced);
         }, 20L * 28L);
+    }
+
+    private void testProtection(SourceMinionsPlugin source, Minion minion) throws ReflectiveOperationException {
+        org.bukkit.plugin.Plugin dependency = Bukkit.getPluginManager().getPlugin("GriefPrevention");
+        if (dependency == null || !dependency.isEnabled()) {
+            throw new IllegalStateException("GriefPrevention contract fixture is not enabled");
+        }
+        Class<?> api = Class.forName("me.ryanhamshire.GriefPrevention.GriefPrevention", true,
+                dependency.getClass().getClassLoader());
+        java.lang.reflect.Field denyBuild = api.getField("denyBuild");
+        java.lang.reflect.Field denyContainer = api.getField("denyContainer");
+        Player owner = Bukkit.getPlayer(minion.owner);
+        World world = source.minions().world(minion);
+        if (owner == null || world == null) throw new IllegalStateException("Protection test owner/world unavailable");
+        Block workBlock = world.getBlockAt(minion.x, minion.y, minion.z);
+
+        if (!source.protection().canBuild(owner, workBlock)) {
+            throw new IllegalStateException("GriefPrevention allowed-path check unexpectedly denied build");
+        }
+        denyBuild.setBoolean(null, true);
+        if (source.protection().canBuild(owner, workBlock)) {
+            throw new IllegalStateException("GriefPrevention build denial was not enforced");
+        }
+        minion.invalidate();
+        if (source.protection().canWork(minion)) {
+            throw new IllegalStateException("GriefPrevention work-area denial was not enforced");
+        }
+
+        denyBuild.setBoolean(null, false);
+        denyContainer.setBoolean(null, true);
+        Block container = world.getBlockAt(minion.x + 32, minion.y, minion.z);
+        if (source.protection().canAccessContainer(minion, container)) {
+            throw new IllegalStateException("GriefPrevention container denial was not enforced");
+        }
+
+        denyContainer.setBoolean(null, false);
+        minion.invalidate();
+        source.protection().reload();
+        if (!source.protection().canWork(minion)) {
+            throw new IllegalStateException("GriefPrevention allowed-path recovery failed after permissions reset");
+        }
+        getLogger().info("PAPER_QA_PROTECTION_PASS griefprevention-build-allow=true build-deny=true work-deny=true container-deny=true recovery=true");
     }
 
     private void testLogistics(SourceMinionsPlugin source, Minion minion) {
