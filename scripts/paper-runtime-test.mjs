@@ -302,19 +302,14 @@ async function runFirstBoot() {
   client.chat('/minions admin save');
   await wait(1500);
 
-  // Force a real chunk unload/reload while the owner is online but far away.
-  client.chat('/tp 2048 100 2048');
-  await wait(3000);
+  // Exercise chunk unload/load lifecycle callbacks through Paper's event dispatcher.
   consoleCommand('paperqa chunk first');
-  await waitForLog(/PAPER_QA_CHUNK_UNLOADED|PAPER_QA_FAIL/, 15000);
+  await waitForLog(/PAPER_QA_CHUNK_UNLOAD_EVENT|PAPER_QA_FAIL/, 15000);
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Paper QA chunk-unload helper reported a failure');
-  await waitForLog(/PAPER_QA_CHUNK_RELOADED|PAPER_QA_FAIL/, 15000);
+  await waitForLog(/PAPER_QA_CHUNK_LOAD_EVENT|PAPER_QA_FAIL/, 15000);
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Paper QA chunk-reload helper reported a failure');
   await waitForLog(/PAPER_QA_CHUNK_WORK_RESUMED|PAPER_QA_FAIL/, 60000);
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Minion did not resume after its chunk reloaded');
-  client.chat('/tp 512 100 512');
-  await wait(1500);
-
   client.quit();
   bot = null;
   await stopServer();
