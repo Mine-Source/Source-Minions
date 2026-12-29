@@ -8,7 +8,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 - Bound persisted depot and minion-vault sizes and minion upgrade-socket arrays during player-data loading; malformed oversized values and out-of-range slot keys can no longer trigger unbounded allocations. Valid minion capacity up to the configured maximum remains supported.
 
 ### Validation
-- Added a Paper restart regression scenario that loads a player file with an oversized persisted depot and verifies safe clamping.
+- Added Paper restart regression scenarios that load a player file with an oversized persisted depot and upgrade-socket list, verifying both are safely clamped.
 
 ## 1.1.0 — 2026-12-29
 
