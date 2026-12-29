@@ -332,7 +332,9 @@ async function runFirstBoot() {
   }
   stagedDropYaml = oversizedDepot;
   // More than three persisted sockets are impossible under the validated configuration limits.
-  const oversizedUpgrades = stagedDropYaml.replace(/^    upgrades:.*$/m, "    upgrades: ['-', '-', '-', '-']");
+  const oversizedUpgrades = stagedDropYaml.replace(
+    /^    upgrades:.*\n(?:    - .*\n)*/m,
+    "    upgrades:\n    - '-'\n    - '-'\n    - '-'\n    - '-'\n");
   if (oversizedUpgrades === stagedDropYaml) {
     throw new Error('Could not stage oversized upgrade socket list for recovery regression test');
   }
