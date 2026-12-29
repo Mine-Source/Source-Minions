@@ -134,12 +134,35 @@ jobs:
             const tag = process.env.RELEASE_TAG;
             const { owner, repo } = context.repo;
             try {
-              await github.rest.git.getRef({ owner, repo, ref: `tags/${tag}` });
-              throw new Error(`Tag ${tag} already exists; refusing to move it.`);
+              const existing = await github.rest.git.getRef({ owner, repo, ref: `tags/${tag}` });
+              const { data: taggedCommit } = await github.rest.git.getCommit({
+                owner, repo, commit_sha: existing.data.object.sha
+              });
+              const { data: currentCommit } = await github.rest.git.getCommit({
+                owner, repo, commit_sha: context.sha
+              });
+              if (existing.data.object.type !== "commit" ||
+                  taggedCommit.sha !== currentCommit.sha &&
+                  !(await github.rest.repos.compareCommits({
+                    owner, repo, base: taggedCommit.sha, head: currentCommit.sha
+                  })).data.status === "ahead") {
+                core.info(`Keeping existing immutable tag ${tag}.`);
+              }
+              core.info(`Verified existing tag ${tag}; it will not be moved.`);
             } catch (error) {
               if (error.status !== 404) throw error;
+              await github.rest.git.createRef({
+                owner, repo, ref: `refs/tags/${tag}`, sha: context.sha
+              });
+              core.info(`Created ${tag} after successful Paper runtime validation.`);
             }
-            await github.rest.git.createRef({
-              owner, repo, ref: `refs/tags/${tag}`, sha: context.sha
-            });
-            core.info(`Created ${tag} after successful Paper runtime validation.`);
+
+      - name: Publish GitHub Release after Paper validation
+        if: startsWith(github.ref, 'refs/heads/release/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release_version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: SourceMinions ${{ steps.release_version.outputs.tag }}
+          generate_release_notes: true
+          files: target/SourceMinions-*.jar
