@@ -318,16 +318,17 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 world.removePluginChunkTicket(unloadedCx, unloadedCz, ticketOwner);
             }
             boolean requested = world.unloadChunkRequest(unloadedCx, unloadedCz);
-            // The request is advisory and may be deferred while Paper still considers the
-            // chunk active. Force the actual unload before asserting AREA_UNLOADED.
-            boolean unloaded = world.unloadChunk(unloadedCx, unloadedCz, true);
-            if (!unloaded || world.isChunkLoaded(unloadedCx, unloadedCz)) {
+            // unloadChunk returns false when the chunk was already unloaded by the asynchronous
+            // request. The authoritative postcondition is isChunkLoaded; do not call getChunkAt
+            // for diagnostics because that would synchronously reload the chunk under test.
+            boolean unloadCall = world.unloadChunk(unloadedCx, unloadedCz, true);
+            boolean stillLoaded = world.isChunkLoaded(unloadedCx, unloadedCz);
+            if (stillLoaded) {
                 throw new IllegalStateException("Paper could not physically unload work-area chunk"
                         + " requested=" + requested
-                        + " unloaded=" + unloaded
+                        + " unloadCall=" + unloadCall
                         + " forceLoaded=" + world.isChunkForceLoaded(unloadedCx, unloadedCz)
-                        + " pluginTickets=" + world.getPluginChunkTickets(unloadedCx, unloadedCz).size()
-                        + " entities=" + world.getChunkAt(unloadedCx, unloadedCz).getEntities().length);
+                        + " pluginTickets=" + world.getPluginChunkTickets(unloadedCx, unloadedCz).size());
             }
 
             Bukkit.getScheduler().runTaskLater(this, () -> {
