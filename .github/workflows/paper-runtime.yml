@@ -102,6 +102,9 @@ jobs:
           unzip -p .paper-test-deps/EssentialsX-2.21.2.jar plugin.yml | grep -Fxq 'name: Essentials'
           unzip -p .paper-test-deps/EssentialsX-2.21.2.jar plugin.yml | grep -q '^version: 2.21.2'
 
+      - name: Validate runtime test script syntax
+        run: node --check scripts/paper-runtime-test.mjs
+
       - name: Run real Paper server integration smoke tests
         run: node scripts/paper-runtime-test.mjs
 
