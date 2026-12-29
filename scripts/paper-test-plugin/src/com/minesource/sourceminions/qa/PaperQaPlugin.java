@@ -67,6 +67,11 @@ public final class PaperQaPlugin extends JavaPlugin {
         if (!world.isChunkLoaded(cx, cz)) world.loadChunk(cx, cz);
         // Remove the non-persistent visual entity first; it is recreated by ChunkLoadEvent.
         source.stands().despawn(minion);
+        // Natural test-world mobs can keep an otherwise idle chunk ticking; remove only
+        // non-player entities from this isolated QA chunk before requesting its unload.
+        for (org.bukkit.entity.Entity entity : world.getChunkAt(cx, cz).getEntities()) {
+            if (!(entity instanceof Player)) entity.remove();
+        }
         if (world.isChunkForceLoaded(cx, cz)) world.setChunkForceLoaded(cx, cz, false);
         world.unloadChunk(cx, cz, true);
         if (world.isChunkLoaded(cx, cz)) world.unloadChunkRequest(cx, cz);
