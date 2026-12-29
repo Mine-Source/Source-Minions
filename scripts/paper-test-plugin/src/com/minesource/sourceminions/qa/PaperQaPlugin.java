@@ -176,7 +176,12 @@ public final class PaperQaPlugin extends JavaPlugin {
             try {
                 int cx = x >> 4;
                 int cz = z >> 4;
-                if (world.isChunkLoaded(cx, cz)) world.unloadChunk(cx, cz, true);
+                if (world.isChunkLoaded(cx, cz)) {
+                    for (org.bukkit.entity.Entity entity : world.getChunkAt(cx, cz).getEntities()) {
+                        if (!(entity instanceof Player)) entity.remove();
+                    }
+                    world.unloadChunk(cx, cz, true);
+                }
                 if (world.isChunkLoaded(cx, cz)) {
                     throw new IllegalStateException("Container chunk remained loaded after player moved away");
                 }
