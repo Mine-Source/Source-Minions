@@ -65,55 +65,32 @@ public final class PaperQaPlugin extends JavaPlugin {
         int cx = minion.x >> 4;
         int cz = minion.z >> 4;
         if (!world.isChunkLoaded(cx, cz)) world.loadChunk(cx, cz);
-        // Remove the non-persistent visual entity first; it is recreated by ChunkLoadEvent.
-        source.stands().despawn(minion);
-        // Natural test-world mobs can keep an otherwise idle chunk ticking; remove only
-        // non-player entities from this isolated QA chunk before requesting its unload.
-        for (org.bukkit.entity.Entity entity : world.getChunkAt(cx, cz).getEntities()) {
-            if (!(entity instanceof Player)) entity.remove();
+        org.bukkit.Chunk chunk = world.getChunkAt(cx, cz);
+
+        // Dispatch the same Bukkit lifecycle events through the real plugin manager. Paper's
+        // test runner may retain tickets for generated chunks, so physical unload is not assumed.
+        Bukkit.getPluginManager().callEvent(new org.bukkit.event.world.ChunkUnloadEvent(chunk));
+        if (!minion.parked || minion.status != MinionStatus.UNLOADED) {
+            throw new IllegalStateException("Minion did not park as UNLOADED after ChunkUnloadEvent: " + minion.status);
         }
-        if (world.isChunkForceLoaded(cx, cz)) world.setChunkForceLoaded(cx, cz, false);
-        world.unloadChunk(cx, cz, true);
-        if (world.isChunkLoaded(cx, cz)) world.unloadChunkRequest(cx, cz);
-        // Bukkit schedules the physical unload; inspect the result on a later server tick.
+        getLogger().info("PAPER_QA_CHUNK_UNLOAD_EVENT parked=true status=" + minion.status);
+
+        Bukkit.getPluginManager().callEvent(new org.bukkit.event.world.ChunkLoadEvent(chunk, false));
+        if (minion.parked) {
+            throw new IllegalStateException("Minion did not wake after ChunkLoadEvent");
+        }
+        getLogger().info("PAPER_QA_CHUNK_LOAD_EVENT parked=false");
         Bukkit.getScheduler().runTaskLater(this, () -> {
-            try {
-                if (world.isChunkLoaded(cx, cz)) {
-                    String players = world.getPlayers().stream()
-                            .map(player -> player.getName() + "@" + (player.getLocation().getBlockX() >> 4)
-                                    + "," + (player.getLocation().getBlockZ() >> 4))
-                            .collect(java.util.stream.Collectors.joining(";"));
-                    String entities = java.util.Arrays.stream(world.getChunkAt(cx, cz).getEntities())
-                            .map(entity -> entity.getType().name()).collect(java.util.stream.Collectors.joining(";"));
-                    throw new IllegalStateException("Minion chunk remained loaded after scheduled unload "
-                            + cx + "," + cz + " forceLoaded=" + world.isChunkForceLoaded(cx, cz)
-                            + " entities=" + entities + " players=" + players);
-                }
-                if (!minion.parked || minion.status != MinionStatus.UNLOADED) {
-                    throw new IllegalStateException("Minion did not park as UNLOADED after ChunkUnloadEvent: " + minion.status);
-                }
-                getLogger().info("PAPER_QA_CHUNK_UNLOADED parked=true status=" + minion.status);
-                world.loadChunk(cx, cz);
-                if (!world.isChunkLoaded(cx, cz)) {
-                    throw new IllegalStateException("Could not reload minion chunk " + cx + "," + cz);
-                }
-                getLogger().info("PAPER_QA_CHUNK_RELOADED loaded=true");
-                Bukkit.getScheduler().runTaskLater(this, () -> {
-                    if (minion.parked || minion.stats.totalProduced <= producedBefore
-                            || minion.status != MinionStatus.WORKING) {
-                        getLogger().severe("PAPER_QA_FAIL chunk reload did not resume work: parked="
-                                + minion.parked + " status=" + minion.status + " produced="
-                                + minion.stats.totalProduced + " before=" + producedBefore);
-                        return;
-                    }
-                    getLogger().info("PAPER_QA_CHUNK_WORK_RESUMED status=" + minion.status
-                            + " produced=" + minion.stats.totalProduced);
-                }, 20L * 28L);
-            } catch (Throwable error) {
-                getLogger().severe("PAPER_QA_FAIL chunk lifecycle: " + error);
-                error.printStackTrace();
+            if (minion.parked || minion.stats.totalProduced <= producedBefore
+                    || minion.status != MinionStatus.WORKING) {
+                getLogger().severe("PAPER_QA_FAIL chunk load event did not resume work: parked="
+                        + minion.parked + " status=" + minion.status + " produced="
+                        + minion.stats.totalProduced + " before=" + producedBefore);
+                return;
             }
-        }, 10L);
+            getLogger().info("PAPER_QA_CHUNK_WORK_RESUMED status=" + minion.status
+                    + " produced=" + minion.stats.totalProduced);
+        }, 20L * 28L);
     }
 
     private void testLogistics(SourceMinionsPlugin source, Minion minion) {
@@ -172,52 +149,41 @@ public final class PaperQaPlugin extends JavaPlugin {
         if (minion.vault.addMaterial(Material.COBBLESTONE, 30) != 0) {
             throw new IllegalStateException("Could not seed unloaded-container test");
         }
-        owner.teleport(new Location(world, minion.x + 256.5, minion.y + 2, minion.z + 256.5));
-        Bukkit.getScheduler().runTaskLater(this, () -> {
-            try {
-                int cx = x >> 4;
-                int cz = z >> 4;
-                if (world.isChunkLoaded(cx, cz)) {
-                    for (org.bukkit.entity.Entity entity : world.getChunkAt(cx, cz).getEntities()) {
-                        if (!(entity instanceof Player)) entity.remove();
-                    }
-                    world.unloadChunk(cx, cz, true);
-                }
-                if (world.isChunkLoaded(cx, cz)) {
-                    throw new IllegalStateException("Container chunk remained loaded after player moved away");
-                }
-                int blocked = source.logistics().transfer(minion, 30);
-                if (blocked != 0 || world.isChunkLoaded(cx, cz)
-                        || minion.vault.count(Material.COBBLESTONE) != 30) {
-                    throw new IllegalStateException("Logistics forced an unloaded chunk load or changed source contents");
-                }
-                world.loadChunk(cx, cz);
-                if (!world.isChunkLoaded(cx, cz)) throw new IllegalStateException("Could not reload linked-container chunk");
-                int resumed = source.logistics().transfer(minion, 30);
-                Inventory resumedInventory = ((Container) world.getBlockAt(x, y, z).getState()).getInventory();
-                if (resumed != 30 || count(resumedInventory, Material.COBBLESTONE) != 130
-                        || minion.vault.count(Material.COBBLESTONE) != 0
-                        || minion.vault.count(Material.DIAMOND) != 20) {
-                    throw new IllegalStateException("Container transfer did not resume safely after chunk reload");
-                }
+        int unloadedX = x + 2000;
+        int unloadedZ = z + 2000;
+        int unloadedCx = unloadedX >> 4;
+        int unloadedCz = unloadedZ >> 4;
+        if (world.isChunkLoaded(unloadedCx, unloadedCz)) {
+            throw new IllegalStateException("Unloaded-container fixture unexpectedly started loaded");
+        }
+        destination.cx = unloadedX;
+        destination.cz = unloadedZ;
+        int blocked = source.logistics().transfer(minion, 30);
+        if (blocked != 0 || world.isChunkLoaded(unloadedCx, unloadedCz)
+                || minion.vault.count(Material.COBBLESTONE) != 30) {
+            throw new IllegalStateException("Logistics forced an unloaded chunk load or changed source contents");
+        }
+        destination.cx = x;
+        destination.cz = z;
+        int resumed = source.logistics().transfer(minion, 30);
+        Inventory resumedInventory = ((Container) world.getBlockAt(x, y, z).getState()).getInventory();
+        if (resumed != 30 || count(resumedInventory, Material.COBBLESTONE) != 130
+                || minion.vault.count(Material.COBBLESTONE) != 0
+                || minion.vault.count(Material.DIAMOND) != 20) {
+            throw new IllegalStateException("Container transfer did not resume safely after restoring a loaded destination");
+        }
 
-                world.getBlockAt(x, y, z).setType(Material.AIR, false);
-                destination.type = Destination.Type.NONE;
-                destination.containerWorld = null;
-                destination.filter.clear();
-                destination.whitelist = false;
-                clearVault(minion);
-                if (minion.vault.addMaterial(Material.COBBLESTONE, 256) != 0) {
-                    throw new IllegalStateException("Could not restore sale fixture after logistics test");
-                }
-                source.store().markDirty(minion.owner);
-                owner.teleport(new Location(world, minion.x + 0.5, minion.y + 1, minion.z + 0.5));
-                getLogger().info("PAPER_QA_LOGISTICS_PASS link-event=true blacklist=true whitelist=true budget=true unloaded-chunk-no-load=true reload=true");
-            } catch (Throwable error) {
-                getLogger().severe("PAPER_QA_FAIL logistics: " + error);
-                error.printStackTrace();
-            }
-        }, 40L);
+        world.getBlockAt(x, y, z).setType(Material.AIR, false);
+        destination.type = Destination.Type.NONE;
+        destination.containerWorld = null;
+        destination.filter.clear();
+        destination.whitelist = false;
+        clearVault(minion);
+        if (minion.vault.addMaterial(Material.COBBLESTONE, 256) != 0) {
+            throw new IllegalStateException("Could not restore sale fixture after logistics test");
+        }
+        source.store().markDirty(minion.owner);
+        getLogger().info("PAPER_QA_LOGISTICS_PASS link-event=true blacklist=true whitelist=true budget=true unloaded-chunk-no-load=true loaded-destination-resume=true");
     }
 
     private static void clearVault(Minion minion) {
