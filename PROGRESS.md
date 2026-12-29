@@ -209,4 +209,6 @@ El Bloque 3 de pruebas avanzadas queda cerrado para los escenarios automatizados
 - La suite Paper dejó de ejecutarse automáticamente en cada push de desarrollo: `paper-runtime.yml` se activa por push en `release/**` o por `workflow_dispatch`. Así se reserva la validación de servidor para el cierre de código o una ejecución manual intencional; el build JDK 21 continúa en cada push.
 - La versión Maven/plugin sigue en 1.1.0; no se creó tag ni release ni se modificó `main`.
 - No se encontraron PRs en el repositorio durante esta auditoría. Ramas existentes: `main`, `release/v1.1.0` y `work/update-system-v1`; no se borró ninguna.
-- El bloque se considera cerrado tras verificar el diff documental y que el workflow de build conserve únicamente la función de compilación/artefacto. La certificación de producción continúa pendiente de los gates enumerados arriba.
+- Revisión final: arquitectura ya distingue Paper validado de Spigot no certificado; POM describe correctamente la dependencia opcional `provided`; `plugin.yml` conserva un solo autor y enlaza al repositorio exacto; el workflow de release rechaza reutilizar un tag que apunte a otro commit.
+- Build JDK 21 del checkpoint de cierre `af2082a51d7d2ccb2763d60b00342399b49d50da`: run #52558272381, `success`, artefacto subido.
+- El bloque se considera cerrado tras verificar el diff documental, los metadatos y el pipeline. La certificación de producción continúa pendiente de los gates enumerados arriba.
