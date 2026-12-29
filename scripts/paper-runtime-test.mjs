@@ -64,7 +64,7 @@ function consoleCommand(command) {
   server.stdin.write(command + '\n');
 }
 
-async function waitForLog(pattern, timeoutMs = 180000) {
+async function waitForLog(pattern, timeoutMs = 90000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     if (pattern.test(logBuffer)) return;
@@ -77,16 +77,26 @@ async function waitForLog(pattern, timeoutMs = 180000) {
 async function stopServer() {
   if (!server || server.exitCode !== null) return;
   // Register the exit listener before sending "stop" so a fast shutdown cannot race past it.
-  const process = server;
+  const child = server;
   const exited = new Promise(resolve => {
-    if (process.exitCode !== null) resolve();
-    else process.once('exit', resolve);
+    if (child.exitCode !== null) resolve();
+    else child.once('exit', resolve);
   });
   consoleCommand('stop');
-  await Promise.race([
-    exited,
-    wait(90000).then(() => { throw new Error('Paper did not stop within 90 seconds'); })
+  const cleanShutdown = await Promise.race([
+    exited.then(() => true),
+    wait(30000).then(() => false)
   ]);
+  if (cleanShutdown) return;
+
+  log('Paper did not exit after /stop within 30 seconds; forcing process cleanup for diagnostics.');
+  child.kill('SIGTERM');
+  const terminated = await Promise.race([
+    exited.then(() => true),
+    wait(10000).then(() => false)
+  ]);
+  if (!terminated) child.kill('SIGKILL');
+  throw new Error('Paper failed to shut down gracefully within 30 seconds');
 }
 
 function connectBot() {
@@ -392,7 +402,9 @@ async function runFinalBoot() {
   const pluginSummary = logBuffer.split(String.fromCharCode(10))
     .find(line => line.includes('Essentials (2.21.2)') && line.includes('Vault (1.7.3-b'));
   if (!pluginSummary) throw new Error('Vault/EssentialsX did not both load in Paper: plugin summary missing');
+  log('Waiting for Vault to hook EssentialsX economy.');
   await waitForLog(/\\[Vault\\] \\[Economy\\] Essentials Economy hooked\\./);
+  log('PASS: Vault registered the EssentialsX economy provider.');
 
   const { client, messages } = await connectBot();
   bot = client;
@@ -410,6 +422,7 @@ async function runFinalBoot() {
   consoleCommand('minions reload');
   await wait(1500);
   if (/Reload failed:/i.test(logBuffer.slice(limitReloadStart))) throw new Error('Payout-limit test configuration did not reload');
+  log('Testing max-payout-per-sale rejection.');
   const limitStart = messages.length;
   client.chat(`/minions sell ${persistedMinionId}`);
   await wait(900);
@@ -423,12 +436,14 @@ async function runFinalBoot() {
   consoleCommand('minions reload');
   await wait(1500);
   if (/Reload failed:/i.test(logBuffer.slice(successReloadStart))) throw new Error('Normal payout configuration did not reload');
+  log('Testing successful Vault sale and tax/multiplier calculation.');
   const saleStart = messages.length;
   client.chat(`/minions sell ${persistedMinionId}`);
   await wait(1200);
   const saleMessage = messages.slice(saleStart).find(m => /Sold [1-9][0-9]* items\./i.test(m));
   if (!saleMessage) throw new Error('Vault economy provider did not complete a successful minion sale');
 
+  log('Verifying EssentialsX balance after the Vault deposit.');
   const balanceStart = messages.length;
   client.chat('/balance');
   await wait(1000);
@@ -457,6 +472,7 @@ async function runFinalBoot() {
   bot = null;
   await stopServer();
 
+  log('Verifying durable economy transaction ledger after Paper shutdown.');
   const ledgerFile = path.join(dir, 'plugins', 'SourceMinions', 'data', 'economy-transactions.csv');
   if (!fs.existsSync(ledgerFile)) throw new Error('Successful Vault sale did not create the economy audit ledger');
   const ledgerLines = fs.readFileSync(ledgerFile, 'utf8').trim().split(/\r?\n/);
