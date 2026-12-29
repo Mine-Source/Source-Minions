@@ -34,11 +34,16 @@ All notable changes to SourceMinions are documented here. This project follows S
 - Ordinary pushes and pull requests build and upload an artifact without creating releases.
 - Release tags are checked for semantic-version format and exact `pom.xml` version match; superseded CI runs on the same ref are cancelled.
 
-### Planned
-- Complete runtime validation of pending offline DROP delivery, including abrupt shutdown boundaries.
-- Complete runtime validation of DROP overflow delivery and abrupt-shutdown recovery.
-- Add configurable economy, protection, island and placeholder integrations.
-- Expand progression, minion levels, collection rewards, upgrades and automation.
+### Validation still pending before a stable release
+- Exercise Vault with a real economy provider, including successful, rejected and unavailable deposits.
+- Exercise WorldGuard, GriefPrevention, BentoBox, SuperiorSkyblock2 and Lands with owner/member/non-member cases.
+- Validate live/offline DROP overflow, partial spawn failures and abrupt-shutdown recovery.
+- Validate inventory movement, pickup/collection, linked-container logistics and chunk load/unload boundaries.
+- Record repeatable scheduler and memory measurements at increasing minion counts.
+
+### Deferred to later versions
+- PlaceholderAPI integration and further progression/reward expansion.
+- GUI preset selector, Towny adapter pending reliable offline-owner authorization, tax destination routing pending idempotent multi-recipient payout, and Track C systems.
 
 ## 1.0.0 — Initial project baseline
 
@@ -62,3 +67,11 @@ All notable changes to SourceMinions are documented here. This project follows S
 - Clamp negative persisted production/statistics counters to zero during player-data loading.
 - Acknowledge each DROP stack only after Bukkit successfully creates its item entity; partial spawn failures preserve the unspawned remainder in the in-memory queue and mark successfully spawned items dirty for persistence.
 - Clarify DROP delivery crash semantics and production-statistics accounting in the implementation roadmap.
+
+
+## Runtime validation evidence (development checkpoint 97bdf16)
+
+- JDK 21 Maven build passed in GitHub Actions run #52260383525.
+- An isolated server using the official checksum-verified Paper 1.21.4 build passed in GitHub Actions run #52260383551.
+- The automated player-driven scenario verified plugin startup, signed minion placement, live cobblestone production, durable player/minion save, restart recovery, offline catch-up, signed upgrade preset persistence, safe rejection of sales while economy is disabled, and valid/invalid configuration reload with rollback.
+- These checks are a focused runtime smoke/integration suite, not a complete compatibility or scale certification. The remaining matrix above is still required before publishing a stable release.
