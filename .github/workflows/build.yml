@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: sourceminions-build-${{ github.ref }}
@@ -51,9 +51,4 @@ jobs:
           path: target/SourceMinions-*.jar
           if-no-files-found: error
 
-      - name: Publish stable release (version tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: target/SourceMinions-*.jar
-          generate_release_notes: true
+      # Stable releases are published only by paper-runtime.yml after Paper validation.
