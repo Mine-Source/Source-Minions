@@ -13,7 +13,7 @@ ningún otro plugin ni base de datos externa, ni NMS.
 - Logística: destino (depósito personal, otro minion, contenedor cercano), filtro blanco/negro, envío manual y automático. Sin hoppers.
 - Venta manual y auto-venta opcional mediante Vault: precios por material, impuesto, umbral y límite por transacción; desactivadas por defecto y sin dependencia obligatoria.
 - Integraciones opcionales con WorldGuard, GriefPrevention, BentoBox, SuperiorSkyblock2 y Lands: protegen colocación, áreas de trabajo y contenedores enlazados.
-- Simulación offline determinista y sin duplicados; nunca carga chunks.
+- Simulación offline determinista sin cargar chunks; cola DROP persistente con reintentos. La ventana de crash entre spawn y guardado es at-least-once y puede duplicar un stack.
 - Gestor de rendimiento: un único scheduler, cola por prioridad, presupuesto por tick, aplazamiento de tareas pesadas bajo carga y recuperación gradual.
 - Límites por jugador, mundo y por propietario dentro de cada chunk configurables, además del límite global por chunk y los permisos de bypass.
 - GUI completa con paginación y protección contra shift-click, doble clic, arrastre, teclas numéricas y cierres.
