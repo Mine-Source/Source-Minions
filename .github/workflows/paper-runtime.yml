@@ -89,6 +89,9 @@ jobs:
             .paper-test/server.log
             .paper-test/test.log
             .paper-test/plugins/SourceMinions/data/players/*.yml
+            .paper-test/plugins/SourceMinions/data/economy-transactions.csv
+            .paper-test/plugins/SourceMinions/economy.yml
+            .paper-test/plugins/Essentials/userdata/*.yml
             paper-build.txt
           if-no-files-found: warn
           include-hidden-files: true
