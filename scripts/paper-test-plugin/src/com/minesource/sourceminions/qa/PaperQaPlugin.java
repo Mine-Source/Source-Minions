@@ -116,27 +116,36 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         if (owner == null || world == null) throw new IllegalStateException("Benchmark owner/world unavailable");
         java.util.List<Minion> created = new java.util.ArrayList<>();
         java.util.List<int[]> ticketChunks = new java.util.ArrayList<>();
-        final int count = 64;
+        final int count = 512;
+        final int columns = 16;
+        final int rows = count / columns;
         final int baseX = 128;
         final int baseZ = 128;
         final int y = 90;
+        final int[] checkpoints = {128, 256, 512};
+        final long[] placementMs = new long[checkpoints.length];
+        final long[] heapUsedMb = new long[checkpoints.length];
         PermissionAttachment bypass = owner.addAttachment(this);
         bypass.setPermission("sourceminions.bypass.limit", true);
         long started = System.nanoTime();
         try {
-            int minChunk = (baseX - 2) >> 4;
-            int maxChunk = (baseX + 7 * 6 + 2) >> 4;
-            for (int cx = minChunk; cx <= maxChunk; cx++) {
-                for (int cz = minChunk; cz <= maxChunk; cz++) {
+            int minCx = (baseX - 2) >> 4;
+            int maxCx = (baseX + (columns - 1) * 6 + 2) >> 4;
+            int minCz = (baseZ - 2) >> 4;
+            int maxCz = (baseZ + (rows - 1) * 6 + 2) >> 4;
+            for (int cx = minCx; cx <= maxCx; cx++) {
+                for (int cz = minCz; cz <= maxCz; cz++) {
                     world.addPluginChunkTicket(cx, cz, this);
                     world.loadChunk(cx, cz);
                     ticketChunks.add(new int[]{cx, cz});
                 }
             }
             ItemFactory.Info info = new ItemFactory.Info(ItemFactory.Kind.MINION, "cobblestone", 1, null, 0);
+            int checkpointIndex = 0;
+            Runtime runtime = Runtime.getRuntime();
             for (int index = 0; index < count; index++) {
-                int x = baseX + (index % 8) * 6;
-                int z = baseZ + (index / 8) * 6;
+                int x = baseX + (index % columns) * 6;
+                int z = baseZ + (index / columns) * 6;
                 for (int dx = -2; dx <= 2; dx++) {
                     for (int dz = -2; dz <= 2; dz++) {
                         world.getBlockAt(x + dx, y, z + dz).setType(Material.AIR, false);
@@ -153,9 +162,18 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 Minion placed = source.minions().at(target);
                 if (placed == null) throw new IllegalStateException("Placed benchmark minion was not indexed");
                 created.add(placed);
+
+                if (checkpointIndex < checkpoints.length && created.size() == checkpoints[checkpointIndex]) {
+                    placementMs[checkpointIndex] = (System.nanoTime() - started) / 1_000_000L;
+                    heapUsedMb[checkpointIndex] = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
+                    getLogger().info("PAPER_QA_BENCHMARK_STAGE count=" + checkpoints[checkpointIndex]
+                            + " placement-ms=" + placementMs[checkpointIndex]
+                            + " heap-used-mb=" + heapUsedMb[checkpointIndex]);
+                    checkpointIndex++;
+                }
             }
-            long placementMs = (System.nanoTime() - started) / 1_000_000L;
-            getLogger().info("PAPER_QA_BENCHMARK_PLACED count=" + created.size() + " placement-ms=" + placementMs);
+            getLogger().info("PAPER_QA_BENCHMARK_PLACED count=" + created.size()
+                    + " placement-ms=" + placementMs[2]);
             Bukkit.getScheduler().runTaskLater(this, () -> {
                 int producing = 0;
                 for (Minion benchmarkMinion : created) {
@@ -175,8 +193,11 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 }
                 source.store().markDirty(owner.getUniqueId());
                 getLogger().info("PAPER_QA_BENCHMARK_PASS placed=" + count + " producing=" + producing
-                        + " placement-ms=" + placementMs + " cleanup=true");
-            }, 20L * 40L);
+                        + " placement-ms-128=" + placementMs[0] + " placement-ms-256=" + placementMs[1]
+                        + " placement-ms-512=" + placementMs[2] + " heap-used-mb-128=" + heapUsedMb[0]
+                        + " heap-used-mb-256=" + heapUsedMb[1] + " heap-used-mb-512=" + heapUsedMb[2]
+                        + " cleanup=true");
+            }, 20L * 60L);
         } catch (Throwable error) {
             for (Minion benchmarkMinion : created) source.minions().delete(benchmarkMinion, false);
             for (int[] chunk : ticketChunks) world.removePluginChunkTicket(chunk[0], chunk[1], this);
