@@ -333,7 +333,12 @@ async function runFirstBoot() {
     '          ==: org.bukkit.inventory.ItemStack',
     '          v: 4189',
     '          type: COBBLESTONE',
-    '          amount: 64'
+    '          amount: 64',
+    "        '50000':",
+    '          ==: org.bukkit.inventory.ItemStack',
+    '          v: 4189',
+    '          type: DIAMOND',
+    '          amount: 1'
   ].join('\n');
   stagedDropYaml = stagedDropYaml.slice(0, vaultStart) + fullVaultBlock + '\n';
   // A malformed persisted depot size must be clamped, not used for an unbounded array allocation.
@@ -370,6 +375,10 @@ async function runRestartBoot() {
     throw new Error('Oversized persisted depot was not safely clamped during player-data recovery');
   }
   log('PASS: oversized persisted depot size was clamped without allocating an unbounded vault.');
+  if (!/Skipped persisted vault slot 50000 outside the validated size of 4 slots at minion storage/.test(logBuffer)) {
+    throw new Error('Out-of-range persisted minion vault slot was not ignored');
+  }
+  log('PASS: out-of-range persisted minion vault slot was ignored without expanding storage.');
   if (!/Clamped persisted upgrade sockets from 4 to 3/.test(logBuffer)) {
     throw new Error('Oversized persisted upgrade socket list was not safely clamped during player-data recovery');
   }
