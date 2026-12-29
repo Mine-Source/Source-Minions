@@ -453,15 +453,33 @@ public final class MinionManager {
         m.status = MinionStatus.IN_ITEM;
     }
 
-    /** Permanent deletion (admin). Optionally drops the storage contents where the minion stood. */
-    public void delete(Minion m, boolean dropContents) {
+    /**
+     * Permanently deletes a minion (admin). A placed minion is removed only while its
+     * complete work area is loaded, so placed blocks can be cleaned up safely.
+     * Pending DROP overflow must be delivered before the record can be discarded.
+     */
+    public boolean delete(Minion m, boolean dropContents) {
+        if (m == null) return false;
         World w = world(m);
-        Location loc = w == null ? null : new Location(w, m.x + 0.5, m.y + 0.5, m.z + 0.5);
         boolean wasPlaced = m.placed;
+        if (wasPlaced) {
+            if (w == null) return false;
+            if (m.areaChunks == null) m.areaChunks = Area.chunks(m);
+            if (!Area.allLoaded(w, m.areaChunks)) return false;
+            if (dropContents && !m.pendingDrops.isEmpty()) {
+                plugin.production().flushPendingDrops(m);
+                if (!m.pendingDrops.isEmpty()) return false;
+            }
+        } else if (dropContents && !m.pendingDrops.isEmpty()) {
+            // A stored minion cannot safely deliver world-bound overflow until it is placed again.
+            return false;
+        }
+
+        Location loc = w == null ? null : new Location(w, m.x + 0.5, m.y + 0.5, m.z + 0.5);
         if (wasPlaced) {
             detach(m);
         }
-        if (dropContents && wasPlaced && loc != null && w.isChunkLoaded(m.x >> 4, m.z >> 4)) {
+        if (dropContents && wasPlaced && loc != null) {
             for (ItemStack s : m.vault.snapshot()) {
                 w.dropItemNaturally(loc, s);
             }
@@ -473,6 +491,7 @@ public final class MinionManager {
             plugin.store().markDirty(pd.uuid);
             plugin.store().saveSoon(pd.uuid);
         }
+        return true;
     }
 
     /** Registers a freshly created record that is not placed (admin give of a bound item). */
