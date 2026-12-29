@@ -25,6 +25,7 @@ final class SuperiorSkyblockHook {
     private final Method hasPermission;
     private final Method hasSettingsEnabled;
     private final Method getCategories;
+    private final Object blockCategories;
     private final Method getRequiredPrivilege;
     private final Method getRequiredFlag;
     private final Method keyOfMaterial;
@@ -56,9 +57,9 @@ final class SuperiorSkyblockHook {
         getIslandAt = api.getMethod("getIslandAt", Location.class);
         getPlayer = api.getMethod("getPlayer", UUID.class);
         Object settings = api.getMethod("getSettings").invoke(null);
-        Object mapper = settingsClass.getMethod("getBlockCategoriesMapping").invoke(settings);
+        blockCategories = settingsClass.getMethod("getBlockCategoriesMapping").invoke(settings);
         getCategories = mapperClass.getMethod("getCategories", keyClass);
-        allBlockCategory = mapperClass.getMethod("getCategoryByName", String.class).invoke(mapper, "ALL");
+        allBlockCategory = mapperClass.getMethod("getCategoryByName", String.class).invoke(blockCategories, "ALL");
         if (allBlockCategory == null) {
             throw new NoSuchMethodException("SuperiorSkyblock block category ALL is unavailable");
         }
@@ -114,9 +115,7 @@ final class SuperiorSkyblockHook {
 
     private List<?> categoriesFor(Material material) throws ReflectiveOperationException {
         Object key = keyOfMaterial.invoke(null, material);
-        Object result = getCategories.invoke(
-                Class.forName("com.bgsoftware.superiorskyblock.api.config.SettingsManager", true,
-                        material.getClass().getClassLoader()).cast(null), key);
+        Object result = getCategories.invoke(blockCategories, key);
         return result == null ? List.of(allBlockCategory) : (List<?>) result;
     }
 
