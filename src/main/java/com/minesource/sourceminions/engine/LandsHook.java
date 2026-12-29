@@ -40,22 +40,23 @@ final class LandsHook {
     }
 
     boolean canPlace(UUID owner, Block block) throws ReflectiveOperationException {
-        return allowed(owner, block, blockPlace);
+        return allowed(owner, block, blockPlace, block.getType());
     }
 
-    boolean canWork(UUID owner, Block block) throws ReflectiveOperationException {
-        return allowed(owner, block, blockBreak) && allowed(owner, block, blockPlace);
+    boolean canWork(UUID owner, Block block, Material workMaterial) throws ReflectiveOperationException {
+        Material material = workMaterial == null ? block.getType() : workMaterial;
+        return allowed(owner, block, blockBreak, material) && allowed(owner, block, blockPlace, material);
     }
 
     boolean canAccessContainer(UUID owner, Block block) throws ReflectiveOperationException {
-        return allowed(owner, block, interactContainer);
+        return allowed(owner, block, interactContainer, block.getType());
     }
 
-    private boolean allowed(UUID owner, Block block, Object flag) throws ReflectiveOperationException {
+    private boolean allowed(UUID owner, Block block, Object flag, Material material) throws ReflectiveOperationException {
         Object world = getWorld.invoke(integration, block.getWorld());
         if (world == null) return true;
         Object player = getLandPlayer.invoke(integration, owner);
         if (player == null) return false;
-        return Boolean.TRUE.equals(hasRoleFlag.invoke(world, player, block.getLocation(), flag, block.getType(), false));
+        return Boolean.TRUE.equals(hasRoleFlag.invoke(world, player, block.getLocation(), flag, material, false));
     }
 }
