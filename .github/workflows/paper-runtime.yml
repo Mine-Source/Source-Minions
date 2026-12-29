@@ -2,7 +2,7 @@ name: Paper runtime validation
 
 on:
   push:
-    branches: [ work/update-system-v1, 'release/**' ]
+    branches: [ 'release/**' ]
   workflow_dispatch:
 
 permissions:
