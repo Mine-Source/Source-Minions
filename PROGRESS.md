@@ -155,3 +155,25 @@
 - Lo único que bloquea la certificación de producción es la matriz real en Paper: persistencia/reinicio/recuperación, DROP/offline, economía con y sin Vault, protecciones con y sin sus plugins, comandos/reload, chunks, inventario y benchmarks reproducibles.
 - No se ejecutaron pruebas de servidor, simulaciones ni benchmarks. No hay una conexión a un servidor Paper disponible en este entorno para ejecutarlas de forma real; no se inventan resultados. Los sistemas Track C y extensiones opcionales siguen documentados para versiones futuras.
 - No se modificó `main`, no se abrió PR y no se publicó una release/tag.
+
+
+## Actualización de validación Paper (2026-12-29)
+
+Esta sección sustituye las afirmaciones antiguas de que no existían pruebas de servidor. Los apartados históricos anteriores describen checkpoints anteriores y no el estado actual.
+
+- HEAD validado antes de esta actualización: `97bdf16557fa0413d5f614e47f1e8536807c3964`.
+- Build Maven/JDK 21: GitHub Actions run #52260383525, resultado `success`.
+- Runtime: GitHub Actions run #52260383551, resultado `success`, servidor oficial Paper 1.21.4 descargado y verificado por SHA-256.
+- El escenario automatizado con cliente Mineflayer verificó arranque, comando de versión, entrega y colocación de objeto firmado, producción real, persistencia tras apagado limpio, restauración tras reinicio, catch-up offline, economía deshabilitada sin Vault, aplicación/persistencia de preset firmado y recarga válida más rechazo/rollback de configuración inválida.
+- Evidencia: https://github.com/Mine-Source/Source-Minions/actions/runs/52260383525 y https://github.com/Mine-Source/Source-Minions/actions/runs/52260383551.
+
+### Pendiente para cerrar la validación de release
+
+1. Probar Vault con un proveedor real: depósito exitoso, rechazo, proveedor ausente y límites/multiplicadores/ledger.
+2. Probar cada adaptador opcional (WorldGuard, GriefPrevention, BentoBox, SuperiorSkyblock2 y Lands) presente/ausente y con propietario, miembro y no miembro.
+3. Probar DROP live/offline, entregas parciales, reinicio abrupto y recuperación durable; revisar la ventana documentada de at-least-once.
+4. Probar recogida/transferencia de inventario, linked containers/logística y límites de chunk al cargar/descargar.
+5. Medir de forma repetible tiempo de scheduler y memoria con cargas crecientes de minions.
+6. Repetir build y runtime sobre el commit final de release; inspeccionar el JAR y verificar que el tag coincida con Maven.
+
+El estado actual es **runtime smoke test aprobado en Paper 1.21.4**, no certificación completa de producción. No publicar una release estable hasta cerrar o documentar y aceptar expresamente cada punto pendiente. No se han validado todavía Spigot, otros parches/versiones de Paper ni rendimiento de escala.
