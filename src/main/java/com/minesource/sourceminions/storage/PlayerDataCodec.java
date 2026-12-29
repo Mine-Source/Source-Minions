@@ -227,15 +227,13 @@ public final class PlayerDataCodec {
             for (String k : items.getKeys(false)) {
                 try {
                     int slot = Integer.parseInt(k);
-                    if (slot < 0 || slot >= maxSize) {
-                        log.warning("Skipped persisted vault slot outside the supported range: " + k);
+                    if (slot < 0 || slot >= v.size()) {
+                        log.warning("Skipped persisted vault slot " + k + " outside the validated size of "
+                                + v.size() + " slots at " + (forceMin ? "depot" : "minion storage") + ".");
                         continue;
                     }
                     ItemStack st = items.getItemStack(k);
                     if (st != null) {
-                        if (slot >= v.size()) {
-                            v.resize(slot + 1);
-                        }
                         v.set(slot, st);
                     }
                 } catch (NumberFormatException ignored) {
