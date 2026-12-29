@@ -114,17 +114,26 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         World world = source.minions().world(fixture);
         if (owner == null || world == null) throw new IllegalStateException("Benchmark owner/world unavailable");
         java.util.List<Minion> created = new java.util.ArrayList<>();
+        java.util.List<int[]> ticketChunks = new java.util.ArrayList<>();
         final int count = 64;
         final int baseX = 128;
         final int baseZ = 128;
         final int y = 90;
         long started = System.nanoTime();
         try {
+            int minChunk = (baseX - 2) >> 4;
+            int maxChunk = (baseX + 7 * 6 + 2) >> 4;
+            for (int cx = minChunk; cx <= maxChunk; cx++) {
+                for (int cz = minChunk; cz <= maxChunk; cz++) {
+                    world.addPluginChunkTicket(cx, cz, this);
+                    world.loadChunk(cx, cz);
+                    ticketChunks.add(new int[]{cx, cz});
+                }
+            }
             ItemFactory.Info info = new ItemFactory.Info(ItemFactory.Kind.MINION, "cobblestone", 1, null, 0);
             for (int index = 0; index < count; index++) {
                 int x = baseX + (index % 8) * 6;
                 int z = baseZ + (index / 8) * 6;
-                world.loadChunk(x >> 4, z >> 4);
                 for (int dx = -2; dx <= 2; dx++) {
                     for (int dz = -2; dz <= 2; dz++) {
                         world.getBlockAt(x + dx, y, z + dz).setType(Material.AIR, false);
@@ -154,6 +163,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 for (Minion benchmarkMinion : created) {
                     if (!source.minions().delete(benchmarkMinion, false)) clean = false;
                 }
+                for (int[] chunk : ticketChunks) world.removePluginChunkTicket(chunk[0], chunk[1], this);
                 if (producing < count || !clean) {
                     getLogger().severe("PAPER_QA_FAIL scale benchmark: placed=" + created.size()
                             + " producing=" + producing + " cleanup=" + clean);
@@ -165,6 +175,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
             }, 20L * 40L);
         } catch (Throwable error) {
             for (Minion benchmarkMinion : created) source.minions().delete(benchmarkMinion, false);
+            for (int[] chunk : ticketChunks) world.removePluginChunkTicket(chunk[0], chunk[1], this);
             getLogger().severe("PAPER_QA_FAIL scale benchmark: " + error);
             error.printStackTrace();
         }
