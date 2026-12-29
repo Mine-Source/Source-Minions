@@ -2,7 +2,7 @@ name: Paper runtime validation
 
 on:
   push:
-    branches: [ 'release/**' ]
+    branches: [ 'release/**', 'qa/block3-validation' ]
   workflow_dispatch:
 
 permissions:
