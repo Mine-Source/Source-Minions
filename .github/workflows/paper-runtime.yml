@@ -141,14 +141,16 @@ jobs:
               const { data: currentCommit } = await github.rest.git.getCommit({
                 owner, repo, commit_sha: context.sha
               });
-              if (existing.data.object.type !== "commit" ||
-                  taggedCommit.sha !== currentCommit.sha &&
-                  !(await github.rest.repos.compareCommits({
-                    owner, repo, base: taggedCommit.sha, head: currentCommit.sha
-                  })).data.status === "ahead") {
-                core.info(`Keeping existing immutable tag ${tag}.`);
+              if (existing.data.object.type !== "commit") {
+                throw new Error(`Existing tag ${tag} is not a commit tag.`);
               }
-              core.info(`Verified existing tag ${tag}; it will not be moved.`);
+              const comparison = await github.rest.repos.compareCommits({
+                owner, repo, base: taggedCommit.sha, head: currentCommit.sha
+              });
+              if (comparison.data.status !== "ahead" && comparison.data.status !== "identical") {
+                throw new Error(`Existing tag ${tag} is not an ancestor of the validated release branch; refusing publication.`);
+              }
+              core.info(`Verified immutable tag ${tag} at ${taggedCommit.sha}.`);
             } catch (error) {
               if (error.status !== 404) throw error;
               await github.rest.git.createRef({
