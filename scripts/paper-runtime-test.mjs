@@ -148,15 +148,15 @@ async function runFirstBoot() {
   const economyFile = path.join(dir, 'plugins', 'SourceMinions', 'economy.yml');
   let economyText = fs.readFileSync(economyFile, 'utf8');
   if (!/^enabled: false$/m.test(economyText)
-      || !economyText.includes('multipliers:\\n  default: 1.0')
+      || !economyText.includes('multipliers:\n  default: 1.0')
       || !/^prices:$/m.test(economyText)) {
     throw new Error('Default economy.yml did not match the expected release test fixture');
   }
   economyText = economyText
     .replace(/^enabled: false$/m, 'enabled: true')
-    .replace(/^tax-percent: 0\\.0$/m, 'tax-percent: 10.0')
-    .replace('multipliers:\\n  default: 1.0', 'multipliers:\\n  default: 2.0')
-    .replace(/^prices:$/m, 'prices:\\n  COBBLESTONE: 1.0');
+    .replace(/^tax-percent: 0\.0$/m, 'tax-percent: 10.0')
+    .replace('multipliers:\n  default: 1.0', 'multipliers:\n  default: 2.0')
+    .replace(/^prices:$/m, 'prices:\n  COBBLESTONE: 1.0');
   fs.writeFileSync(economyFile, economyText);
   consoleCommand('minions reload');
   await wait(1500);
@@ -367,6 +367,9 @@ async function runRestartBoot() {
   if (!/swift_gear/.test(finalYaml) || !/resource_optimizer/.test(finalYaml)) {
     throw new Error('Balanced efficiency preset upgrades were not persisted');
   }
+  if (!/type: COBBLESTONE/.test(finalYaml)) {
+    throw new Error('Vault-unavailable sale path did not preserve the minion storage contents');
+  }
   if (!/pending-drops:3/.test(finalYaml)) {
     throw new Error('Persisted DROP overflow was not acknowledged after the minion chunk loaded');
   }
@@ -386,7 +389,7 @@ async function runFinalBoot() {
   await waitForLog(/SourceMinions ready:/);
   consoleCommand('plugins');
   await wait(1200);
-  const pluginList = logBuffer.split('\\n').filter(line => /Plugins \\(\\d+\\)/i.test(line)).pop() || '';
+  const pluginList = logBuffer.split('\n').filter(line => /Plugins \\(\\d+\\)/i.test(line)).pop() || '';
   if (!/Vault/i.test(pluginList) || !/Essentials/i.test(pluginList)) {
     throw new Error(`Vault/EssentialsX did not both load in Paper: ${pluginList}`);
   }
@@ -422,14 +425,14 @@ async function runFinalBoot() {
   const saleStart = messages.length;
   client.chat(`/minions sell ${persistedMinionId}`);
   await wait(1200);
-  const saleMessage = messages.slice(saleStart).find(m => /Sold [1-9][0-9]* items\\./i.test(m));
+  const saleMessage = messages.slice(saleStart).find(m => /Sold [1-9][0-9]* items\./i.test(m));
   if (!saleMessage) throw new Error('Vault economy provider did not complete a successful minion sale');
 
   const balanceStart = messages.length;
   client.chat('/balance');
   await wait(1000);
-  const balanceMessage = messages.slice(balanceStart).find(m => /\\$[0-9]/.test(m));
-  const balanceValue = balanceMessage?.match(/\\$([0-9,]+(?:\\.[0-9]{1,2})?)/)?.[1]?.replace(/,/g, '');
+  const balanceMessage = messages.slice(balanceStart).find(m => /\$[0-9]/.test(m));
+  const balanceValue = balanceMessage?.match(/\$([0-9,]+(?:\.[0-9]{1,2})?)/)?.[1]?.replace(/,/g, '');
   if (!balanceValue || Number(balanceValue) <= 0) {
     throw new Error(`EssentialsX balance did not reflect the Vault deposit: ${balanceMessage || 'no balance response'}`);
   }
@@ -455,7 +458,7 @@ async function runFinalBoot() {
 
   const ledgerFile = path.join(dir, 'plugins', 'SourceMinions', 'data', 'economy-transactions.csv');
   if (!fs.existsSync(ledgerFile)) throw new Error('Successful Vault sale did not create the economy audit ledger');
-  const ledgerLines = fs.readFileSync(ledgerFile, 'utf8').trim().split(/\\r?\\n/);
+  const ledgerLines = fs.readFileSync(ledgerFile, 'utf8').trim().split(/\r?\n/);
   if (ledgerLines.length < 2 || !ledgerLines[0].startsWith('timestamp_ms,minion_id,owner_uuid,item_count,gross,tax,multiplier,net')) {
     throw new Error('Economy audit ledger is missing its header or successful sale record');
   }
