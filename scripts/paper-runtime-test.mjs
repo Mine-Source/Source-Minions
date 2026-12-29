@@ -17,11 +17,18 @@ if (!fs.existsSync('target/SourceMinionsPaperQA.jar')) {
 }
 fs.copyFileSync('target/SourceMinionsPaperQA.jar',
   path.join(dir, 'plugins', 'SourceMinionsPaperQA.jar'));
-if (!fs.existsSync('target/FakeGriefPrevention.jar')) {
-  throw new Error('GriefPrevention contract fixture was not built');
+for (const fixture of [
+  'FakeGriefPrevention.jar',
+  'FakeWorldGuard.jar',
+  'FakeBentoBox.jar',
+  'FakeSuperiorSkyblock.jar',
+  'FakeLands.jar'
+]) {
+  if (!fs.existsSync(path.join('target', fixture))) {
+    throw new Error(`Protection API contract fixture was not built: ${fixture}`);
+  }
+  fs.copyFileSync(path.join('target', fixture), path.join(dir, 'plugins', fixture));
 }
-fs.copyFileSync('target/FakeGriefPrevention.jar',
-  path.join(dir, 'plugins', 'FakeGriefPrevention.jar'));
 
 fs.writeFileSync(path.join(dir, 'eula.txt'), 'eula=true\n');
 fs.writeFileSync(path.join(dir, 'server.properties'), [
