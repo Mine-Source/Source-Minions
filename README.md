@@ -3,7 +3,7 @@
 Sistema avanzado de minions para **Paper 1.21.4–1.21.8** (Java 21). Compila contra Spigot API 1.21.4; el runtime Spigot no se ha certificado. Plugin independiente: no necesita
 ningún otro plugin ni base de datos externa, ni NMS.
 
-> Estado: **candidato de release 1.1.0**. Build JDK 21 y runtime en Paper 1.21.4/1.21.8 aprobados. La prueba Paper 1.21.8 usa cliente Mineflayer y valida persistencia/reinicio, catch-up offline, overflow DROP real desde almacén lleno, ruta segura sin Vault y economía real con Vault 1.7.3 + EssentialsX 2.21.2 (límite de pago, venta, impuesto, multiplicador, saldo y ledger durable). La matriz de plugins de protección/islas, recogida/logística enlazada, descarga de chunks, apagado abrupto/fallos parciales de spawn y benchmarks de escala sigue sin certificación runtime.
+> Estado: **release estable 1.1.0 publicado**. Build JDK 21 y runtime en Paper 1.21.4/1.21.8 aprobados. La prueba Paper 1.21.8 usa cliente Mineflayer y valida persistencia/reinicio, catch-up offline, overflow DROP real desde almacén lleno, ruta segura sin Vault y economía real con Vault 1.7.3 + EssentialsX 2.21.2 (límite de pago, venta, impuesto, multiplicador, saldo y ledger durable). La matriz de plugins de protección/islas, recogida/logística enlazada, descarga de chunks, apagado abrupto/fallos parciales de spawn y benchmarks de escala sigue sin certificación runtime.
 
 ## Funciones
 
