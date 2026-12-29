@@ -191,6 +191,11 @@ public final class EconomyService {
         }
         prices.clear();
         prices.putAll(next);
+        // Vault providers may be replaced or re-registered while the plugin stays enabled.
+        // Never keep a service object from the previous economy configuration/reload.
+        cachedProvider = null;
+        providerCheckedAt = 0L;
+        providerWarningLogged = false;
     }
 
     public boolean enabled() {
