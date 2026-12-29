@@ -6,6 +6,7 @@ import { Vec3 } from 'vec3';
 
 const root = process.cwd();
 const dir = path.join(root, '.paper-test');
+const depsDir = path.join(root, '.paper-test-deps');
 fs.rmSync(dir, { recursive: true, force: true });
 fs.mkdirSync(path.join(dir, 'plugins'), { recursive: true });
 fs.copyFileSync('paper.jar', path.join(dir, 'paper.jar'));
@@ -127,10 +128,39 @@ async function waitForInventory(client, predicate, timeoutMs = 20000) {
   throw new Error('Timed out waiting for SourceMinions item in player inventory');
 }
 
+function installEconomyProvider() {
+  const vault = path.join(depsDir, 'Vault.jar');
+  const essentials = path.join(depsDir, 'EssentialsX-2.21.2.jar');
+  if (!fs.existsSync(vault) || !fs.existsSync(essentials)) {
+    throw new Error('Pinned Vault/EssentialsX test plugins were not downloaded');
+  }
+  fs.copyFileSync(vault, path.join(dir, 'plugins', 'Vault.jar'));
+  fs.copyFileSync(essentials, path.join(dir, 'plugins', 'EssentialsX-2.21.2.jar'));
+  log('Installed pinned Vault 1.7.3 and EssentialsX 2.21.2 for the provider-present boot.');
+}
+
 async function runFirstBoot() {
   startServer();
   await waitForLog(/Done \([\d.]+s\)!/);
   await waitForLog(/SourceMinions ready:/);
+
+  // Enable a deterministic cobblestone price for provider-absent and provider-present paths.
+  const economyFile = path.join(dir, 'plugins', 'SourceMinions', 'economy.yml');
+  let economyText = fs.readFileSync(economyFile, 'utf8');
+  if (!/^enabled: false$/m.test(economyText)
+      || !economyText.includes('multipliers:\\n  default: 1.0')
+      || !/^prices:$/m.test(economyText)) {
+    throw new Error('Default economy.yml did not match the expected release test fixture');
+  }
+  economyText = economyText
+    .replace(/^enabled: false$/m, 'enabled: true')
+    .replace(/^tax-percent: 0\\.0$/m, 'tax-percent: 10.0')
+    .replace('multipliers:\\n  default: 1.0', 'multipliers:\\n  default: 2.0')
+    .replace(/^prices:$/m, 'prices:\\n  COBBLESTONE: 1.0');
+  fs.writeFileSync(economyFile, economyText);
+  consoleCommand('minions reload');
+  await wait(1500);
+  if (/Reload failed:/i.test(logBuffer)) throw new Error('Configured Vault economy settings did not reload');
 
   // Expand only the test world minion storage to exercise offline catch-up without a full vault.
   const typesFile = path.join(dir, 'plugins', 'SourceMinions', 'minion-types.yml');
@@ -302,10 +332,11 @@ async function runRestartBoot() {
     throw new Error('Offline catch-up did not add production when the owner rejoined');
   }
 
+  const unavailableStart = messages.length;
   client.chat(`/minions sell ${persistedMinionId}`);
   await wait(900);
-  if (!messages.some(m => /Selling is disabled in economy.yml/i.test(m))) {
-    throw new Error('Disabled economy did not safely reject selling without Vault');
+  if (!messages.slice(unavailableStart).some(m => /Vault or a compatible economy provider is unavailable/i.test(m))) {
+    throw new Error('Enabled economy without Vault did not safely report the missing provider');
   }
 
   client.chat('/minions give SourceMinionsQA upgrade swift_gear');
@@ -343,15 +374,22 @@ async function runRestartBoot() {
     throw new Error('Pending DROP overflow remained queued after its chunk loaded');
   }
   log('PASS: persisted DROP overflow was delivered and acknowledged after restart.');
-  log('PASS: offline catch-up, disabled economy, and signed upgrade preset persisted.');
+  log('PASS: offline catch-up, missing-provider handling, and signed upgrade preset persisted.');
   await runFinalBoot();
 }
 
 async function runFinalBoot() {
+  installEconomyProvider();
   startServer();
   await waitForLog(/Done \([\d.]+s\)!/);
   await waitForLog(/Loaded 1 player files \(1 read\)\./);
   await waitForLog(/SourceMinions ready:/);
+  consoleCommand('plugins');
+  await wait(1200);
+  const pluginList = logBuffer.split('\\n').filter(line => /Plugins \\(\\d+\\)/i.test(line)).pop() || '';
+  if (!/Vault/i.test(pluginList) || !/Essentials/i.test(pluginList)) {
+    throw new Error(`Vault/EssentialsX did not both load in Paper: ${pluginList}`);
+  }
   const { client, messages } = await connectBot();
   bot = client;
   await wait(800);
@@ -360,17 +398,73 @@ async function runFinalBoot() {
   if (!messages.some(m => /already installed or requires no changes/i.test(m))) {
     throw new Error('Installed upgrade preset was not restored after another Paper restart');
   }
+  const economyFile = path.join(dir, 'plugins', 'SourceMinions', 'economy.yml');
+  let economyText = fs.readFileSync(economyFile, 'utf8');
+  economyText = economyText.replace(/^max-payout-per-sale: .*$/m, 'max-payout-per-sale: 0.01');
+  fs.writeFileSync(economyFile, economyText);
+  const limitReloadStart = logBuffer.length;
+  consoleCommand('minions reload');
+  await wait(1500);
+  if (/Reload failed:/i.test(logBuffer.slice(limitReloadStart))) throw new Error('Payout-limit test configuration did not reload');
+  const limitStart = messages.length;
   client.chat(`/minions sell ${persistedMinionId}`);
-  await wait(800);
-  if (!messages.some(m => /Selling is disabled in economy.yml/i.test(m))) {
-    throw new Error('Disabled economy state did not survive the final restart');
+  await wait(900);
+  if (!messages.slice(limitStart).some(m => /payout exceeds the configured limit/i.test(m))) {
+    throw new Error('Vault sale did not reject a payout above max-payout-per-sale');
   }
+
+  economyText = economyText.replace(/^max-payout-per-sale: .*$/m, 'max-payout-per-sale: 1000000.0');
+  fs.writeFileSync(economyFile, economyText);
+  const successReloadStart = logBuffer.length;
+  consoleCommand('minions reload');
+  await wait(1500);
+  if (/Reload failed:/i.test(logBuffer.slice(successReloadStart))) throw new Error('Normal payout configuration did not reload');
+  const saleStart = messages.length;
+  client.chat(`/minions sell ${persistedMinionId}`);
+  await wait(1200);
+  const saleMessage = messages.slice(saleStart).find(m => /Sold [1-9][0-9]* items\\./i.test(m));
+  if (!saleMessage) throw new Error('Vault economy provider did not complete a successful minion sale');
+
+  const balanceStart = messages.length;
+  client.chat('/balance');
+  await wait(1000);
+  const balanceMessage = messages.slice(balanceStart).find(m => /\\$[0-9]/.test(m));
+  const balanceValue = balanceMessage?.match(/\\$([0-9,]+(?:\\.[0-9]{1,2})?)/)?.[1]?.replace(/,/g, '');
+  if (!balanceValue || Number(balanceValue) <= 0) {
+    throw new Error(`EssentialsX balance did not reflect the Vault deposit: ${balanceMessage || 'no balance response'}`);
+  }
+
+  economyText = economyText.replace(/^enabled: true$/m, 'enabled: false');
+  fs.writeFileSync(economyFile, economyText);
+  const disabledReloadStart = logBuffer.length;
+  consoleCommand('minions reload');
+  await wait(1500);
+  if (/Reload failed:/i.test(logBuffer.slice(disabledReloadStart))) throw new Error('Disabled economy configuration did not reload');
+  const disabledStart = messages.length;
+  client.chat(`/minions sell ${persistedMinionId}`);
+  await wait(900);
+  if (!messages.slice(disabledStart).some(m => /Selling is disabled in economy.yml/i.test(m))) {
+    throw new Error('Disabled economy did not safely reject selling after provider success');
+  }
+
   client.chat('/minions admin save');
   await wait(900);
   client.quit();
   bot = null;
   await stopServer();
-  log('PASS: final boot recovered installed upgrades and disabled-economy configuration.');
+
+  const ledgerFile = path.join(dir, 'plugins', 'SourceMinions', 'data', 'economy-transactions.csv');
+  if (!fs.existsSync(ledgerFile)) throw new Error('Successful Vault sale did not create the economy audit ledger');
+  const ledgerLines = fs.readFileSync(ledgerFile, 'utf8').trim().split(/\\r?\\n/);
+  if (ledgerLines.length < 2 || !ledgerLines[0].startsWith('timestamp_ms,minion_id,owner_uuid,item_count,gross,tax,multiplier,net')) {
+    throw new Error('Economy audit ledger is missing its header or successful sale record');
+  }
+  const saleColumns = ledgerLines.at(-1).split(',');
+  if (saleColumns.length !== 8 || Number(saleColumns[4]) <= 0 || Number(saleColumns[5]) <= 0
+      || Number(saleColumns[6]) !== 2.0 || Number(saleColumns[7]) <= 0) {
+    throw new Error(`Economy ledger did not persist the configured multiplier/tax/net values: ${ledgerLines.at(-1)}`);
+  }
+  log('PASS: Vault provider, payout limit, tax, multiplier, balance deposit, disabled toggle, and durable ledger.');
 }
 
 try {
