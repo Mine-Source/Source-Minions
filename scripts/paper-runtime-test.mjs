@@ -347,6 +347,10 @@ async function runRestartBoot() {
   await waitForLog(/Done \([\d.]+s\)!/);
   await waitForLog(/Loaded 1 player files \(1 read\)\./);
   await waitForLog(/SourceMinions ready:/);
+  if (!/Clamped persisted vault size 2147483647 to 540 slots at depot/.test(logBuffer)) {
+    throw new Error('Oversized persisted depot was not safely clamped during player-data recovery');
+  }
+  log('PASS: oversized persisted depot size was clamped without allocating an unbounded vault.');
 
   // Keep the owner offline beyond the configured catch-up minimum.
   await wait(23000);
