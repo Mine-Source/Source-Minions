@@ -622,7 +622,7 @@ async function runCrashRecoveryBoot() {
     throw new Error('Persisted player data did not survive abrupt Paper termination cleanly');
   }
   consoleCommand(`minions admin info ${persistedMinionId}`);
-  await waitForLog(/produced: [1-9][0-9]*/i, 10000);
+  await waitForLog(/(?:produced|producido): [1-9][0-9]*/i, 10000);
   log('PASS: player data and economy ledger recovered after SIGKILL without Bukkit shutdown hooks.');
   await stopServer();
 }
