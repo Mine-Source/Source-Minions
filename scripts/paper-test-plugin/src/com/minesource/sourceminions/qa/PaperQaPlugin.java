@@ -14,6 +14,11 @@ import org.bukkit.block.Block;
 import org.bukkit.block.Container;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Item;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -23,10 +28,13 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.UUID;
 
-public final class PaperQaPlugin extends JavaPlugin {
+public final class PaperQaPlugin extends JavaPlugin implements Listener {
+
+    private int itemSpawnsAllowedBeforeCancel = -1;
 
     @Override
     public void onEnable() {
+        getServer().getPluginManager().registerEvents(this, this);
         getCommand("paperqa").setExecutor((sender, command, label, args) -> {
             if (args.length != 2) {
                 sender.sendMessage("Usage: /paperqa <chunk|logistics|durable> <minion-uuid>");
@@ -43,6 +51,7 @@ public final class PaperQaPlugin extends JavaPlugin {
                     case "chunk" -> testChunkLifecycle(source, minion);
                     case "logistics" -> testLogistics(source, minion);
                     case "protection" -> testProtection(source, minion);
+                    case "dropfailure" -> testDropSpawnFailure(source, minion);
                     case "durable" -> {
                         source.store().markDirty(minion.owner);
                         int written = source.store().flushDirty();
@@ -95,6 +104,59 @@ public final class PaperQaPlugin extends JavaPlugin {
             getLogger().info("PAPER_QA_CHUNK_WORK_RESUMED status=" + minion.status
                     + " produced=" + minion.stats.totalProduced);
         }, 20L * 28L);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onItemSpawn(ItemSpawnEvent event) {
+        if (itemSpawnsAllowedBeforeCancel < 0) return;
+        if (itemSpawnsAllowedBeforeCancel == 0) {
+            event.setCancelled(true);
+            itemSpawnsAllowedBeforeCancel = -1;
+        } else {
+            itemSpawnsAllowedBeforeCancel--;
+        }
+    }
+
+    private void testDropSpawnFailure(SourceMinionsPlugin source, Minion minion) {
+        World world = source.minions().world(minion);
+        if (world == null || !world.isChunkLoaded(minion.x >> 4, minion.z >> 4)) {
+            throw new IllegalStateException("DROP failure fixture minion chunk is not loaded");
+        }
+        int oldBudget = source.settings().maxDropItems;
+        try {
+            source.settings().maxDropItems = 256;
+            minion.pendingDrops.clear();
+            minion.pendingDrops.put(Material.COBBLESTONE, 130L);
+            source.store().markDirty(minion.owner);
+
+            // Allow one stack (64), cancel the next ItemSpawnEvent, and verify only the
+            // already-created stack is acknowledged while the untouched remainder stays queued.
+            itemSpawnsAllowedBeforeCancel = 1;
+            long firstPass = source.production().flushPendingDrops(minion);
+            long pendingAfterFailure = minion.pendingDrops.getOrDefault(Material.COBBLESTONE, 0L);
+            if (firstPass != 64 || pendingAfterFailure != 66) {
+                throw new IllegalStateException("Partial DROP spawn failure lost or miscounted items: spawned="
+                        + firstPass + " pending=" + pendingAfterFailure);
+            }
+
+            itemSpawnsAllowedBeforeCancel = -1;
+            long recoveryPass = source.production().flushPendingDrops(minion);
+            if (recoveryPass != 66 || minion.pendingDrops.containsKey(Material.COBBLESTONE)) {
+                throw new IllegalStateException("Pending DROP remainder did not recover after spawn cancellation: "
+                        + recoveryPass + " items");
+            }
+            Location center = new Location(world, minion.x + 0.5, minion.y + 0.3, minion.z + 0.5);
+            for (org.bukkit.entity.Entity entity : world.getNearbyEntities(center, 3, 3, 3)) {
+                if (entity instanceof Item item && item.getItemStack().getType() == Material.COBBLESTONE) {
+                    item.remove();
+                }
+            }
+            source.store().markDirty(minion.owner);
+            getLogger().info("PAPER_QA_DROP_FAILURE_PASS first-stack=64 pending-after-cancel=66 recovery=66");
+        } finally {
+            itemSpawnsAllowedBeforeCancel = -1;
+            source.settings().maxDropItems = oldBudget;
+        }
     }
 
     private void testProtection(SourceMinionsPlugin source, Minion minion) throws ReflectiveOperationException {
