@@ -248,7 +248,11 @@ public final class PlayerDataCodec {
 
     private Minion readMinion(ConfigurationSection s, UUID id, UUID owner) {
         List<String> ups = s.getStringList("upgrades");
-        Minion m = new Minion(id, owner, s.getString("type", "unknown"), Math.max(settings.upgradeSlots, ups.size()));
+        int upgradeSlots = Math.min(3, Math.max(settings.upgradeSlots, ups.size()));
+        if (ups.size() > 3) {
+            log.warning("Clamped persisted upgrade sockets from " + ups.size() + " to 3 for minion " + id + ".");
+        }
+        Minion m = new Minion(id, owner, s.getString("type", "unknown"), upgradeSlots);
         m.tier = Math.max(1, s.getInt("tier", 1));
         m.xp = s.getLong("xp", 0);
         m.radius = com.minesource.sourceminions.util.Area.clampRadius(s.getInt("radius", settings.areaRadius));
