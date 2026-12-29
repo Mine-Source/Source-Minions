@@ -12,6 +12,11 @@ fs.mkdirSync(path.join(dir, 'plugins'), { recursive: true });
 fs.copyFileSync('paper.jar', path.join(dir, 'paper.jar'));
 fs.copyFileSync('target/SourceMinions-1.1.0.jar',
   path.join(dir, 'plugins', 'SourceMinions-1.1.0.jar'));
+if (!fs.existsSync('target/SourceMinionsPaperQA.jar')) {
+  throw new Error('Paper QA helper plugin was not built');
+}
+fs.copyFileSync('target/SourceMinionsPaperQA.jar',
+  path.join(dir, 'plugins', 'SourceMinionsPaperQA.jar'));
 
 fs.writeFileSync(path.join(dir, 'eula.txt'), 'eula=true\n');
 fs.writeFileSync(path.join(dir, 'server.properties'), [
@@ -72,6 +77,22 @@ async function waitForLog(pattern, timeoutMs = 90000) {
     await wait(500);
   }
   throw new Error(`Timed out waiting for Paper log pattern: ${pattern}`);
+}
+
+async function crashServer() {
+  if (!server || server.exitCode !== null) return;
+  const child = server;
+  const exited = new Promise(resolve => {
+    if (child.exitCode !== null) resolve();
+    else child.once('exit', resolve);
+  });
+  child.kill('SIGKILL');
+  const terminated = await Promise.race([
+    exited.then(() => true),
+    wait(10000).then(() => false)
+  ]);
+  if (!terminated) throw new Error('Paper process did not terminate after SIGKILL');
+  log('Paper process terminated abruptly without running Bukkit shutdown hooks.');
 }
 
 async function stopServer() {
@@ -223,6 +244,8 @@ async function runFirstBoot() {
   await wait(1200);
   client.chat('/gamemode creative');
   await wait(800);
+  client.chat('/tp 256 100 256');
+  await wait(2000);
 
   client.chat('/minions version');
   await wait(1200);
@@ -278,6 +301,16 @@ async function runFirstBoot() {
   await wait(700);
   client.chat('/minions admin save');
   await wait(1500);
+
+  // Force a real chunk unload/reload while the owner is online but far away.
+  client.chat('/tp 1024 100 1024');
+  await wait(3000);
+  consoleCommand('paperqa chunk first');
+  await waitForLog(/PAPER_QA_CHUNK_UNLOADED/, 15000);
+  await waitForLog(/PAPER_QA_CHUNK_RELOADED/, 15000);
+  await waitForLog(/PAPER_QA_CHUNK_WORK_RESUMED/, 60000);
+  client.chat('/tp 256 100 256');
+  await wait(1200);
 
   client.quit();
   bot = null;
@@ -489,6 +522,12 @@ async function runFinalBoot() {
   if (!messages.some(m => /already installed or requires no changes/i.test(m))) {
     throw new Error('Installed upgrade preset was not restored after another Paper restart');
   }
+
+  // Exercise the real container-link event, transfer filters/budgets, and unloaded-chunk guard.
+  consoleCommand(`paperqa logistics ${persistedMinionId}`);
+  await waitForLog(/PAPER_QA_LOGISTICS_PASS/, 60000);
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Paper QA logistics helper reported a failure');
+
   const economyFile = path.join(dir, 'plugins', 'SourceMinions', 'economy.yml');
   let economyText = fs.readFileSync(economyFile, 'utf8');
   economyText = economyText.replace(/^max-payout-per-sale: .*$/m, 'max-payout-per-sale: 0.01');
@@ -544,11 +583,13 @@ async function runFinalBoot() {
 
   client.chat('/minions admin save');
   await wait(900);
+  consoleCommand(`paperqa durable ${persistedMinionId}`);
+  await waitForLog(/PAPER_QA_DURABLE_SAVED files=/, 15000);
   client.quit();
   bot = null;
-  await stopServer();
+  await crashServer();
 
-  log('Verifying durable economy transaction ledger after Paper shutdown.');
+  log('Verifying durable economy transaction ledger after abrupt Paper termination.');
   const ledgerFile = path.join(dir, 'plugins', 'SourceMinions', 'data', 'economy-transactions.csv');
   if (!fs.existsSync(ledgerFile)) throw new Error('Successful Vault sale did not create the economy audit ledger');
   const ledgerLines = fs.readFileSync(ledgerFile, 'utf8').trim().split(/\r?\n/);
@@ -573,6 +614,21 @@ async function runFinalBoot() {
   }
   log('PASS: EssentialsX persisted the credited Vault balance to userdata after shutdown.');
   log('PASS: Vault provider, payout limit, tax, multiplier, balance deposit, disabled toggle, and durable ledger.');
+  await runCrashRecoveryBoot();
+}
+
+async function runCrashRecoveryBoot() {
+  startServer();
+  await waitForLog(/Done \\([\\d.]+s\\)!/);
+  await waitForLog(/Loaded 1 player files \\(1 read\\)\\./);
+  await waitForLog(/SourceMinions ready:/);
+  if (/Failed to load player file|Could not read player data|PAPER_QA_FAIL/i.test(logBuffer)) {
+    throw new Error('Persisted player data did not survive abrupt Paper termination cleanly');
+  }
+  consoleCommand(`minions admin info ${persistedMinionId}`);
+  await waitForLog(/produced: [1-9][0-9]*/i, 10000);
+  log('PASS: player data and economy ledger recovered after SIGKILL without Bukkit shutdown hooks.');
+  await stopServer();
 }
 
 try {
