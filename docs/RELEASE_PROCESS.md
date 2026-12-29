@@ -27,8 +27,8 @@ The Maven version in pom.xml, generated plugin metadata and Git tag must match. 
 
 ## Release channels
 
-- Development: branch/PR builds; CI artifact only. Superseded runs on the same ref are cancelled to avoid wasting build capacity.
-- Stable: release/vX.Y.Z branch -> successful Paper validation -> matching semantic-version tag -> GitHub Release with JAR and generated notes.
+- Development: branch/PR/tag builds in `build.yml` compile and upload artifacts only; a tag by itself must never publish a stable release. Superseded runs on the same ref are cancelled to avoid wasting build capacity.
+- Stable: `release/vX.Y.Z` branch -> successful Paper validation in `paper-runtime.yml` -> matching semantic-version tag -> GitHub Release with JAR and generated notes. This is the only workflow authorized to publish a stable release.
 - No automatic download or replacement of a server JAR. Administrators stay in control of installation and backups.
 
 ## Data and configuration compatibility
