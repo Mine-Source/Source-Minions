@@ -1,0 +1,12 @@
+name: SourceMinionsPaperQA
+version: 1.0.0
+main: com.minesource.sourceminions.qa.PaperQaPlugin
+api-version: "1.21"
+depend: [SourceMinions]
+commands:
+  paperqa:
+    description: Internal SourceMinions Paper runtime QA harness.
+    permission: sourceminions.admin
+permissions:
+  sourceminions.admin:
+    default: op
