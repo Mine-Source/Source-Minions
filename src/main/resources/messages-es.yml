@@ -185,6 +185,7 @@
     "pickup-confirm": "&eUsa shift+clic para recoger el minion."
     "picked-up": "&aMinion recogido. Conserva todos sus datos."
     "pickup-noroom": "&cNo tienes espacio en el inventario para recoger el minion."
+    "pickup-area-unloaded": "&eNo se puede recoger todavía: carga todos los chunks del área de trabajo y vuelve a intentarlo."
   "admin":
     "title": "&8SourceMinions • Administración"
     "entry-lore":
