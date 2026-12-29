@@ -109,6 +109,7 @@ public final class MinionMenu extends Menu {
                         viewer.closeInventory();
                     }
                     case NO_ROOM -> msg("gui.minion.pickup-noroom");
+                    case AREA_UNLOADED -> msg("gui.minion.pickup-area-unloaded");
                     default -> msg("ops.INVALID_ITEM");
                 }
             });
