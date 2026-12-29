@@ -1,0 +1,5 @@
+name: WorldGuard
+version: 7.0.13-qa
+main: com.sk89q.worldguard.bukkit.WorldGuardPlugin
+api-version: "1.21"
+description: Isolated WorldGuard API contract fixture for SourceMinions Paper tests.
