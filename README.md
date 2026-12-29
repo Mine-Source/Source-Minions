@@ -3,7 +3,7 @@
 Sistema avanzado de minions para **Paper 1.21.4–1.21.8** (Java 21). Compila contra Spigot API 1.21.4; el runtime Spigot no se ha certificado. Plugin independiente: no necesita
 ningún otro plugin ni base de datos externa, ni NMS.
 
-> Estado: **release estable 1.1.0 publicado**. Build JDK 21 y runtime en Paper 1.21.4/1.21.8 aprobados. La prueba Paper 1.21.8 usa cliente Mineflayer y valida persistencia/reinicio, catch-up offline, overflow DROP real desde almacén lleno, ruta segura sin Vault y economía real con Vault 1.7.3 + EssentialsX 2.21.2 (límite de pago, venta, impuesto, multiplicador, saldo y ledger durable). La matriz de plugins de protección/islas, recogida/logística enlazada, descarga de chunks, apagado abrupto/fallos parciales de spawn y benchmarks de escala sigue sin certificación runtime.
+> Estado: **release estable 1.1.0 publicado; siguiente cierre de producción en curso**. Build JDK 21 y runtime en Paper 1.21.4/1.21.8 aprobados. La validación Paper 1.21.8 también cubre Vault 1.7.3 + EssentialsX 2.21.2, logística con contenedor enlazado, contratos de cinco adaptadores de protección mediante fixtures aislados, ciclo de eventos de chunks, recuperación SIGKILL del escenario, fallo parcial de DROP y un benchmark funcional de 64 minions. Esto no certifica todavía las distribuciones reales de los plugins de protección, descarga física de chunks ni rendimiento/memoria a 128/256/512 minions. Siguen pendientes la matriz real de integraciones, recogida/colección, validación final del JAR y los gates de escala.
 
 ## Funciones
 
@@ -71,6 +71,6 @@ El proyecto usa versiones semánticas. Para publicar, se crea una rama `release/
 ## Limitaciones conocidas
 
 - Los objetos de minion **recién fabricados** (sin vincular) son intercambiables por diseño; al colocarlos se crea el registro. Los objetos obtenidos al recoger un minion están vinculados a él y solo el más reciente es válido.
-- La simulación offline no modifica el mundo ni genera entidades de ítems mientras el chunk está descargado; los excedentes configurados para DROP quedan en la cola persistente y se entregan cuando el chunk vuelve a estar cargado. Se validó overflow offline y recuperación tras reinicio limpio; apagados abruptos y fallos parciales de spawn aún requieren pruebas.
+- La simulación offline no modifica el mundo ni genera entidades de ítems mientras el chunk está descargado; los excedentes configurados para DROP quedan en la cola persistente y se entregan cuando el chunk vuelve a estar cargado. Se validaron overflow offline, recuperación SIGKILL del escenario y conservación/reintento del excedente ante un fallo parcial de spawn. La entrega sigue siendo at-least-once: un cierre entre aparición y guardado durable puede duplicar un stack; no se promete exactly-once.
 - La simulación offline solo produce si la última comprobación real del área fue válida; nunca modifica el mundo.
 - Los nombres de objetos se generan en el idioma por defecto del servidor.
