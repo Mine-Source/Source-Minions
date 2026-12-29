@@ -75,9 +75,15 @@ async function waitForLog(pattern, timeoutMs = 180000) {
 
 async function stopServer() {
   if (!server || server.exitCode !== null) return;
+  // Register the exit listener before sending "stop" so a fast shutdown cannot race past it.
+  const process = server;
+  const exited = new Promise(resolve => {
+    if (process.exitCode !== null) resolve();
+    else process.once('exit', resolve);
+  });
   consoleCommand('stop');
   await Promise.race([
-    new Promise(resolve => server.once('exit', resolve)),
+    exited,
     wait(90000).then(() => { throw new Error('Paper did not stop within 90 seconds'); })
   ]);
 }
