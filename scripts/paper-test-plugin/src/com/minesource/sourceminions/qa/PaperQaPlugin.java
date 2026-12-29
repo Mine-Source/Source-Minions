@@ -277,10 +277,14 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         final int centerCz = z >> 4;
         final int unloadedCx = centerCx + 1;
         final int unloadedCz = centerCz + 1;
+        org.bukkit.Location originalLocation = owner.getLocation().clone();
         PermissionAttachment bypass = owner.addAttachment(this);
         bypass.setPermission("sourceminions.bypass.limit", true);
         Minion candidate = null;
         try {
+            // Keep the test chunks outside the player's view distance; otherwise the
+            // server immediately reloads them after the unload request.
+            owner.teleport(new org.bukkit.Location(world, 2048.5, 120.0, 2048.5));
             for (int cx = centerCx; cx <= unloadedCx; cx++) {
                 for (int cz = centerCz; cz <= unloadedCz; cz++) world.loadChunk(cx, cz);
             }
@@ -306,6 +310,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
 
             // The work area straddles chunks (9,9) and (10,10). Remove all plugin tickets
             // for the diagonal chunk, then request an asynchronous Paper/Bukkit unload.
+            Bukkit.getScheduler().runTaskLater(this, () -> {
             for (org.bukkit.plugin.Plugin ticketOwner
                     : new java.util.HashSet<>(world.getPluginChunkTickets(unloadedCx, unloadedCz))) {
                 world.removePluginChunkTicket(unloadedCx, unloadedCz, ticketOwner);
@@ -348,7 +353,9 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                         source.minions().delete(testMinion, false);
                     }
                     bypass.remove();
+                    owner.teleport(originalLocation);
                 }
+            }, 20L);
             }, 20L);
         } catch (Throwable error) {
             if (candidate != null && candidate.placed) {
@@ -356,6 +363,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 source.minions().delete(candidate, false);
             }
             bypass.remove();
+            owner.teleport(originalLocation);
             throw new IllegalStateException("Could not stage unloaded-area pickup test", error);
         }
     }
