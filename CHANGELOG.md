@@ -5,6 +5,11 @@ All notable changes to SourceMinions are documented here. This project follows S
 ## Unreleased
 
 ### Fixed
+- Corrected SuperiorSkyblock2 protection checks to use the public configured block-category privileges and flags for BREAK, PLACE and INTERACT instead of assuming non-existent built-in privilege names.
+- Pass the minion's configured work material to Lands and SuperiorSkyblock2 so material-specific protection rules are evaluated against the actual output.
+- Minion pickup now refuses to detach while any work-area chunk is unloaded; work blocks and their persisted mask are kept intact.
+- Administrative deletion verifies every spawned vault stack and rolls back already spawned entities if a later spawn is cancelled or modified. Stored minions with contents cannot be permanently removed through the world-drop path.
+- Refresh the cached Vault economy provider after a plugin reload, allowing a replaced/re-registered provider to be detected.
 - Bound persisted depot and minion-vault sizes and minion upgrade-socket arrays during player-data loading; malformed oversized values and out-of-range slot keys can no longer trigger unbounded allocations. Valid minion capacity up to the configured maximum remains supported.
 - Admin deletion now waits for pending DROP overflow to be delivered and requires the complete work area to be loaded before removing a placed minion, preventing lost overflow and orphaned work blocks.
 
