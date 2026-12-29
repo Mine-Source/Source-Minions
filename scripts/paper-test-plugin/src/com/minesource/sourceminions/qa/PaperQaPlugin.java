@@ -65,9 +65,14 @@ public final class PaperQaPlugin extends JavaPlugin {
         int cx = minion.x >> 4;
         int cz = minion.z >> 4;
         if (!world.isChunkLoaded(cx, cz)) world.loadChunk(cx, cz);
-        boolean unloaded = world.unloadChunk(cx, cz, true);
-        if (!unloaded || world.isChunkLoaded(cx, cz)) {
-            throw new IllegalStateException("Could not unload minion chunk " + cx + "," + cz);
+        // Remove the non-persistent visual entity first; it is recreated by ChunkLoadEvent.
+        source.stands().despawn(minion);
+        world.unloadChunk(cx, cz, true);
+        if (world.isChunkLoaded(cx, cz)) {
+            world.unloadChunkRequest(cx, cz);
+        }
+        if (world.isChunkLoaded(cx, cz)) {
+            throw new IllegalStateException("Minion chunk remained loaded after unload request " + cx + "," + cz);
         }
         if (!minion.parked || minion.status != MinionStatus.UNLOADED) {
             throw new IllegalStateException("Minion did not park as UNLOADED after ChunkUnloadEvent: " + minion.status);
