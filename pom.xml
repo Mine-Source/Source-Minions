@@ -28,7 +28,7 @@
     </repositories>
 
     <dependencies>
-        <!-- Only the public Bukkit/Spigot API. Paper servers run it unchanged. No other dependency. -->
+        <!-- Core API: public Bukkit/Spigot. Paper runtime is tested; no NMS or Paper-only API is used. -->
         <dependency>
             <groupId>org.spigotmc</groupId>
             <artifactId>spigot-api</artifactId>
