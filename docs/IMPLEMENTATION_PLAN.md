@@ -1,6 +1,6 @@
 # SourceMinions — implementation and update roadmap
 
-**Baseline:** 1.1.0 release candidate  
+**Baseline:** 1.1.0 published stable release  
 **Planning target:** 1.1.x quality release, followed by feature releases  
 **Principle:** deliver quick, low-risk improvements first; defer large systems with explicit designs.
 
@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Latest release-candidate code now has successful JDK 21 builds and Paper 1.21.4/1.21.8 runtime evidence. Paper 1.21.8 validation includes a real Vault 1.7.3 + EssentialsX 2.21.2 provider and offline DROP overflow from full storage. The first release goal remains reliability and usability, not simply adding more minion types.
+The published 1.1.0 release has successful JDK 21 builds and Paper 1.21.4/1.21.8 runtime evidence. Paper 1.21.8 validation includes a real Vault 1.7.3 + EssentialsX 2.21.2 provider and offline DROP overflow from full storage. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
