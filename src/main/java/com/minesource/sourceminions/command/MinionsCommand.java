@@ -17,6 +17,7 @@ import com.minesource.sourceminions.manager.MinionManager.PickupResult;
 import com.minesource.sourceminions.manager.MinionOps;
 import com.minesource.sourceminions.model.FuelDef;
 import com.minesource.sourceminions.model.Minion;
+import com.minesource.sourceminions.util.Area;
 import com.minesource.sourceminions.model.PlayerData;
 import com.minesource.sourceminions.model.StorageDef;
 import com.minesource.sourceminions.model.TypeDef;
@@ -471,9 +472,18 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
                 return;
             }
             if (!plugin.minions().delete(m, true)) {
-                String key = !m.pendingDrops.isEmpty()
-                        ? (m.placed ? "cmd.remove-pending-drops" : "cmd.remove-pending-stored")
-                        : "cmd.remove-area-unloaded";
+                String key;
+                if (!m.pendingDrops.isEmpty()) {
+                    key = m.placed ? "cmd.remove-pending-drops" : "cmd.remove-pending-stored";
+                } else if (!m.placed && !m.vault.isEmpty()) {
+                    key = "cmd.remove-pending-stored";
+                } else if (m.placed) {
+                    org.bukkit.World world = plugin.minions().world(m);
+                    key = world == null || m.areaChunks == null || !Area.allLoaded(world, m.areaChunks)
+                            ? "cmd.remove-area-unloaded" : "cmd.remove-drop-failed";
+                } else {
+                    key = "cmd.remove-drop-failed";
+                }
                 plugin.lang().send(s, key);
                 return;
             }
