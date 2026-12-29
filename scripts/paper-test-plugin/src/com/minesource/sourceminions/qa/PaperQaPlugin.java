@@ -2,6 +2,7 @@ package com.minesource.sourceminions.qa;
 
 import com.minesource.sourceminions.SourceMinionsPlugin;
 import com.minesource.sourceminions.engine.ProtectionService;
+import com.minesource.sourceminions.item.ItemFactory;
 import com.minesource.sourceminions.listener.MinionListener;
 import com.minesource.sourceminions.model.Destination;
 import com.minesource.sourceminions.model.Minion;
@@ -53,6 +54,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                     case "logistics" -> testLogistics(source, minion);
                     case "protection" -> testProtection(source, minion);
                     case "dropfailure" -> testDropSpawnFailure(source, minion);
+                    case "benchmark" -> testScaleBenchmark(source, minion);
                     case "durable" -> {
                         source.store().markDirty(minion.owner);
                         int written = source.store().flushDirty();
@@ -105,6 +107,67 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
             getLogger().info("PAPER_QA_CHUNK_WORK_RESUMED status=" + minion.status
                     + " produced=" + minion.stats.totalProduced);
         }, 20L * 28L);
+    }
+
+    private void testScaleBenchmark(SourceMinionsPlugin source, Minion fixture) {
+        Player owner = Bukkit.getPlayer(fixture.owner);
+        World world = source.minions().world(fixture);
+        if (owner == null || world == null) throw new IllegalStateException("Benchmark owner/world unavailable");
+        java.util.List<Minion> created = new java.util.ArrayList<>();
+        final int count = 64;
+        final int baseX = 128;
+        final int baseZ = 128;
+        final int y = 90;
+        long started = System.nanoTime();
+        try {
+            ItemFactory.Info info = new ItemFactory.Info(ItemFactory.Kind.MINION, "cobblestone", 1, null, 0);
+            for (int index = 0; index < count; index++) {
+                int x = baseX + (index % 8) * 6;
+                int z = baseZ + (index / 8) * 6;
+                world.loadChunk(x >> 4, z >> 4);
+                for (int dx = -2; dx <= 2; dx++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        world.getBlockAt(x + dx, y, z + dz).setType(Material.AIR, false);
+                        world.getBlockAt(x + dx, y + 1, z + dz).setType(Material.AIR, false);
+                    }
+                }
+                world.getBlockAt(x, y - 1, z).setType(Material.STONE, false);
+                Block target = world.getBlockAt(x, y, z);
+                com.minesource.sourceminions.manager.MinionManager.PlaceResult result =
+                        source.minions().place(owner, info, target.getLocation());
+                if (result != com.minesource.sourceminions.manager.MinionManager.PlaceResult.OK) {
+                    throw new IllegalStateException("Could not place benchmark minion " + index + ": " + result);
+                }
+                Minion placed = source.minions().at(target);
+                if (placed == null) throw new IllegalStateException("Placed benchmark minion was not indexed");
+                created.add(placed);
+            }
+            long placementMs = (System.nanoTime() - started) / 1_000_000L;
+            getLogger().info("PAPER_QA_BENCHMARK_PLACED count=" + created.size() + " placement-ms=" + placementMs);
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                int producing = 0;
+                for (Minion benchmarkMinion : created) {
+                    if (benchmarkMinion.placed && !benchmarkMinion.parked
+                            && benchmarkMinion.stats.totalProduced > 0) producing++;
+                }
+                boolean clean = true;
+                for (Minion benchmarkMinion : created) {
+                    if (!source.minions().delete(benchmarkMinion, false)) clean = false;
+                }
+                if (producing < count || !clean) {
+                    getLogger().severe("PAPER_QA_FAIL scale benchmark: placed=" + created.size()
+                            + " producing=" + producing + " cleanup=" + clean);
+                    return;
+                }
+                source.store().markDirty(owner.getUniqueId());
+                getLogger().info("PAPER_QA_BENCHMARK_PASS placed=" + count + " producing=" + producing
+                        + " placement-ms=" + placementMs + " cleanup=true");
+            }, 20L * 40L);
+        } catch (Throwable error) {
+            for (Minion benchmarkMinion : created) source.minions().delete(benchmarkMinion, false);
+            getLogger().severe("PAPER_QA_FAIL scale benchmark: " + error);
+            error.printStackTrace();
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
