@@ -1,13 +1,23 @@
 # Estado del proyecto
 
+> Estado vigente: 2026-12-29. La sección Validación resume las pruebas reales más recientes; las notas antiguas conservan el historial de desarrollo y no describen el estado actual.
+
 ## Hecho (escrito y revisado estáticamente)
 - Todo el código fuente, configuraciones (9 archivos), recetas, comandos, listeners, GUI (18 menús), mensajes ES/EN.
 - Revisión estática: claves de mensajes (todas las claves usadas existen en ambos idiomas), imports, firmas.
 - Workflow de GitHub Actions para compilar y publicar el JAR.
 
 ## Validación
-- GitHub Actions ha compilado con éxito los checkpoints indicados en sus ejecuciones; el último build de código verificado es el run #400 (JDK 21, build y artifact upload), sobre HEAD `401ae19738eaa4a6dde434d4676429fd8bd872fc`. La compilación no sustituye las pruebas runtime. Los commits documentales posteriores no modifican código compilado.
-- No se han ejecutado pruebas de servidor, simulaciones de juego ni benchmarks. La compilación no demuestra todavía el comportamiento runtime.
+
+- **Build JDK 21:** aprobado para el checkpoint de runtime `1d467d721a4ecb416fe221af3f02df84a4f27c0b`, GitHub Actions run #52495725476.
+- **Paper 1.21.4:** smoke/integration aprobado anteriormente en run #52260383551.
+- **Paper 1.21.8:** runtime aprobado en run #52495725449; Paper oficial descargado y verificado por SHA-256, cliente Mineflayer y JDK 21.
+- **Persistencia/producción:** colocación de minion firmado, producción live, guardado limpio, reinicio, recuperación de datos, catch-up offline, preset de mejoras firmado y recarga válida más rechazo/rollback de YAML numérico inválido.
+- **DROP:** se llenaron los cuatro slots del almacén; el catch-up offline produjo excedente real, lo persistió, lo entregó al cargar el chunk y dejó la cola pendiente en cero sin reducir los stacks.
+- **Economía:** Vault 1.7.3 + EssentialsX 2.21.2 reales. Se verificaron proveedor ausente, límite de pago, venta exitosa de 256 items, multiplicador 2.0, impuesto 10%, depósito de 460.80 y ledger CSV durable (gross 512.00, tax 51.20, net 460.80). La economía deshabilitada también rechaza la venta.
+- Evidencia y logs: https://github.com/Mine-Source/Source-Minions/actions/runs/52495725449. El artefacto contiene test.log, server.log, datos de jugador, economy-transactions.csv y userdata de EssentialsX.
+- **Aún no certificados en runtime:** adaptadores WorldGuard/GriefPrevention/BentoBox/SuperiorSkyblock2/Lands con casos owner/member/non-member; Spigot; pickup/collection y linked containers; chunk unload/reload; fallos parciales de spawn y apagado abrupto; benchmarks de escala.
+- Los resultados históricos posteriores de este archivo que dicen que no había servidor o no se habían hecho pruebas describen checkpoints anteriores y quedan supersedidos por esta sección.
 
 ## Trabajo de gestión de versiones (rama work/update-system-v1)
 - Añadido CHANGELOG.md y política de versiones semánticas.
