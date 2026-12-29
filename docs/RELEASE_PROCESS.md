@@ -23,7 +23,7 @@ The Maven version in pom.xml, generated plugin metadata and Git tag must match. 
 5. Build through GitHub Actions. Resolve build failures before calling the change complete.
 6. For changes affecting persistence, production, inventory, economy or world blocks, require targeted Paper runtime validation before release; the release matrix must record exactly which external integrations and server versions were exercised.
 7. Review the diff and compatibility impact. Do not merge or publish without an explicit release decision.
-8. Bump Maven to the intended version and push the completed checkpoint to release/vX.Y.Z. The Paper workflow validates that branch, runs the full runtime suite, and creates the matching vX.Y.Z tag only after success. The tag then triggers the build workflow, which attaches the JAR to a GitHub Release.
+8. Bump Maven to the intended version and push the completed checkpoint to release/vX.Y.Z. The Paper workflow validates that branch, runs the full runtime suite, and only after success creates the matching vX.Y.Z tag and publishes the GitHub Release with the built JAR in that same workflow. Do not rely on a tag push to trigger another workflow when the tag was created with GITHUB_TOKEN.
 
 ## Release channels
 
