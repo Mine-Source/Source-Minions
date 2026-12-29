@@ -20,6 +20,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Item;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -396,7 +397,7 @@ public final class MinionManager {
     }
 
     // ----------------------------------------------------------------- pickup
-    public enum PickupResult { OK, NO_ROOM, NOT_PLACED, TYPE_UNKNOWN }
+    public enum PickupResult { OK, NO_ROOM, NOT_PLACED, TYPE_UNKNOWN, AREA_UNLOADED }
 
     /** Turns a placed minion back into an item that carries ALL of its data (it stays in the owner's record). */
     public PickupResult pickup(Player p, Minion m) {
@@ -407,12 +408,17 @@ public final class MinionManager {
         if (t == null) {
             return PickupResult.TYPE_UNKNOWN;
         }
+        World world = world(m);
+        if (world == null) return PickupResult.AREA_UNLOADED;
+        if (m.areaChunks == null) m.areaChunks = Area.chunks(m);
+        if (!Area.allLoaded(world, m.areaChunks)) return PickupResult.AREA_UNLOADED;
+
         ItemStack item = plugin.itemFactory().minion(t, m.tier, m.id, m.itemRev + 1);
         if (!Items.hasRoom(p, item)) {
             return PickupResult.NO_ROOM;
         }
+        if (!detach(m)) return PickupResult.AREA_UNLOADED;
         m.itemRev++;
-        detach(m);
         m.log("picked-up");
         Items.give(p, item);
         plugin.store().markDirty(m.owner);
@@ -432,16 +438,18 @@ public final class MinionManager {
     }
 
     /** Removes a minion from the world but keeps its record (state: stored as item). */
-    private void detach(Minion m) {
+    private boolean detach(Minion m) {
         World w = world(m);
-        if (w != null && m.areaChunks != null && Area.allLoaded(w, m.areaChunks)) {
-            TypeDef t = plugin.types().get(m.typeId);
-            for (int idx = 0; idx < Area.spotCount(m.radius); idx++) {
-                if ((m.placedMask & (1L << idx)) != 0) {
-                    Block b = Area.spot(w, m, idx);
-                    if (t != null && b.getType() == t.block) {
-                        b.setType(Material.AIR, false);
-                    }
+        if (w == null) return false;
+        if (m.areaChunks == null) m.areaChunks = Area.chunks(m);
+        if (!Area.allLoaded(w, m.areaChunks)) return false;
+
+        TypeDef t = plugin.types().get(m.typeId);
+        for (int idx = 0; idx < Area.spotCount(m.radius); idx++) {
+            if ((m.placedMask & (1L << idx)) != 0) {
+                Block b = Area.spot(w, m, idx);
+                if (t != null && b.getType() == t.block) {
+                    b.setType(Material.AIR, false);
                 }
             }
         }
@@ -451,6 +459,7 @@ public final class MinionManager {
         unindex(m);
         m.placed = false;
         m.status = MinionStatus.IN_ITEM;
+        return true;
     }
 
     /**
@@ -470,19 +479,30 @@ public final class MinionManager {
                 plugin.production().flushPendingDrops(m);
                 if (!m.pendingDrops.isEmpty()) return false;
             }
-        } else if (dropContents && !m.pendingDrops.isEmpty()) {
-            // A stored minion cannot safely deliver world-bound overflow until it is placed again.
+        } else if (dropContents && (!m.pendingDrops.isEmpty() || !m.vault.isEmpty())) {
+            // A stored minion has no safe loaded world location for its overflow or vault contents.
             return false;
         }
 
         Location loc = w == null ? null : new Location(w, m.x + 0.5, m.y + 0.5, m.z + 0.5);
-        if (wasPlaced) {
-            detach(m);
-        }
+        List<Item> spawned = new ArrayList<>();
         if (dropContents && wasPlaced && loc != null) {
-            for (ItemStack s : m.vault.snapshot()) {
-                w.dropItemNaturally(loc, s);
+            for (ItemStack stack : m.vault.snapshot()) {
+                Item dropped = w.dropItemNaturally(loc, stack.clone());
+                if (dropped == null || !dropped.isValid() || !stack.equals(dropped.getItemStack())) {
+                    for (Item previous : spawned) {
+                        if (previous.isValid()) previous.remove();
+                    }
+                    return false;
+                }
+                spawned.add(dropped);
             }
+        }
+        if (wasPlaced && !detach(m)) {
+            for (Item previous : spawned) {
+                if (previous.isValid()) previous.remove();
+            }
+            return false;
         }
         all.remove(m.id);
         PlayerData pd = plugin.store().get(m.owner);
