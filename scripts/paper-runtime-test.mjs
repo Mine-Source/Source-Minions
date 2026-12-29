@@ -325,6 +325,10 @@ async function runFirstBoot() {
   await waitForLog(/PAPER_QA_PROTECTION_PASS|PAPER_QA_FAIL/, 15000);
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('optional protection adapter contract test failed');
 
+  consoleCommand('paperqa dropfailure first');
+  await waitForLog(/PAPER_QA_DROP_FAILURE_PASS|PAPER_QA_FAIL/, 15000);
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('partial DROP spawn recovery test failed');
+
   client.quit();
   bot = null;
   await stopServer();
