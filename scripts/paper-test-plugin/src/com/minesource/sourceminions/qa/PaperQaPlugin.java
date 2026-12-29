@@ -346,7 +346,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                     }
                     bypass.remove();
                 }
-            }, 5L);
+            }, 20L);
         } catch (Throwable error) {
             if (candidate != null && candidate.placed) {
                 world.loadChunk(unloadedCx, unloadedCz);
