@@ -357,6 +357,10 @@ async function runRestartBoot() {
     throw new Error('Oversized persisted depot was not safely clamped during player-data recovery');
   }
   log('PASS: oversized persisted depot size was clamped without allocating an unbounded vault.');
+  if (!/Clamped persisted upgrade sockets from 4 to 3/.test(logBuffer)) {
+    throw new Error('Oversized persisted upgrade socket list was not safely clamped during player-data recovery');
+  }
+  log('PASS: oversized persisted upgrade socket list was clamped to the supported maximum.');
 
   // Keep the owner offline beyond the configured catch-up minimum.
   await wait(23000);
