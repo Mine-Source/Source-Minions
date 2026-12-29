@@ -21,14 +21,14 @@ The Maven version in pom.xml, generated plugin metadata and Git tag must match. 
 3. Implement one coherent change-set. Keep unrelated changes separate.
 4. Update CHANGELOG.md, configuration comments, README and architecture docs when behaviour changes.
 5. Build through GitHub Actions. Resolve build failures before calling the change complete.
-6. For changes affecting persistence, production, inventory, economy or world blocks, require targeted server validation before release.
+6. For changes affecting persistence, production, inventory, economy or world blocks, require targeted Paper runtime validation before release; the release matrix must record exactly which external integrations and server versions were exercised.
 7. Review the diff and compatibility impact. Do not merge or publish without an explicit release decision.
-8. When approved, update Maven version and create a matching vX.Y.Z tag. The tag workflow builds the JAR and attaches it to a GitHub Release.
+8. Bump Maven to the intended version and push the completed checkpoint to release/vX.Y.Z. The Paper workflow validates that branch, runs the full runtime suite, and creates the matching vX.Y.Z tag only after success. The tag then triggers the build workflow, which attaches the JAR to a GitHub Release.
 
 ## Release channels
 
 - Development: branch/PR builds; CI artifact only. Superseded runs on the same ref are cancelled to avoid wasting build capacity.
-- Stable: explicit semantic-version tag; GitHub Release with JAR and generated notes.
+- Stable: release/vX.Y.Z branch -> successful Paper validation -> matching semantic-version tag -> GitHub Release with JAR and generated notes.
 - No automatic download or replacement of a server JAR. Administrators stay in control of installation and backups.
 
 ## Data and configuration compatibility
@@ -46,7 +46,8 @@ The Maven version in pom.xml, generated plugin metadata and Git tag must match. 
 - [ ] Changelog describes user-visible changes and breaking changes.
 - [ ] README and configuration documentation match the implementation.
 - [ ] CI build succeeds and the JAR artifact exists.
-- [ ] Relevant runtime checks have been completed and recorded.
+- [ ] Relevant runtime checks have been completed and recorded, including external-provider tests where enabled.
+- [ ] Unavailable integrations, unsupported server variants and unmeasured scale limits are listed explicitly in release notes.
 - [ ] Player-data and config migration paths are reviewed.
 - [ ] No secrets, debug files, server data or temporary artifacts are included.
 - [ ] Release notes list compatibility and known limitations.
