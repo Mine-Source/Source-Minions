@@ -207,7 +207,8 @@ public final class PlayerDataCodec {
     }
 
     private static final int MAX_DEPOT_SLOTS = 540;
-    private static final int MAX_MINION_VAULT_SLOTS = 10_000;
+    // Type storage (10,000) + three upgrades and one specialization (4 x 10,000) + chest (108).
+    private static final int MAX_MINION_VAULT_SLOTS = 50_108;
 
     private Vault readVault(ConfigurationSection s, int minSize, boolean forceMin) {
         int maxSize = forceMin ? MAX_DEPOT_SLOTS : MAX_MINION_VAULT_SLOTS;
