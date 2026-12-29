@@ -1,9 +1,9 @@
 # SourceMinions — by MineSource
 
-Sistema avanzado de minions para **Paper / Spigot 1.21+** (Java 21). Plugin independiente: no necesita
+Sistema avanzado de minions para **Paper 1.21.4–1.21.8** (Java 21). Compila contra Spigot API 1.21.4; el runtime Spigot no se ha certificado. Plugin independiente: no necesita
 ningún otro plugin ni base de datos externa, ni NMS.
 
-> Estado: desarrollo avanzado; todavía no es una versión estable certificada. El build JDK 21 y la prueba automatizada en un servidor Paper 1.21.4 real pasan en el checkpoint `97bdf16`. La prueba cubre colocación, producción, guardado/reinicio, catch-up offline, presets, economía desactivada y recarga/rollback de configuración. Aún faltan pruebas con Vault y proveedores, plugins de protección/islas, entrega DROP y recuperación ante apagados abruptos, ciclo de chunks y benchmarks reproducibles. Ver `PROGRESS.md` y `docs/IMPLEMENTATION_PLAN.md`.
+> Estado: **candidato de release 1.1.0**. Build JDK 21 y runtime en Paper 1.21.4/1.21.8 aprobados. La prueba Paper 1.21.8 usa cliente Mineflayer y valida persistencia/reinicio, catch-up offline, overflow DROP real desde almacén lleno, ruta segura sin Vault y economía real con Vault 1.7.3 + EssentialsX 2.21.2 (límite de pago, venta, impuesto, multiplicador, saldo y ledger durable). La matriz de plugins de protección/islas, recogida/logística enlazada, descarga de chunks, apagado abrupto/fallos parciales de spawn y benchmarks de escala sigue sin certificación runtime.
 
 ## Funciones
 
@@ -23,13 +23,13 @@ ningún otro plugin ni base de datos externa, ni NMS.
 
 ## Instalación
 
-1. Copia `SourceMinions-<versión>.jar` a `plugins/` (Java 21, Paper/Spigot 1.21+).
+1. Copia `SourceMinions-<versión>.jar` a `plugins/` (Java 21; Paper 1.21.4/1.21.8 probado. Spigot runtime aún no validado).
 2. Arranca el servidor: se crean los `.yml` en `plugins/SourceMinions/`.
 3. Edita lo que quieras y usa `/minions reload` (no toca datos ni minions activos).
 
 ## Compilar
 
-`mvn -B -ntp clean package` (Java 21). El workflow `.github/workflows/build.yml` compila en cada push y publica el JAR.
+`mvn -B -ntp clean package` (Java 21). `.github/workflows/build.yml` compila y sube un artefacto en cada push; solo una etiqueta semántica validada publica un GitHub Release.
 
 ## Comandos
 
@@ -66,11 +66,11 @@ sobre él, y con shift+clic derecho recoges su producción. Recógelo con `/mini
 
 ## Versiones y actualizaciones
 
-El proyecto usa versiones semánticas y publica versiones estables únicamente mediante etiquetas Git `vMAJOR.MINOR.PATCH`. Los pushes y pull requests generan artefactos de CI, no releases estables. Consulta el [registro de cambios](CHANGELOG.md), el [proceso de publicación](docs/RELEASE_PROCESS.md) y el [plan de implementación](docs/IMPLEMENTATION_PLAN.md).
+El proyecto usa versiones semánticas. Para publicar, se crea una rama `release/vMAJOR.MINOR.PATCH`: primero pasan el build y las pruebas Paper; solo entonces CI crea la etiqueta coincidente y el workflow de build publica el GitHub Release. Los pushes normales generan artefactos, no releases. Consulta el [registro de cambios](CHANGELOG.md), el [proceso de publicación](docs/RELEASE_PROCESS.md) y el [plan de implementación](docs/IMPLEMENTATION_PLAN.md).
 
 ## Limitaciones conocidas
 
 - Los objetos de minion **recién fabricados** (sin vincular) son intercambiables por diseño; al colocarlos se crea el registro. Los objetos obtenidos al recoger un minion están vinculados a él y solo el más reciente es válido.
-- La simulación offline no modifica el mundo ni genera entidades de ítems mientras el chunk está descargado; los excedentes configurados para DROP quedan en la cola persistente y se entregan cuando el chunk vuelve a estar cargado. La recuperación ante apagados abruptos y los fallos parciales de spawn requieren pruebas adicionales.
+- La simulación offline no modifica el mundo ni genera entidades de ítems mientras el chunk está descargado; los excedentes configurados para DROP quedan en la cola persistente y se entregan cuando el chunk vuelve a estar cargado. Se validó overflow offline y recuperación tras reinicio limpio; apagados abruptos y fallos parciales de spawn aún requieren pruebas.
 - La simulación offline solo produce si la última comprobación real del área fue válida; nunca modifica el mundo.
 - Los nombres de objetos se generan en el idioma por defecto del servidor.
