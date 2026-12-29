@@ -323,7 +323,7 @@ async function runFirstBoot() {
 
   consoleCommand('paperqa protection first');
   await waitForLog(/PAPER_QA_PROTECTION_PASS|PAPER_QA_FAIL/, 15000);
-  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('GriefPrevention protection contract test failed');
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('optional protection adapter contract test failed');
 
   client.quit();
   bot = null;
