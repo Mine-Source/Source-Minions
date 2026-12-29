@@ -31,6 +31,7 @@ import java.util.UUID;
 public final class PaperQaPlugin extends JavaPlugin implements Listener {
 
     private int itemSpawnsAllowedBeforeCancel = -1;
+    private int itemSpawnEventsSeen;
 
     @Override
     public void onEnable() {
@@ -108,6 +109,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onItemSpawn(ItemSpawnEvent event) {
+        itemSpawnEventsSeen++;
         if (itemSpawnsAllowedBeforeCancel < 0) return;
         if (itemSpawnsAllowedBeforeCancel == 0) {
             event.setCancelled(true);
@@ -131,8 +133,10 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
 
             // Allow one stack (64), cancel the next ItemSpawnEvent, and verify only the
             // already-created stack is acknowledged while the untouched remainder stays queued.
+            itemSpawnEventsSeen = 0;
             itemSpawnsAllowedBeforeCancel = 1;
             long firstPass = source.production().flushPendingDrops(minion);
+            getLogger().info("PAPER_QA_ITEMSPAWN_EVENTS seen=" + itemSpawnEventsSeen);
             long pendingAfterFailure = minion.pendingDrops.getOrDefault(Material.COBBLESTONE, 0L);
             if (firstPass != 64 || pendingAfterFailure != 66) {
                 throw new IllegalStateException("Partial DROP spawn failure lost or miscounted items: spawned="
