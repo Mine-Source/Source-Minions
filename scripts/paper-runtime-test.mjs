@@ -519,7 +519,7 @@ async function runFinalBoot() {
   }
   const playerDataDirectory = path.join(dir, 'plugins', 'SourceMinions', 'data', 'players');
   const playerDataFile = fs.readdirSync(playerDataDirectory).find(file => file.endsWith('.yml'));
-  if (!playerDataFile) throw new Error('Could not resolve the test owner's persisted player UUID');
+  if (!playerDataFile) throw new Error("Could not resolve the test owner's persisted player UUID");
   const ownerUuid = path.basename(playerDataFile, '.yml');
   const essentialsUserFile = path.join(dir, 'plugins', 'Essentials', 'userdata', `${ownerUuid}.yml`);
   if (!fs.existsSync(essentialsUserFile)) throw new Error('EssentialsX did not persist the owner userdata file');
