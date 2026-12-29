@@ -12,6 +12,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.entity.Item;
 
 import java.util.List;
 import java.util.Random;
@@ -199,7 +200,10 @@ public final class ProductionService {
                     // Only acknowledge a stack after Bukkit successfully creates its item entity.
                     // If a spawn hook throws midway, already-created stacks are removed from the
                     // in-memory queue and the untouched remainder stays pending for the next pass.
-                    if (world.dropItemNaturally(location, new ItemStack(material, stack)) == null) {
+                    Item dropped = world.dropItemNaturally(location, new ItemStack(material, stack));
+                    // Bukkit may return the Item instance even when ItemSpawnEvent was cancelled;
+                    // cancelled entities are already invalid and must not be acknowledged.
+                    if (dropped == null || !dropped.isValid()) {
                         break;
                     }
                     long next = m.pendingDrops.getOrDefault(material, 0L) - stack;
