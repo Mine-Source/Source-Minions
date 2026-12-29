@@ -10,8 +10,8 @@ const depsDir = path.join(root, '.paper-test-deps');
 fs.rmSync(dir, { recursive: true, force: true });
 fs.mkdirSync(path.join(dir, 'plugins'), { recursive: true });
 fs.copyFileSync('paper.jar', path.join(dir, 'paper.jar'));
-fs.copyFileSync('target/SourceMinions-1.0.0.jar',
-  path.join(dir, 'plugins', 'SourceMinions-1.0.0.jar'));
+fs.copyFileSync('target/SourceMinions-1.1.0.jar',
+  path.join(dir, 'plugins', 'SourceMinions-1.1.0.jar'));
 
 fs.writeFileSync(path.join(dir, 'eula.txt'), 'eula=true\n');
 fs.writeFileSync(path.join(dir, 'server.properties'), [
@@ -215,7 +215,7 @@ async function runFirstBoot() {
 
   client.chat('/minions version');
   await wait(1200);
-  if (!messages.some(m => m.includes('1.0.0'))) {
+  if (!messages.some(m => m.includes('1.1.0'))) {
     throw new Error('Player command /minions version did not return plugin version');
   }
 
@@ -361,7 +361,7 @@ async function runRestartBoot() {
   await wait(1000);
   client.chat('/minions version');
   await wait(1000);
-  if (!messages.some(m => m.includes('1.0.0'))) {
+  if (!messages.some(m => m.includes('1.1.0'))) {
     throw new Error('Plugin player command failed after server restart');
   }
 
