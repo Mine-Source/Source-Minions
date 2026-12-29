@@ -306,9 +306,12 @@ async function runFirstBoot() {
   client.chat('/tp 1024 100 1024');
   await wait(3000);
   consoleCommand('paperqa chunk first');
-  await waitForLog(/PAPER_QA_CHUNK_UNLOADED/, 15000);
-  await waitForLog(/PAPER_QA_CHUNK_RELOADED/, 15000);
-  await waitForLog(/PAPER_QA_CHUNK_WORK_RESUMED/, 60000);
+  await waitForLog(/PAPER_QA_CHUNK_UNLOADED|PAPER_QA_FAIL/, 15000);
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Paper QA chunk-unload helper reported a failure');
+  await waitForLog(/PAPER_QA_CHUNK_RELOADED|PAPER_QA_FAIL/, 15000);
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Paper QA chunk-reload helper reported a failure');
+  await waitForLog(/PAPER_QA_CHUNK_WORK_RESUMED|PAPER_QA_FAIL/, 60000);
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Minion did not resume after its chunk reloaded');
   client.chat('/tp 256 100 256');
   await wait(1200);
 
@@ -525,7 +528,7 @@ async function runFinalBoot() {
 
   // Exercise the real container-link event, transfer filters/budgets, and unloaded-chunk guard.
   consoleCommand(`paperqa logistics ${persistedMinionId}`);
-  await waitForLog(/PAPER_QA_LOGISTICS_PASS/, 60000);
+  await waitForLog(/PAPER_QA_LOGISTICS_PASS|PAPER_QA_FAIL/, 60000);
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Paper QA logistics helper reported a failure');
 
   const economyFile = path.join(dir, 'plugins', 'SourceMinions', 'economy.yml');
