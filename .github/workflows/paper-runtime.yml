@@ -147,13 +147,10 @@ jobs:
               if (existing.data.object.type !== "commit") {
                 throw new Error(`Existing tag ${tag} is not a commit tag.`);
               }
-              const comparison = await github.rest.repos.compareCommits({
-                owner, repo, base: taggedCommit.sha, head: currentCommit.sha
-              });
-              if (comparison.data.status !== "ahead" && comparison.data.status !== "identical") {
-                throw new Error(`Existing tag ${tag} is not an ancestor of the validated release branch; refusing publication.`);
+              if (taggedCommit.sha !== currentCommit.sha) {
+                throw new Error(`Existing immutable tag ${tag} points to ${taggedCommit.sha}, not the validated release commit ${currentCommit.sha}; refusing to publish a different JAR under that tag.`);
               }
-              core.info(`Verified immutable tag ${tag} at ${taggedCommit.sha}.`);
+              core.info(`Verified immutable tag ${tag} at the exact validated commit ${taggedCommit.sha}.`);
             } catch (error) {
               if (error.status !== 404) throw error;
               await github.rest.git.createRef({
