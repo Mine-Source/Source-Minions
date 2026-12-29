@@ -313,6 +313,11 @@ async function runFirstBoot() {
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Paper QA chunk-reload helper reported a failure');
   await waitForLog(/PAPER_QA_CHUNK_WORK_RESUMED|PAPER_QA_FAIL/, 60000);
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Minion did not resume after its chunk reloaded');
+
+  consoleCommand('paperqa protection first');
+  await waitForLog(/PAPER_QA_PROTECTION_PASS|PAPER_QA_FAIL/, 15000);
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('GriefPrevention protection contract test failed');
+
   client.quit();
   bot = null;
   await stopServer();
