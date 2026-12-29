@@ -75,23 +75,24 @@ public final class PaperQaPlugin extends JavaPlugin {
         if (world.isChunkForceLoaded(cx, cz)) world.setChunkForceLoaded(cx, cz, false);
         world.unloadChunk(cx, cz, true);
         if (world.isChunkLoaded(cx, cz)) world.unloadChunkRequest(cx, cz);
-        if (world.isChunkLoaded(cx, cz)) {
-            String players = world.getPlayers().stream()
-                    .map(player -> player.getName() + "@" + (player.getLocation().getBlockX() >> 4)
-                            + "," + (player.getLocation().getBlockZ() >> 4))
-                    .collect(java.util.stream.Collectors.joining(";"));
-            String entities = java.util.Arrays.stream(world.getChunkAt(cx, cz).getEntities())
-                    .map(entity -> entity.getType().name()).collect(java.util.stream.Collectors.joining(";"));
-            throw new IllegalStateException("Minion chunk remained loaded after unload request " + cx + "," + cz
-                    + " forceLoaded=" + world.isChunkForceLoaded(cx, cz) + " entities=" + entities
-                    + " players=" + players);
-        }
-        if (!minion.parked || minion.status != MinionStatus.UNLOADED) {
-            throw new IllegalStateException("Minion did not park as UNLOADED after ChunkUnloadEvent: " + minion.status);
-        }
-        getLogger().info("PAPER_QA_CHUNK_UNLOADED parked=true status=" + minion.status);
+        // Bukkit schedules the physical unload; inspect the result on a later server tick.
         Bukkit.getScheduler().runTaskLater(this, () -> {
             try {
+                if (world.isChunkLoaded(cx, cz)) {
+                    String players = world.getPlayers().stream()
+                            .map(player -> player.getName() + "@" + (player.getLocation().getBlockX() >> 4)
+                                    + "," + (player.getLocation().getBlockZ() >> 4))
+                            .collect(java.util.stream.Collectors.joining(";"));
+                    String entities = java.util.Arrays.stream(world.getChunkAt(cx, cz).getEntities())
+                            .map(entity -> entity.getType().name()).collect(java.util.stream.Collectors.joining(";"));
+                    throw new IllegalStateException("Minion chunk remained loaded after scheduled unload "
+                            + cx + "," + cz + " forceLoaded=" + world.isChunkForceLoaded(cx, cz)
+                            + " entities=" + entities + " players=" + players);
+                }
+                if (!minion.parked || minion.status != MinionStatus.UNLOADED) {
+                    throw new IllegalStateException("Minion did not park as UNLOADED after ChunkUnloadEvent: " + minion.status);
+                }
+                getLogger().info("PAPER_QA_CHUNK_UNLOADED parked=true status=" + minion.status);
                 world.loadChunk(cx, cz);
                 if (!world.isChunkLoaded(cx, cz)) {
                     throw new IllegalStateException("Could not reload minion chunk " + cx + "," + cz);
@@ -109,10 +110,10 @@ public final class PaperQaPlugin extends JavaPlugin {
                             + " produced=" + minion.stats.totalProduced);
                 }, 20L * 28L);
             } catch (Throwable error) {
-                getLogger().severe("PAPER_QA_FAIL chunk reload: " + error);
+                getLogger().severe("PAPER_QA_FAIL chunk lifecycle: " + error);
                 error.printStackTrace();
             }
-        }, 2L);
+        }, 10L);
     }
 
     private void testLogistics(SourceMinionsPlugin source, Minion minion) {
