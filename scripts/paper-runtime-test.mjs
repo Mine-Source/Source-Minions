@@ -244,8 +244,8 @@ async function runFirstBoot() {
   await wait(1200);
   client.chat('/gamemode creative');
   await wait(800);
-  client.chat('/tp 1024 100 1024');
-  await wait(2000);
+  client.chat('/tp 512 100 512');
+  await wait(7000);
 
   client.chat('/minions version');
   await wait(1200);
@@ -312,8 +312,8 @@ async function runFirstBoot() {
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Paper QA chunk-reload helper reported a failure');
   await waitForLog(/PAPER_QA_CHUNK_WORK_RESUMED|PAPER_QA_FAIL/, 60000);
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Minion did not resume after its chunk reloaded');
-  client.chat('/tp 1024 100 1024');
-  await wait(1200);
+  client.chat('/tp 512 100 512');
+  await wait(1500);
 
   client.quit();
   bot = null;
