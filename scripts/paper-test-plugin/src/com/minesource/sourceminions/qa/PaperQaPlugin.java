@@ -75,7 +75,8 @@ public final class PaperQaPlugin extends JavaPlugin {
         getLogger().info("PAPER_QA_CHUNK_UNLOADED parked=true status=" + minion.status);
         Bukkit.getScheduler().runTaskLater(this, () -> {
             try {
-                if (!world.loadChunk(cx, cz) || !world.isChunkLoaded(cx, cz)) {
+                world.loadChunk(cx, cz);
+                if (!world.isChunkLoaded(cx, cz)) {
                     throw new IllegalStateException("Could not reload minion chunk " + cx + "," + cz);
                 }
                 getLogger().info("PAPER_QA_CHUNK_RELOADED loaded=true");
@@ -167,7 +168,8 @@ public final class PaperQaPlugin extends JavaPlugin {
                         || minion.vault.count(Material.COBBLESTONE) != 30) {
                     throw new IllegalStateException("Logistics forced an unloaded chunk load or changed source contents");
                 }
-                if (!world.loadChunk(cx, cz)) throw new IllegalStateException("Could not reload linked-container chunk");
+                world.loadChunk(cx, cz);
+                if (!world.isChunkLoaded(cx, cz)) throw new IllegalStateException("Could not reload linked-container chunk");
                 int resumed = source.logistics().transfer(minion, 30);
                 inventory = ((Container) world.getBlockAt(x, y, z).getState()).getInventory();
                 if (resumed != 30 || count(inventory, Material.COBBLESTONE) != 130
