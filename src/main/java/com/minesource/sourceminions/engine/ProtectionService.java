@@ -2,6 +2,8 @@ package com.minesource.sourceminions.engine;
 
 import com.minesource.sourceminions.SourceMinionsPlugin;
 import com.minesource.sourceminions.model.Minion;
+import com.minesource.sourceminions.model.TypeDef;
+import org.bukkit.Material;
 import com.minesource.sourceminions.util.Area;
 import org.bukkit.Bukkit;
 import org.bukkit.block.Block;
@@ -95,8 +97,14 @@ public final class ProtectionService {
             BentoBoxHook bb = bentoBoxEnabled() ? bentoBox() : null;
             SuperiorSkyblockHook ss = superiorSkyblockEnabled() ? superiorSkyblock() : null;
             LandsHook lh = landsEnabled() ? lands() : null;
+            TypeDef type = plugin.types().get(minion.typeId);
+            if (type == null) {
+                minion.protectionAllowed = false;
+                return false;
+            }
             for (int i = 0; i < Area.spotCount(minion.radius); i++) {
                 Block block = Area.spot(world, minion, i);
+                Material workMaterial = type.block == null ? block.getType() : type.block;
                 if (wg != null && !wg.canBuild(minion.owner, block)) {
                     minion.protectionAllowed = false;
                     return false;
@@ -109,11 +117,11 @@ public final class ProtectionService {
                     minion.protectionAllowed = false;
                     return false;
                 }
-                if (ss != null && !ss.canWork(minion.owner, block)) {
+                if (ss != null && !ss.canWork(minion.owner, block, workMaterial)) {
                     minion.protectionAllowed = false;
                     return false;
                 }
-                if (lh != null && !lh.canWork(minion.owner, block)) {
+                if (lh != null && !lh.canWork(minion.owner, block, workMaterial)) {
                     minion.protectionAllowed = false;
                     return false;
                 }
