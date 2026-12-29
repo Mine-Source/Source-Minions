@@ -1,0 +1,25 @@
+# Compatibilidad de integraciones de protección
+
+SourceMinions no compila contra las APIs de protección ni las incluye en su JAR. Cada adaptador se carga por reflexión únicamente cuando el plugin correspondiente está instalado, habilitado y activado en la configuración.
+
+## APIs consultadas
+
+| Plugin | API pública consultada | Comprobaciones |
+|---|---|---|
+| WorldGuard 7 | `WorldGuardPlugin.wrapPlayer / wrapOfflinePlayer`, `RegionQuery.testState`, flags `BUILD` y `CHEST_ACCESS` | Colocación, área de trabajo y contenedores; se consulta como jugador propietario también cuando está desconectado. |
+| GriefPrevention | `DataStore.getClaimAt(Location, boolean, Claim)`, `Claim.checkPermission(UUID, ClaimPermission, Event)` y overload para `Player` | Build y Container; usa el overload UUID para dueños offline. |
+| BentoBox | `IslandsManager.getIslandAt(Location)`, `Island.isAllowed(User, Flag)`, `Flag.isSetForWorld(World)` | Rangos de isla y flags BREAK_BLOCKS, PLACE_BLOCKS y CONTAINER; en wilderness respeta el ajuste del mundo. |
+| SuperiorSkyblock2 | `SuperiorSkyblockAPI.getIslandAt / getPlayer / getSettings`, `SettingsManager.getBlockCategoriesMapping`, `KeyCategory.getRequiredPrivilege / getRequiredFlag`, `Island.hasPermission / hasSettingsEnabled` | Requisitos efectivos de categoría para BREAK, PLACE e INTERACT. No se asumen privilegios inventados como BREAK, BUILD o CHEST_ACCESS. |
+| Lands | `LandsIntegration.of`, `getWorld`, `getLandPlayer`, `LandWorld.hasRoleFlag(LandPlayer, Location, RoleFlag, Material, boolean)` | BLOCK_BREAK, BLOCK_PLACE e INTERACT_CONTAINER, incluidos flags de wilderness y subáreas. |
+
+## Comportamiento seguro
+
+- Si un adaptador está activo pero su API no puede cargarse o una consulta falla, la acción se bloquea y se registra una advertencia; no se permite automatización por defecto ante un error.
+- Las consultas de áreas no deben forzar la carga de chunks.
+- Las comprobaciones de Lands y SuperiorSkyblock reciben el material que el minion realmente trabaja, no el material temporal que pueda haber en el bloque durante un ciclo.
+- La recogida del minion exige que todos los chunks de su área estén cargados. Si no lo están, no se elimina la entidad ni se borra la máscara de bloques; se informa al jugador.
+- El borrado administrativo que entrega el contenido verifica los drops y revierte los objetos ya generados si un evento cancela o modifica parcialmente la entrega. Un minion almacenado con contenido no se elimina mediante la ruta de entrega al mundo: primero debe volver a colocarse.
+
+## Estado de certificación
+
+La inspección de firmas contra código/documentación oficial confirma los nombres y firmas de API descritos arriba. **No equivale a probar las distribuciones reales dentro de Paper.** La matriz de versiones reales, permisos de propietario/miembro/no miembro y las pruebas runtime se reservan al Bloque 3.
