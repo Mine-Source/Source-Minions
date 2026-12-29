@@ -524,7 +524,7 @@ async function runFinalBoot() {
   const essentialsUserFile = path.join(dir, 'plugins', 'Essentials', 'userdata', `${ownerUuid}.yml`);
   if (!fs.existsSync(essentialsUserFile)) throw new Error('EssentialsX did not persist the owner userdata file');
   const essentialsUserData = fs.readFileSync(essentialsUserFile, 'utf8');
-  const persistedMoney = essentialsUserData.match(/^money:\s*([0-9]+(?:\.[0-9]+)?)/m)?.[1];
+  const persistedMoney = essentialsUserData.match(/^money:\s*['"]?([0-9]+(?:\.[0-9]+)?)['"]?\s*$/m)?.[1];
   if (!persistedMoney || Math.abs(Number(persistedMoney) - Number(balanceValue)) > 0.01) {
     throw new Error(`EssentialsX persisted balance does not match the Vault deposit: ${persistedMoney || 'missing'} vs ${balanceValue}`);
   }
