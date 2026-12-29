@@ -331,6 +331,12 @@ async function runFirstBoot() {
     throw new Error('Could not stage oversized persisted depot size for recovery regression test');
   }
   stagedDropYaml = oversizedDepot;
+  // More than three persisted sockets are impossible under the validated configuration limits.
+  const oversizedUpgrades = stagedDropYaml.replace(/^    upgrades:.*$/m, "    upgrades: ['-', '-', '-', '-']");
+  if (oversizedUpgrades === stagedDropYaml) {
+    throw new Error('Could not stage oversized upgrade socket list for recovery regression test');
+  }
+  stagedDropYaml = oversizedUpgrades;
   if (!/full-policy: DROP/.test(stagedDropYaml) || (stagedDropYaml.match(/amount: 64/g) || []).length !== 4) {
     throw new Error('Could not stage four full cobblestone stacks with DROP overflow policy');
   }
