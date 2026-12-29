@@ -42,8 +42,10 @@ public final class PaperQaPlugin extends JavaPlugin {
                     case "chunk" -> testChunkLifecycle(source, minion);
                     case "logistics" -> testLogistics(source, minion);
                     case "durable" -> {
+                        source.store().markDirty(minion.owner);
                         int written = source.store().flushDirty();
                         getLogger().info("PAPER_QA_DURABLE_SAVED files=" + written);
+                        if (written < 1) throw new IllegalStateException("Durable test did not flush the player file");
                     }
                     default -> throw new IllegalArgumentException("Unknown Paper QA scenario: " + args[0]);
                 }
