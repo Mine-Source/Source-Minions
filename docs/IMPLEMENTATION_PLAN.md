@@ -1,6 +1,6 @@
 # SourceMinions — implementation and update roadmap
 
-**Baseline:** 1.0.0 source snapshot  
+**Baseline:** 1.1.0 release candidate  
 **Planning target:** 1.1.x quality release, followed by feature releases  
 **Principle:** deliver quick, low-risk improvements first; defer large systems with explicit designs.
 
@@ -10,7 +10,7 @@ This roadmap is a living source of truth. Each item must be marked DONE, IN PROG
 
 The codebase already has a broad foundation: six categories, configurable type/tier tables, offline simulation, fuel, upgrades, specializations, profiles, storage, logistics, GUI, signed items, adaptive scheduling and ES/EN messages.
 
-Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run #400, JDK 21 build and artifact upload, code HEAD `401ae19738eaa4a6dde434d4676429fd8bd872fc`). It includes the BentoBox, SuperiorSkyblock2 and Lands adapters, configurable economy sale multipliers, asynchronous global sales ledger, all-slot prevalidation before vault clearing, optional per-owner island limits, safer block-break/explosion tracking, no-scan guard for unloaded work-area chunks and persistence of stale work-block mask cleanup. No live server validation has been performed. The first release goal remains reliability and usability, not simply adding more minion types.
+Latest release-candidate code now has successful JDK 21 builds and Paper 1.21.4/1.21.8 runtime evidence. Paper 1.21.8 validation includes a real Vault 1.7.3 + EssentialsX 2.21.2 provider and offline DROP overflow from full storage. The first release goal remains reliability and usability, not simply adding more minion types.
 
 ## Track A — low effort / high value (1.1.x)
 
@@ -35,7 +35,7 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 - Settings ranges and schema types are validated, including profile identifiers/values, specialization identifiers/tier/cooldown, every specialization cost entry and all specialization bonus effects. Storage sections, extra-storage IDs/materials/slot counts, and storage/logistics numeric and boolean options are also validated before reload. Fuel and upgrade catalogs reject malformed IDs, duplicate/conflicting categories, malformed effect sections, unknown effect keys, non-boolean flags, non-finite/out-of-range bonuses and invalid fuel durations before replacing the live registry. Specialization effects use the same bounded validation; specialization costs are aggregated by material before deduction so duplicate cost lines cannot bypass inventory checks. Invalid recipe candidates are rejected before old recipes are removed, and unexpected registration failures restore the previous recipe set and plugin snapshot.
 - Acceptance: malformed or semantically invalid config cannot leave the plugin half-reloaded; invalid reload preserves current settings, registries, language and recipes.
 
-### A4. Overflow delivery correctness — IMPLEMENTED / RUNTIME VALIDATION PENDING
+### A4. Overflow delivery correctness — IMPLEMENTED / OFFLINE DROP RUNTIME-VALIDATED; CRASH RECOVERY PENDING
 - Define explicit offline semantics for STOP, DISCARD and DROP.
 - Never spawn entities or modify unloaded worlds during catch-up.
 - Persist live and offline DROP overflow per material on the minion and drain it only when the minion's own chunk is loaded, with a per-call spawn budget and central scheduler queue.
@@ -43,7 +43,7 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 - Crash semantics are explicitly at-least-once after the pending amount has reached a durable player-file save: a crash after spawning but before the cleared queue is saved can duplicate a batch. A crash before the new pending amount is saved can still lose recent in-memory progress, as with other player data; exactly-once world delivery is not claimed.
 - Implemented: pending DROP items are serialized in player YAML (format 2), accumulated with saturating arithmetic, delivered in bounded batches (hard cap 256 items per minion per pass), and drained after catch-up, on chunk load, after placement and through the central scheduler. Each stack is now removed from the in-memory pending amount only after Bukkit successfully creates its item entity; if a spawn hook fails midway, already-created stacks are acknowledged and the unspawned remainder stays queued. Runtime spawn failures are contained inside the delivery service so they cannot abort the scheduler tick or skip production accounting; a warning is emitted once per plugin session and the remaining queue is retried. The dirty save is marked in a finally block so partial delivery is not silently left untracked. All per-minion production, action, work-time, idle-time and fuel-time counters use saturating arithmetic; malformed negative persisted counters are clamped to zero. Player saves serialize Bukkit-owned state on the main thread, then perform filesystem checks and writes on the dedicated IO thread; temp files and backups are forced before replacement, with atomic moves where supported. Files written by a newer data format now fail closed: the plugin stops the load queue immediately, refuses startup rather than loading a partial snapshot, and suppresses shutdown flushes so even previously recovered players cannot be rewritten during the failed startup.
 - Statistics semantics: generated output is counted even when DROP is pending or DISCARD is applied; STOP counts only the amount accepted into storage. The offline counter is a subset of generated output produced during catch-up.
-- Remaining: validate these semantics, migration/recovery and repeated chunk-load draining on a Paper server. The save-to-world crash window remains at-least-once and can duplicate a successfully spawned stack if the server crashes before the updated player file is durable. A durable exactly-once journal would require a separate world-item idempotency protocol and is not part of this implementation.
+- Runtime-validated on Paper 1.21.8: a full four-slot vault overflowed during offline catch-up, the pending amount survived restart, the item was delivered when the minion chunk loaded, and the queue cleared without reducing stored stacks. Remaining: partial spawn failure, repeated chunk-load cycles and abrupt power-loss recovery. The save-to-world crash window remains at-least-once and can duplicate a successfully spawned stack if the server crashes before the updated player file is durable. A durable exactly-once journal would require a separate world-item idempotency protocol and is not part of this implementation.
 - Acceptance: no world mutation during offline catch-up; valid pending amounts survive normal saves/restarts and are drained in bounded batches when the minion chunk is loaded. Crash-window duplication/loss is documented rather than hidden.
 
 ### A5. Player-facing clarity — DONE (baseline coverage)
@@ -52,7 +52,7 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 - Both language bundles contain the same status keys.
 - Future status additions must add both translations and an actionable explanation.
 
-### A6. Update availability notifications — IMPLEMENTED / RUNTIME VALIDATION PENDING
+### A6. Update availability notifications — IMPLEMENTED / NETWORK FAILURE-MODE VALIDATION PENDING
 - Added an optional asynchronous check of the latest stable GitHub Release, scheduled after startup and repeated every six hours.
 - Uses short connect/read timeouts; network failures and rate limits are silent and never block the server thread.
 - Notifies online administrators with `sourceminions.admin`; `/minions version` repeats the notice when an update is available.
@@ -85,7 +85,7 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 - Remaining: optional GUI-based preset selection and runtime validation on Paper. The command path is complete in code and JDK 21 CI run #227 passed.
 - Acceptance: admins can add an upgrade and named preset in YAML without editing Java; invalid presets fail reload before replacing the live registry.
 
-### B3. Economy and processing — IMPLEMENTED / RUNTIME VALIDATION PENDING
+### B3. Economy and processing — IMPLEMENTED / PAPER RUNTIME-VALIDATED WITH VAULT + ESSENTIALSX
 - Optional Vault bridge implemented through Bukkit's ServicesManager and reflection; no Vault API dependency is compiled or shaded. Vault is declared as a soft dependency only.
 - Added `economy.yml` with strict validation, disabled-by-default manual selling, material prices, tax percentage and a per-sale payout ceiling.
 - Owners can sell configured plain production materials from a minion using `/minions sell <minion-id>` or the minion GUI. The full payout is deposited to the minion owner in one Vault transaction; inventory slots are cleared only after the provider confirms success. Failed/unavailable transactions leave resources untouched. Custom-metadata items are never sold.
@@ -95,7 +95,7 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 - Implemented: multiplicador global, multiplicadores por perfil de automatización y por tipo de minion; se combinan multiplicativamente antes del impuesto y se aplican a ventas manuales y automáticas. Los valores se validan estrictamente (0.01–100) y los perfiles deben existir. Los tipos no configurados usan 1.0. Verificado por CI #334.
 - Added a bounded asynchronous append-only CSV audit ledger at plugins/SourceMinions/data/economy-transactions.csv. It records successful sales (timestamp, minion, owner UUID, item count, gross, tax, multiplier and net), drains on shutdown and never performs file I/O on the server thread. The ledger is best-effort, independent of Vault payout, and not atomic with Vault/player-file persistence.
 - Tax destination routing is intentionally deferred: Vault exposes separate account/bank deposits, not an atomic multi-recipient transaction. Splitting owner and tax deposits can pay one recipient while the other fails, leaving the minion vault in an ambiguous state. Current tax is deducted from owner payout (sink/burn); routing requires a provider-independent escrow/idempotency design.
-- Remaining: runtime checks with/without Vault.
+- Runtime-validated with Vault 1.7.3 + EssentialsX 2.21.2 on Paper 1.21.8: provider unavailable, payout cap, successful 256-item sale, tax/multiplier, balance deposit and durable CSV ledger. Remaining: other Vault providers, explicit provider rejection/failure injection, and the documented payout-vs-player-save crash window.
 - Acceptance: disabled/missing integrations never prevent startup; prices and payouts are validated; failed transactions cannot consume resources.
 
 ### B4. Server protection integrations — IMPLEMENTED / RUNTIME VALIDATION PENDING
@@ -155,8 +155,8 @@ Latest CI-verified code checkpoint compiled successfully in GitHub Actions (run 
 
 ## Priority order and current closure
 
-1. Code implementation A1–A6 and B1–B5: implemented; final static review closed on 2026-12-28.
-2. Track D: mandatory Paper runtime validation, recovery/restart checks, integration matrix and reproducible performance benchmarks. Not yet executed.
+1. Code implementation A1–A6 and B1–B5: implemented; static review closed and core Paper runtime paths now partially validated.
+2. Track D: remaining protection-plugin matrix, pickup/linked-container logistics, chunk unload/reload, abrupt/partial-spawn recovery and reproducible scale benchmarks.
 3. Track C and explicitly optional extensions (owner skill XP, preset GUI, Towny, tax routing): deferred to later versions/designs; not blockers for closing this code track.
 
 ## Definition of done
@@ -188,3 +188,13 @@ An item is complete only when its code, configuration defaults, language message
 - Optional additions deferred: owner skill XP and broader reward definitions, GUI preset selection, Towny until offline-owner authorization is reliable, tax destination routing until payouts can be idempotent, and all Track C systems.
 - Required remaining work is exclusively the final runtime/release validation track: Paper startup and compatibility; placement/pickup/fuel/upgrades/logistics; offline catch-up and DROP; save/load/restart/backup/corruption recovery; Vault present/absent and payment-failure cases; protection adapters present/absent with owner/member/non-member; admin commands/reload persistence; chunk load/unload; inventory/item-signing boundaries; and repeatable performance measurements at increasing minion counts.
 - These tests require an actual Paper test server and the relevant optional plugins/providers. No server tests, simulations or benchmarks have been run. Until evidence is recorded, do not call this a production-validated release.
+
+
+## Runtime validation update — 2026-12-29
+
+- Build JDK 21 and Paper 1.21.8 runtime passed on checkpoint 1d467d721a4ecb416fe221af3f02df84a4f27c0b (runs #52495725476 and #52495725449). Earlier Paper 1.21.4 runtime passed in run #52260383551.
+- Paper runtime exercised signed minion placement, live production, player-data persistence, clean restart, offline catch-up, upgrade presets, valid/invalid config reload and rollback.
+- A four-slot full cobblestone vault generated actual offline DROP overflow. The pending drop survived restart, delivered when the minion chunk loaded and cleared without altering the four stored stacks.
+- Vault 1.7.3 + EssentialsX 2.21.2 exercised unavailable-provider handling, payout cap, a successful sale of 256 items, 2.0 multiplier, 10% tax, owner deposit 460.80 and durable CSV ledger (gross 512.00, tax 51.20, net 460.80).
+- Still not runtime-certified: WorldGuard, GriefPrevention, BentoBox, SuperiorSkyblock2 and Lands owner/member/non-member cases; Spigot runtime; pickup/collection and linked containers; chunk unload/reload; partial spawn failure; abrupt shutdown/power-loss recovery; increasing-load performance and memory benchmarks.
+- The older "no server tests" and "no live validation" notes below are historical checkpoints and are superseded by this section.
