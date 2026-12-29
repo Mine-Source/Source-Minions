@@ -615,8 +615,8 @@ async function runFinalBoot() {
 
 async function runCrashRecoveryBoot() {
   startServer();
-  await waitForLog(/Done \\([\\d.]+s\\)!/);
-  await waitForLog(/Loaded 1 player files \\(1 read\\)\\./);
+  await waitForLog(/Done \([\d.]+s\)!/);
+  await waitForLog(/Loaded 1 player files \(1 read\)\./);
   await waitForLog(/SourceMinions ready:/);
   if (/Failed to load player file|Could not read player data|PAPER_QA_FAIL/i.test(logBuffer)) {
     throw new Error('Persisted player data did not survive abrupt Paper termination cleanly');
