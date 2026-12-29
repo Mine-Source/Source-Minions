@@ -17,6 +17,11 @@ if (!fs.existsSync('target/SourceMinionsPaperQA.jar')) {
 }
 fs.copyFileSync('target/SourceMinionsPaperQA.jar',
   path.join(dir, 'plugins', 'SourceMinionsPaperQA.jar'));
+if (!fs.existsSync('target/FakeGriefPrevention.jar')) {
+  throw new Error('GriefPrevention contract fixture was not built');
+}
+fs.copyFileSync('target/FakeGriefPrevention.jar',
+  path.join(dir, 'plugins', 'FakeGriefPrevention.jar'));
 
 fs.writeFileSync(path.join(dir, 'eula.txt'), 'eula=true\n');
 fs.writeFileSync(path.join(dir, 'server.properties'), [
