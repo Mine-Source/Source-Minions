@@ -40,7 +40,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this, this);
         getCommand("paperqa").setExecutor((sender, command, label, args) -> {
             if (args.length != 2) {
-                sender.sendMessage("Usage: /paperqa <chunk|logistics|durable> <minion-uuid>");
+                sender.sendMessage("Usage: /paperqa <chunk|logistics|protection|dropfailure|pickupunloaded|deletefailure|benchmark|durable> <minion-uuid>");
                 return true;
             }
             try {
@@ -55,6 +55,8 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                     case "logistics" -> testLogistics(source, minion);
                     case "protection" -> testProtection(source, minion);
                     case "dropfailure" -> testDropSpawnFailure(source, minion);
+                    case "pickupunloaded" -> testPickupUnloaded(source, minion);
+                    case "deletefailure" -> testDeleteDropFailure(source, minion);
                     case "benchmark" -> testScaleBenchmark(source, minion);
                     case "durable" -> {
                         source.store().markDirty(minion.owner);
@@ -260,6 +262,127 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         } finally {
             itemSpawnsAllowedBeforeCancel = -1;
             source.settings().maxDropItems = oldBudget;
+        }
+    }
+
+    private void testPickupUnloaded(SourceMinionsPlugin source, Minion fixture) {
+        Player owner = Bukkit.getPlayer(fixture.owner);
+        World world = source.minions().world(fixture);
+        if (owner == null || world == null) throw new IllegalStateException("Pickup test owner/world unavailable");
+
+        final int x = 159;
+        final int z = 159;
+        final int y = 90;
+        final int centerCx = x >> 4;
+        final int centerCz = z >> 4;
+        final int unloadedCx = centerCx + 1;
+        final int unloadedCz = centerCz + 1;
+        PermissionAttachment bypass = owner.addAttachment(this);
+        bypass.setPermission("sourceminions.bypass.limit", true);
+        Minion candidate = null;
+        try {
+            for (int cx = centerCx; cx <= unloadedCx; cx++) {
+                for (int cz = centerCz; cz <= unloadedCz; cz++) world.loadChunk(cx, cz);
+            }
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    world.getBlockAt(x + dx, y, z + dz).setType(Material.AIR, false);
+                    world.getBlockAt(x + dx, y + 1, z + dz).setType(Material.AIR, false);
+                }
+            }
+            world.getBlockAt(x, y - 1, z).setType(Material.STONE, false);
+            Block target = world.getBlockAt(x, y, z);
+            ItemFactory.Info info = new ItemFactory.Info(ItemFactory.Kind.MINION, "cobblestone", 1, null, 0);
+            com.minesource.sourceminions.manager.MinionManager.PlaceResult placed =
+                    source.minions().place(owner, info, target.getLocation());
+            if (placed != com.minesource.sourceminions.manager.MinionManager.PlaceResult.OK) {
+                throw new IllegalStateException("Could not place chunk-boundary pickup fixture: " + placed);
+            }
+            candidate = source.minions().at(target);
+            if (candidate == null || !candidate.placed) {
+                throw new IllegalStateException("Chunk-boundary pickup fixture was not indexed");
+            }
+            long originalMask = candidate.placedMask;
+
+            // The work area straddles chunks (9,9) and (10,10). Remove the plugin's
+            // ticket for the diagonal chunk so pickup must observe it as unloaded.
+            world.removePluginChunkTicket(unloadedCx, unloadedCz, source);
+            if (!world.unloadChunk(unloadedCx, unloadedCz, true)
+                    || world.isChunkLoaded(unloadedCx, unloadedCz)) {
+                throw new IllegalStateException("Could not unload the diagonal work-area chunk for pickup test");
+            }
+
+            com.minesource.sourceminions.manager.MinionManager.PickupResult result =
+                    source.minions().pickup(owner, candidate);
+            if (result != com.minesource.sourceminions.manager.MinionManager.PickupResult.AREA_UNLOADED) {
+                throw new IllegalStateException("Pickup did not reject an unloaded work area: " + result);
+            }
+            if (!candidate.placed || candidate.placedMask != originalMask
+                    || source.minions().get(candidate.id) != candidate
+                    || world.isChunkLoaded(unloadedCx, unloadedCz)) {
+                throw new IllegalStateException("Failed pickup changed/indexed minion state or forced a chunk load");
+            }
+
+            world.loadChunk(unloadedCx, unloadedCz);
+            if (!source.minions().delete(candidate, false)) {
+                throw new IllegalStateException("Could not clean up chunk-boundary pickup fixture");
+            }
+            world.getBlockAt(x, y - 1, z).setType(Material.AIR, false);
+            getLogger().info("PAPER_QA_PICKUP_UNLOADED_PASS result=AREA_UNLOADED indexed=true mask-preserved=true no-forced-load=true");
+            source.store().markDirty(owner.getUniqueId());
+        } finally {
+            if (candidate != null && candidate.placed) {
+                world.loadChunk(unloadedCx, unloadedCz);
+                source.minions().delete(candidate, false);
+            }
+            bypass.remove();
+        }
+    }
+
+    private void testDeleteDropFailure(SourceMinionsPlugin source, Minion minion) {
+        World world = source.minions().world(minion);
+        if (world == null || !world.isChunkLoaded(minion.x >> 4, minion.z >> 4)) {
+            throw new IllegalStateException("Admin delete rollback fixture chunk is not loaded");
+        }
+        java.util.List<ItemStack> originalVault = minion.vault.snapshot();
+        Location center = new Location(world, minion.x + 0.5, minion.y + 0.3, minion.z + 0.5);
+        for (org.bukkit.entity.Entity entity : world.getNearbyEntities(center, 3, 3, 3)) {
+            if (entity instanceof Item item && item.getItemStack().getType() == Material.COBBLESTONE) item.remove();
+        }
+
+        try {
+            clearVault(minion);
+            if (minion.vault.addMaterial(Material.COBBLESTONE, 65) != 0) {
+                throw new IllegalStateException("Could not seed two-stack admin delete rollback fixture");
+            }
+            itemSpawnEventsSeen = 0;
+            itemSpawnsAllowedBeforeCancel = 1; // allow first stack, cancel the second
+            boolean deleted = source.minions().delete(minion, true);
+            itemSpawnsAllowedBeforeCancel = -1;
+
+            int remainingDrops = 0;
+            for (org.bukkit.entity.Entity entity : world.getNearbyEntities(center, 3, 3, 3)) {
+                if (entity instanceof Item item && item.getItemStack().getType() == Material.COBBLESTONE) {
+                    remainingDrops++;
+                    item.remove();
+                }
+            }
+            if (deleted || !minion.placed || source.minions().get(minion.id) != minion
+                    || minion.vault.count(Material.COBBLESTONE) != 65
+                    || itemSpawnEventsSeen < 2 || remainingDrops != 0) {
+                throw new IllegalStateException("Cancelled admin drop did not roll back spawned entities and retain all contents: deleted="
+                        + deleted + " events=" + itemSpawnEventsSeen + " remainingDrops=" + remainingDrops
+                        + " vault=" + minion.vault.count(Material.COBBLESTONE));
+            }
+            getLogger().info("PAPER_QA_DELETE_DROP_ROLLBACK_PASS cancelled-second-stack=true first-stack-removed=true vault-preserved=65 minion-retained=true");
+        } finally {
+            itemSpawnsAllowedBeforeCancel = -1;
+            clearVault(minion);
+            for (ItemStack stack : originalVault) minion.vault.add(stack);
+            for (org.bukkit.entity.Entity entity : world.getNearbyEntities(center, 3, 3, 3)) {
+                if (entity instanceof Item item && item.getItemStack().getType() == Material.COBBLESTONE) item.remove();
+            }
+            source.store().markDirty(minion.owner);
         }
     }
 
