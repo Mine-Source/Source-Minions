@@ -1,6 +1,7 @@
 package com.minesource.sourceminions.qa;
 
 import com.minesource.sourceminions.SourceMinionsPlugin;
+import com.minesource.sourceminions.engine.ProtectionService;
 import com.minesource.sourceminions.listener.MinionListener;
 import com.minesource.sourceminions.model.Destination;
 import com.minesource.sourceminions.model.Minion;
