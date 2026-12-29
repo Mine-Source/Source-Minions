@@ -10,6 +10,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 
 ### Validation
 - Added Paper restart regression scenarios for an oversized persisted depot, an upgrade-socket list above the three-slot limit, and a minion-vault item at slot 50000 outside its declared four-slot size; recovery clamps or skips only the invalid data and preserves valid contents.
+- Latest Block 3 Paper 1.21.8 run (#52538037241) passed protection-adapter contract fixtures, linked-container logistics, chunk load/unload event handling, the covered SIGKILL recovery scenario, partial DROP-spawn recovery, and a 64-minion functional benchmark (64 producing; 3,143 ms placement; cleanup verified). Build JDK 21 run #52538037401 also passed.
 
 ## 1.1.0 — 2026-12-29
 
@@ -38,10 +39,12 @@ All notable changes to SourceMinions are documented here. This project follows S
 - Economy checks use Vault 1.7.3 and EssentialsX 2.21.2: provider-unavailable handling, payout-cap rejection, successful sale of 256 items, 10% tax, 2.0 multiplier, owner balance deposit of 460.80 and durable CSV ledger record (gross 512.00, tax 51.20, net 460.80).
 - The controlled runtime fixture also verifies economy-disabled behaviour and clean server shutdown.
 
-### Not covered by this release's runtime matrix
-- WorldGuard, GriefPrevention, BentoBox, SuperiorSkyblock2 and Lands owner/member/non-member scenarios have been statically reviewed but not individually run with each external plugin installed.
-- Spigot runtime, linked-container logistics, minion pickup/collection, chunk unload/reload boundaries, partial item-spawn failure, abrupt power-loss recovery and repeatable large-scale memory/scheduler benchmarks are not certified.
-- Vault deposit is validated with EssentialsX; other economy providers are not individually certified. The documented non-atomic window between provider payment and durable storage save remains.
+### Remaining runtime gates (not yet production-certified)
+- The five protection adapters (WorldGuard, GriefPrevention, BentoBox, SuperiorSkyblock2 and Lands) passed isolated API-contract fixtures; the real plugin distributions and owner/member/non-member matrices are not yet certified.
+- Chunk load/unload event handling passed, but physical chunk unloading under the target server's ticket conditions is not yet demonstrated. Spigot runtime and minion pickup/collection remain unverified.
+- Partial DROP-spawn failure and the covered SIGKILL recovery scenario passed; this does not eliminate the documented at-least-once spawn/save window or certify every power-loss timing.
+- The 64-minion run is a functional benchmark only. Repeatable scheduler and memory measurements at 128/256/512 minions remain pending.
+- Vault deposit is validated with EssentialsX for provider absence, payout-cap rejection and successful sale; explicit provider-side rejection/failure injection and other Vault providers remain unverified. The non-atomic window between provider payment and durable storage save remains.
 
 ### Deferred
 - PlaceholderAPI integration, GUI preset selector, Towny adapter, tax destination routing and Track C progression systems.
