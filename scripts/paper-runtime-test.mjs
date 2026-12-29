@@ -295,8 +295,8 @@ async function runFirstBoot() {
 
   // Seed a valid, durable overflow queue to verify DROP recovery after a real Paper restart.
   let stagedDropYaml = playerYaml.replace(
-    '    full-policy: STOP\\n',
-    '    full-policy: DROP\\n');
+    '    full-policy: STOP\n',
+    '    full-policy: DROP\n');
   const vaultStart = stagedDropYaml.indexOf('    vault:');
   if (vaultStart < 0) throw new Error('Could not find the persisted minion vault to stage overflow');
   const fullVaultBlock = [
@@ -323,8 +323,8 @@ async function runFirstBoot() {
     '          v: 4189',
     '          type: COBBLESTONE',
     '          amount: 64'
-  ].join('\\n');
-  stagedDropYaml = stagedDropYaml.slice(0, vaultStart) + fullVaultBlock + '\\n';
+  ].join('\n');
+  stagedDropYaml = stagedDropYaml.slice(0, vaultStart) + fullVaultBlock + '\n';
   if (!/full-policy: DROP/.test(stagedDropYaml) || (stagedDropYaml.match(/amount: 64/g) || []).length !== 4) {
     throw new Error('Could not stage four full cobblestone stacks with DROP overflow policy');
   }
@@ -409,7 +409,7 @@ async function runRestartBoot() {
   if (!/(?:type: COBBLESTONE|id: minecraft:cobblestone)/.test(finalYaml)) {
     throw new Error('Vault-unavailable sale path did not preserve the minion storage contents');
   }
-  const fullCobbleStacks = (finalYaml.match(/type: COBBLESTONE\\s*\\n\\s*amount: 64/g) || []).length;
+  const fullCobbleStacks = (finalYaml.match(/type: COBBLESTONE\s*\n\s*amount: 64/g) || []).length;
   if (fullCobbleStacks !== 4) {
     throw new Error(`Offline DROP overflow altered the four full storage stacks: found ${fullCobbleStacks}`);
   }
