@@ -248,8 +248,8 @@ async function runFirstBoot() {
 
   // Seed a valid, durable overflow queue to verify DROP recovery after a real Paper restart.
   const stagedDropYaml = playerYaml.replace(
-    '    full-policy: STOP\\n',
-    '    full-policy: DROP\\n    pending-drops:\\n      COBBLESTONE: 3\\n');
+    '    full-policy: STOP\n',
+    '    full-policy: DROP\n    pending-drops:\n      COBBLESTONE: 3\n');
   if (stagedDropYaml === playerYaml) {
     throw new Error('Could not stage persisted DROP overflow for restart validation');
   }
@@ -333,7 +333,7 @@ async function runRestartBoot() {
   if (!/pending-drops:3/.test(finalYaml)) {
     throw new Error('Persisted DROP overflow was not acknowledged after the minion chunk loaded');
   }
-  if (/pending-drops:\\s*\\n\\s+COBBLESTONE:/m.test(finalYaml)) {
+  if (/pending-drops:\s*\n\s+COBBLESTONE:/m.test(finalYaml)) {
     throw new Error('Pending DROP overflow remained queued after its chunk loaded');
   }
   log('PASS: persisted DROP overflow was delivered and acknowledged after restart.');
