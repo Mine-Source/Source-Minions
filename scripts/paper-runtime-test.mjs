@@ -144,6 +144,7 @@ function installEconomyProvider() {
   if (!fs.existsSync(vault) || !fs.existsSync(essentials)) {
     throw new Error('Pinned Vault/EssentialsX test plugins were not downloaded');
   }
+  fs.mkdirSync(path.join(dir, 'plugins', 'Essentials', 'userdata'), { recursive: true });
   fs.copyFileSync(vault, path.join(dir, 'plugins', 'Vault.jar'));
   fs.copyFileSync(essentials, path.join(dir, 'plugins', 'EssentialsX-2.21.2.jar'));
   log('Installed pinned Vault 1.7.3 and EssentialsX 2.21.2 for the provider-present boot.');
