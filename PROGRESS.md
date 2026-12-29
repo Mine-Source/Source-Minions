@@ -177,13 +177,25 @@ Esta sección sustituye las afirmaciones antiguas de que no existían pruebas de
 - El escenario automatizado con cliente Mineflayer verificó arranque, comando de versión, entrega y colocación de objeto firmado, producción real, persistencia tras apagado limpio, restauración tras reinicio, catch-up offline, economía deshabilitada sin Vault, aplicación/persistencia de preset firmado y recarga válida más rechazo/rollback de configuración inválida.
 - Evidencia: https://github.com/Mine-Source/Source-Minions/actions/runs/52260383525 y https://github.com/Mine-Source/Source-Minions/actions/runs/52260383551.
 
-### Pendiente para cerrar la validación de release
+### Bloque 3 — validación avanzada en Paper (2026-12-29)
 
-1. Probar Vault con un proveedor real: depósito exitoso, rechazo, proveedor ausente y límites/multiplicadores/ledger.
-2. Probar cada adaptador opcional (WorldGuard, GriefPrevention, BentoBox, SuperiorSkyblock2 y Lands) presente/ausente y con propietario, miembro y no miembro.
-3. Probar DROP live/offline, entregas parciales, reinicio abrupto y recuperación durable; revisar la ventana documentada de at-least-once.
-4. Probar recogida/transferencia de inventario, linked containers/logística y límites de chunk al cargar/descargar.
-5. Medir de forma repetible tiempo de scheduler y memoria con cargas crecientes de minions.
-6. Repetir build y runtime sobre el commit final de release; inspeccionar el JAR y verificar que el tag coincida con Maven.
+- HEAD de validación: `f2666b40f39f9402e1bd05d1e2e656ab8135391e`.
+- Build JDK 21: run `52535452483`, `success`.
+- Runtime Paper 1.21.8: run `52535452486`, `success`; resultado final `PAPER_RUNTIME_RESULT=PASS`.
+- Cinco adaptadores de protección pasaron contratos de permitir/denegar para construcción, área de trabajo y contenedor: WorldGuard, GriefPrevention, BentoBox, SuperiorSkyblock2 y Lands. Se verificó además la identidad de isla BentoBox y el contrato de fallo seguro. **Estos cinco adaptadores se probaron con fixtures aislados de sus APIs; todavía no equivale a probar las distribuciones reales de cada plugin ni sus matrices completas de propietario/miembro/no miembro.**
+- Logística: enlace de contenedor, whitelist/blacklist, presupuesto de transferencia, no forzar carga de chunks y reanudación al cargar el destino.
+- Chunks: eventos de descarga/carga, estacionamiento como `UNLOADED` y reanudación de producción. La prueba de ciclo de eventos no afirma que se haya descargado físicamente un chunk con tickets activos.
+- Recuperación: apagado abrupto del proceso con `SIGKILL`, reinicio y recuperación durable de los datos/ledger cubiertos por el escenario.
+- DROP: cancelación de una aparición parcial; se conservaron 66 objetos pendientes tras crear el primer stack de 64 y se entregaron en el siguiente intento. Se corrigió `ProductionService` para no reconocer como entregado un `Item` inválido/cancelado.
+- Escala: 64 minions colocados, 64 produciendo; colocación en 2.414 ms en la última ejecución y limpieza completa. Es un benchmark funcional inicial, no una certificación de rendimiento/memoria para cientos o miles de minions.
+- Evidencia: https://github.com/Mine-Source/Source-Minions/actions/runs/52535452483 y https://github.com/Mine-Source/Source-Minions/actions/runs/52535452486.
 
-El estado actual es **runtime smoke test aprobado en Paper 1.21.4**, no certificación completa de producción. No publicar una release estable hasta cerrar o documentar y aceptar expresamente cada punto pendiente. No se han validado todavía Spigot, otros parches/versiones de Paper ni rendimiento de escala.
+### Pendiente antes de certificar producción y publicar release
+
+1. Ejecutar compatibilidad con las distribuciones reales de WorldGuard, GriefPrevention, BentoBox, SuperiorSkyblock2 y Lands; verificar presencia/ausencia y permisos de propietario, miembro y no miembro. Los fixtures actuales prueban el contrato aislado, no sustituyen esa matriz.
+2. Validar la descarga física real de chunks bajo las condiciones/tickets del servidor objetivo, no solo el ciclo de eventos Bukkit.
+3. Ampliar benchmarks reproducibles y medición de memoria con cargas crecientes (por ejemplo 128/256/512 minions) y definir umbrales aceptables para el servidor de destino.
+4. Ejecutar matriz final de inventario/recogida, economía Vault/EssentialsX con proveedor real (éxito, rechazo, proveedor ausente, límites, multiplicadores y ledger) y reinicios DROP adicionales sobre el JAR final.
+5. Repetir build/runtime en el commit candidato a release, inspeccionar el JAR distribuible y verificar que tag, versión Maven y changelog coincidan.
+
+El Bloque 3 de pruebas avanzadas queda cerrado para los escenarios automatizados que sí se ejecutaron. El plugin **todavía no está certificado para producción**: los cinco puntos anteriores son aceptación pendiente, no se deben presentar como pruebas ya superadas. No modificar `main`, fusionar ramas ni publicar una release hasta cerrar esos bloqueos y completar la revisión final del artefacto.
