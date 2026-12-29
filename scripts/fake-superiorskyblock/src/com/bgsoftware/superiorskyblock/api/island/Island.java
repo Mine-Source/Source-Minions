@@ -14,4 +14,5 @@ public final class Island {
             default -> true;
         };
     }
+    public boolean hasSettingsEnabled(IslandFlag flag) { return true; }
 }
