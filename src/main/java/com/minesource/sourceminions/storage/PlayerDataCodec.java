@@ -206,10 +206,19 @@ public final class PlayerDataCodec {
         // No destructive migration is required; old player files remain readable.
     }
 
+    private static final int MAX_DEPOT_SLOTS = 540;
+    private static final int MAX_MINION_VAULT_SLOTS = 10_000;
+
     private Vault readVault(ConfigurationSection s, int minSize, boolean forceMin) {
-        int size = s == null ? 0 : s.getInt("size", 0);
+        int maxSize = forceMin ? MAX_DEPOT_SLOTS : MAX_MINION_VAULT_SLOTS;
+        int storedSize = s == null ? 0 : s.getInt("size", 0);
+        int size = Math.max(0, Math.min(storedSize, maxSize));
         if (forceMin) {
-            size = Math.max(size, minSize);
+            size = Math.max(size, Math.min(minSize, maxSize));
+        }
+        if (storedSize > maxSize) {
+            log.warning("Clamped persisted vault size " + storedSize + " to " + maxSize
+                    + " slots at " + (forceMin ? "depot" : "minion storage") + ".");
         }
         Vault v = new Vault(size);
         ConfigurationSection items = s == null ? null : s.getConfigurationSection("items");
@@ -217,6 +226,10 @@ public final class PlayerDataCodec {
             for (String k : items.getKeys(false)) {
                 try {
                     int slot = Integer.parseInt(k);
+                    if (slot < 0 || slot >= maxSize) {
+                        log.warning("Skipped persisted vault slot outside the supported range: " + k);
+                        continue;
+                    }
                     ItemStack st = items.getItemStack(k);
                     if (st != null) {
                         if (slot >= v.size()) {
@@ -225,7 +238,7 @@ public final class PlayerDataCodec {
                         v.set(slot, st);
                     }
                 } catch (NumberFormatException ignored) {
-                    // skip
+                    // Ignore malformed slot keys without rejecting the player's other data.
                 }
             }
         }
