@@ -751,8 +751,9 @@
   "remove-look": "&cMira directamente a un minion (hasta 6 bloques)."
   "remove-deleted": "&aMinion &f{id}&a eliminado definitivamente."
   "remove-pending-drops": "&eQuedan excedentes DROP pendientes. Mantén cargada toda el área de trabajo hasta que termine la entrega y vuelve a intentarlo."
-  "remove-pending-stored": "&eEste minion guardado aún tiene objetos DROP pendientes. Vuelve a colocarlo y espera a que se entreguen antes de eliminarlo."
+  "remove-pending-stored": "&eEste minion guardado aún contiene objetos o excedentes DROP. Vuelve a colocarlo y recoge su contenido antes de eliminarlo."
   "remove-area-unloaded": "&eNo se puede eliminar un minion colocado hasta que todos los chunks de su área estén cargados; así se evitan bloques huérfanos."
+  "remove-drop-failed": "&cNo se pudo entregar todo el contenido de forma segura. No se eliminó el minion ni se retiraron sus objetos."
   "admin-info":
   - "&bSourceMinions &f{version}"
   - "&7Tipos: &f{types}&7, minions: &f{minions} &7(colocados: &f{placed}&7)"
