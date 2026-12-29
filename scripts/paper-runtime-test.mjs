@@ -545,6 +545,14 @@ async function runFinalBoot() {
   await waitForLog(/PAPER_QA_LOGISTICS_PASS|PAPER_QA_FAIL/, 60000);
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Paper QA logistics helper reported a failure');
 
+  consoleCommand(`paperqa pickupunloaded ${persistedMinionId}`);
+  await waitForLog(/PAPER_QA_PICKUP_UNLOADED_PASS|PAPER_QA_FAIL/, 60000);
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Unloaded-area pickup safety test failed');
+
+  consoleCommand(`paperqa deletefailure ${persistedMinionId}`);
+  await waitForLog(/PAPER_QA_DELETE_DROP_ROLLBACK_PASS|PAPER_QA_FAIL/, 30000);
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Admin delete drop rollback test failed');
+
   consoleCommand(`paperqa benchmark ${persistedMinionId}`);
   await waitForLog(/PAPER_QA_BENCHMARK_PASS|PAPER_QA_FAIL/, 90000);
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('64-minion scheduler scale benchmark failed');
