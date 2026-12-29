@@ -545,6 +545,10 @@ async function runFinalBoot() {
   await waitForLog(/PAPER_QA_LOGISTICS_PASS|PAPER_QA_FAIL/, 60000);
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Paper QA logistics helper reported a failure');
 
+  consoleCommand(`paperqa benchmark ${persistedMinionId}`);
+  await waitForLog(/PAPER_QA_BENCHMARK_PASS|PAPER_QA_FAIL/, 90000);
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('64-minion scheduler scale benchmark failed');
+
   const economyFile = path.join(dir, 'plugins', 'SourceMinions', 'economy.yml');
   let economyText = fs.readFileSync(economyFile, 'utf8');
   economyText = economyText.replace(/^max-payout-per-sale: .*$/m, 'max-payout-per-sale: 0.01');
