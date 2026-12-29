@@ -57,7 +57,7 @@ Otros permisos: `sourceminions.place`, `craft`, `remote`, `bypass.limit`, `bypas
 
 Fabrica un minion (receta en `/minions recipes`), colócalo con clic derecho en el suelo, ábrelo con clic derecho
 sobre él, y con shift+clic derecho recoges su producción. Recógelo con `/minions remove` o desde su menú
-(shift+clic): conserva todo su contenido.
+(shift+clic): conserva todo su contenido. La recogida requiere que todos los chunks del área de trabajo estén cargados.
 
 ## Archivos de configuración
 
@@ -66,7 +66,11 @@ sobre él, y con shift+clic derecho recoges su producción. Recógelo con `/mini
 
 ## Versiones y actualizaciones
 
-El proyecto usa versiones semánticas. Para publicar, se crea una rama `release/vMAJOR.MINOR.PATCH`: primero pasan el build y las pruebas Paper; solo entonces CI crea la etiqueta coincidente y el workflow de build publica el GitHub Release. Los pushes normales generan artefactos, no releases. Consulta el [registro de cambios](CHANGELOG.md), el [proceso de publicación](docs/RELEASE_PROCESS.md) y el [plan de implementación](docs/IMPLEMENTATION_PLAN.md).
+El proyecto usa versiones semánticas. Para publicar, se crea una rama `release/vMAJOR.MINOR.PATCH`: primero pasan el build y las pruebas Paper; solo entonces CI crea la etiqueta coincidente y el workflow `paper-runtime.yml` publica el GitHub Release. Los pushes normales generan artefactos, no releases. Consulta el [registro de cambios](CHANGELOG.md), el [proceso de publicación](docs/RELEASE_PROCESS.md) y el [plan de implementación](docs/IMPLEMENTATION_PLAN.md).
+
+## Integraciones de protección
+
+Las APIs opcionales y sus permisos se describen en [Compatibilidad de protecciones](docs/PROTECTION_COMPATIBILITY.md). La revisión de firmas no sustituye las pruebas con las distribuciones reales en Paper, que forman parte del cierre de producción.
 
 ## Limitaciones conocidas
 
