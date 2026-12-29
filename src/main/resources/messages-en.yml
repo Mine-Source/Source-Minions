@@ -749,6 +749,9 @@
   "give-unknown-id": "&cUnknown id: &f{id}"
   "remove-look": "&cLook directly at a minion (up to 6 blocks)."
   "remove-deleted": "&aMinion &f{id}&a permanently deleted."
+  "remove-pending-drops": "&ePending DROP overflow remains. Keep the minion's full work area loaded until delivery finishes, then retry."
+  "remove-pending-stored": "&eThis stored minion still has pending DROP items. Re-place it and wait for delivery before deleting."
+  "remove-area-unloaded": "&eCannot delete a placed minion until every chunk in its work area is loaded; this prevents orphaned work blocks."
   "admin-info":
   - "&bSourceMinions &f{version}"
   - "&7Types: &f{types}&7, minions: &f{minions} &7(placed: &f{placed}&7)"
