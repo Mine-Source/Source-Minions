@@ -6,6 +6,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 
 ### Fixed
 - Bound persisted depot and minion-vault sizes and minion upgrade-socket arrays during player-data loading; malformed oversized values and out-of-range slot keys can no longer trigger unbounded allocations. Valid minion capacity up to the configured maximum remains supported.
+- Admin deletion now waits for pending DROP overflow to be delivered and requires the complete work area to be loaded before removing a placed minion, preventing lost overflow and orphaned work blocks.
 
 ### Validation
 - Added Paper restart regression scenarios that load a player file with an oversized persisted depot and upgrade-socket list, verifying both are safely clamped.
