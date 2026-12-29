@@ -353,7 +353,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 source.minions().delete(candidate, false);
             }
             bypass.remove();
-            throw error;
+            throw new IllegalStateException("Could not stage unloaded-area pickup test", error);
         }
     }
 
