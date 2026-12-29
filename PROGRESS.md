@@ -9,15 +9,14 @@
 
 ## Validación
 
-- **Build JDK 21:** aprobado para el checkpoint de runtime `1d467d721a4ecb416fe221af3f02df84a4f27c0b`, GitHub Actions run #52495725476.
-- **Paper 1.21.4:** smoke/integration aprobado anteriormente en run #52260383551.
-- **Paper 1.21.8:** runtime aprobado en run #52514390130 sobre el commit `4d27e6cf`; Paper oficial, cliente Mineflayer, JDK 21, Vault 1.7.3 y EssentialsX 2.21.2. La regresión de recuperación verifica depot sobredimensionado, cuatro sockets de mejora, y una entrada en slot 50000 fuera de un almacén minion declarado de cuatro espacios; también pasa reinicio, catch-up offline, DROP persistente y economía (límite, venta de 256 objetos, impuesto, multiplicador, saldo y ledger durable).
-- **Persistencia/producción:** colocación de minion firmado, producción live, guardado limpio, reinicio, recuperación de datos, catch-up offline, preset de mejoras firmado y recarga válida más rechazo/rollback de YAML numérico inválido.
-- **DROP:** se llenaron los cuatro slots del almacén; el catch-up offline produjo excedente real, lo persistió, lo entregó al cargar el chunk y dejó la cola pendiente en cero sin reducir los stacks.
-- **Economía:** Vault 1.7.3 + EssentialsX 2.21.2 reales. Se verificaron proveedor ausente, límite de pago, venta exitosa de 256 items, multiplicador 2.0, impuesto 10%, depósito de 460.80 y ledger CSV durable (gross 512.00, tax 51.20, net 460.80). La economía deshabilitada también rechaza la venta.
-- Evidencia y logs: https://github.com/Mine-Source/Source-Minions/actions/runs/52495725449. El artefacto contiene test.log, server.log, datos de jugador, economy-transactions.csv y userdata de EssentialsX.
-- **Aún no certificados en runtime:** adaptadores WorldGuard/GriefPrevention/BentoBox/SuperiorSkyblock2/Lands con casos owner/member/non-member; Spigot; pickup/collection y linked containers; chunk unload/reload; fallos parciales de spawn y apagado abrupto; benchmarks de escala.
-- Los resultados históricos posteriores de este archivo que dicen que no había servidor o no se habían hecho pruebas describen checkpoints anteriores y quedan supersedidos por esta sección.
+- **Build JDK 21:** GitHub Actions run #52538037401, resultado `success`, checkpoint validado `0828ec9f960aecbd9a8fa086414007814d7e3e73`.
+- **Paper 1.21.8:** runtime GitHub Actions run #52538037241, resultado `success`, marcador final `PAPER_RUNTIME_RESULT=PASS`. Evidencia: https://github.com/Mine-Source/Source-Minions/actions/runs/52538037241.
+- **Paper 1.21.4:** smoke/integration anterior aprobado en run #52260383551.
+- **Persistencia y economía:** siguen aprobados los escenarios de colocación firmada, producción live, guardado/reinicio, catch-up offline, overflow DROP, recarga YAML con rollback y economía real Vault 1.7.3 + EssentialsX 2.21.2 (proveedor ausente, límite, venta de 256 objetos, multiplicador 2.0, impuesto 10%, neto 460.80 y ledger durable).
+- **Bloque 3 avanzado:** contratos aislados de los cinco adaptadores de protección; logística de contenedor enlazado, filtros y presupuesto; eventos de chunk unload/load y reanudación; SIGKILL y recuperación del escenario; fallo parcial de DROP (64 creados, 66 pendientes y recuperados); benchmark funcional de 64 minions (64 produciendo, colocación 3.143 ms y limpieza completa).
+- **Límite de la evidencia:** los adaptadores se probaron con fixtures aislados, no con las distribuciones reales de WorldGuard, GriefPrevention, BentoBox, SuperiorSkyblock2 y Lands. El test de chunks no demuestra descarga física con los tickets del servidor. El benchmark de 64 no certifica escala ni memoria a 128/256/512.
+- **Pendiente de producción:** integraciones reales y matriz owner/member/non-member; descarga física de chunks; benchmarks 128/256/512 y memoria; recogida/colección; fallos/rechazos de proveedor Vault; repetir matriz en el JAR final, inspeccionar el artefacto y comprobar versión/tag/changelog. Spigot runtime tampoco está certificado.
+- Las notas históricas que indican que no había pruebas de servidor describen checkpoints anteriores y quedan supersedidas por esta sección.
 
 ## Trabajo de gestión de versiones (rama work/update-system-v1)
 - Añadido CHANGELOG.md y política de versiones semánticas.
@@ -199,3 +198,13 @@ Esta sección sustituye las afirmaciones antiguas de que no existían pruebas de
 5. Repetir build/runtime en el commit candidato a release, inspeccionar el JAR distribuible y verificar que tag, versión Maven y changelog coincidan.
 
 El Bloque 3 de pruebas avanzadas queda cerrado para los escenarios automatizados que sí se ejecutaron. El plugin **todavía no está certificado para producción**: los cinco puntos anteriores son aceptación pendiente, no se deben presentar como pruebas ya superadas. No modificar `main`, fusionar ramas ni publicar una release hasta cerrar esos bloqueos y completar la revisión final del artefacto.
+
+
+## Cierre del Bloque 1 — auditoría documental y pipeline (2026-12-29)
+
+- Se contrastaron README, CHANGELOG, PROGRESS, POM, plugin.yml y los workflows de build/runtime en `work/update-system-v1`.
+- Se alinearon README, CHANGELOG y el resumen vigente de PROGRESS con la evidencia real más reciente: build #52538037401 y Paper runtime #52538037241. Se separaron expresamente los contratos con fixtures de las pruebas con distribuciones reales y el ciclo de eventos de la descarga física de chunks.
+- Hallazgo de proceso corregido: antes, `.github/workflows/build.yml` publicaba un GitHub Release al recibir cualquier tag semántico coincidente con Maven, lo que permitía saltarse la validación Paper del workflow `paper-runtime.yml`. El build workflow queda limitado a compilar/subir artefactos; la publicación estable queda reservada al workflow Paper tras superar la matriz runtime en `release/**`.
+- La versión Maven/plugin sigue en 1.1.0; no se creó tag ni release ni se modificó `main`.
+- No se encontraron PRs en el repositorio durante esta auditoría. Ramas existentes: `main`, `release/v1.1.0` y `work/update-system-v1`; no se borró ninguna.
+- El bloque se considera cerrado tras verificar el diff documental y que el workflow de build conserve únicamente la función de compilación/artefacto. La certificación de producción continúa pendiente de los gates enumerados arriba.
