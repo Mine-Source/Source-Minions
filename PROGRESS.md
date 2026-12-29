@@ -11,7 +11,7 @@
 
 - **Build JDK 21:** aprobado para el checkpoint de runtime `1d467d721a4ecb416fe221af3f02df84a4f27c0b`, GitHub Actions run #52495725476.
 - **Paper 1.21.4:** smoke/integration aprobado anteriormente en run #52260383551.
-- **Paper 1.21.8:** runtime aprobado en run #52495725449; Paper oficial descargado y verificado por SHA-256, cliente Mineflayer y JDK 21.
+- **Paper 1.21.8:** runtime aprobado en run #52514390130 sobre el commit `4d27e6cf`; Paper oficial, cliente Mineflayer, JDK 21, Vault 1.7.3 y EssentialsX 2.21.2. La regresión de recuperación verifica depot sobredimensionado, cuatro sockets de mejora, y una entrada en slot 50000 fuera de un almacén minion declarado de cuatro espacios; también pasa reinicio, catch-up offline, DROP persistente y economía (límite, venta de 256 objetos, impuesto, multiplicador, saldo y ledger durable).
 - **Persistencia/producción:** colocación de minion firmado, producción live, guardado limpio, reinicio, recuperación de datos, catch-up offline, preset de mejoras firmado y recarga válida más rechazo/rollback de YAML numérico inválido.
 - **DROP:** se llenaron los cuatro slots del almacén; el catch-up offline produjo excedente real, lo persistió, lo entregó al cargar el chunk y dejó la cola pendiente en cero sin reducir los stacks.
 - **Economía:** Vault 1.7.3 + EssentialsX 2.21.2 reales. Se verificaron proveedor ausente, límite de pago, venta exitosa de 256 items, multiplicador 2.0, impuesto 10%, depósito de 460.80 y ledger CSV durable (gross 512.00, tax 51.20, net 460.80). La economía deshabilitada también rechaza la venta.
