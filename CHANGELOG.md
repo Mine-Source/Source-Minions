@@ -9,7 +9,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 - Admin deletion now waits for pending DROP overflow to be delivered and requires the complete work area to be loaded before removing a placed minion, preventing lost overflow and orphaned work blocks.
 
 ### Validation
-- Added Paper restart regression scenarios that load a player file with an oversized persisted depot and upgrade-socket list, verifying both are safely clamped.
+- Added Paper restart regression scenarios for an oversized persisted depot, an upgrade-socket list above the three-slot limit, and a minion-vault item at slot 50000 outside its declared four-slot size; recovery clamps or skips only the invalid data and preserves valid contents.
 
 ## 1.1.0 — 2026-12-29
 
