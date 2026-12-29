@@ -1,0 +1,5 @@
+name: BentoBox
+version: 2.0.0-qa
+main: world.bentobox.bentobox.BentoBox
+api-version: "1.21"
+description: Isolated BentoBox API contract fixture for SourceMinions Paper tests.
