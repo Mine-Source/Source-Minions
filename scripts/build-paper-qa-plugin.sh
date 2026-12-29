@@ -17,11 +17,28 @@ javac -encoding UTF-8 -source 21 -target 21 -cp "$classpath" \
 cp scripts/paper-test-plugin/plugin.yml "$qa_dir/classes/plugin.yml"
 jar --create --file target/SourceMinionsPaperQA.jar -C "$qa_dir/classes" .
 
-fake_dir="target/fake-griefprevention"
-rm -rf "$fake_dir"
-mkdir -p "$fake_dir/classes"
-javac -encoding UTF-8 -source 21 -target 21 -cp "$classpath" \
-  -d "$fake_dir/classes" \
-  scripts/fake-griefprevention/src/me/ryanhamshire/GriefPrevention/*.java
-cp scripts/fake-griefprevention/plugin.yml "$fake_dir/classes/plugin.yml"
-jar --create --file target/FakeGriefPrevention.jar -C "$fake_dir/classes" .
+build_fake_plugin() {
+  local name="$1"
+  local source_dir="$2"
+  local descriptor="$3"
+  local output="$4"
+  local build_dir="target/fake-$name"
+  rm -rf "$build_dir"
+  mkdir -p "$build_dir/classes"
+  mapfile -d '' sources < <(find "$source_dir" -name '*.java' -print0)
+  javac -encoding UTF-8 -source 21 -target 21 -cp "$classpath" \
+    -d "$build_dir/classes" "${sources[@]}"
+  cp "$descriptor" "$build_dir/classes/plugin.yml"
+  jar --create --file "$output" -C "$build_dir/classes" .
+}
+
+build_fake_plugin griefprevention scripts/fake-griefprevention/src \
+  scripts/fake-griefprevention/plugin.yml target/FakeGriefPrevention.jar
+build_fake_plugin worldguard scripts/fake-worldguard/src \
+  scripts/fake-worldguard/plugin.yml target/FakeWorldGuard.jar
+build_fake_plugin bentobox scripts/fake-bentobox/src \
+  scripts/fake-bentobox/plugin.yml target/FakeBentoBox.jar
+build_fake_plugin superiorskyblock scripts/fake-superiorskyblock/src \
+  scripts/fake-superiorskyblock/plugin.yml target/FakeSuperiorSkyblock.jar
+build_fake_plugin lands scripts/fake-lands/src \
+  scripts/fake-lands/plugin.yml target/FakeLands.jar
