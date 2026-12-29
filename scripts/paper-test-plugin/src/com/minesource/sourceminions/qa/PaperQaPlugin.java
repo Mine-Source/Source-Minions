@@ -67,12 +67,19 @@ public final class PaperQaPlugin extends JavaPlugin {
         if (!world.isChunkLoaded(cx, cz)) world.loadChunk(cx, cz);
         // Remove the non-persistent visual entity first; it is recreated by ChunkLoadEvent.
         source.stands().despawn(minion);
+        if (world.isChunkForceLoaded(cx, cz)) world.setChunkForceLoaded(cx, cz, false);
         world.unloadChunk(cx, cz, true);
+        if (world.isChunkLoaded(cx, cz)) world.unloadChunkRequest(cx, cz);
         if (world.isChunkLoaded(cx, cz)) {
-            world.unloadChunkRequest(cx, cz);
-        }
-        if (world.isChunkLoaded(cx, cz)) {
-            throw new IllegalStateException("Minion chunk remained loaded after unload request " + cx + "," + cz);
+            String players = world.getPlayers().stream()
+                    .map(player -> player.getName() + "@" + (player.getLocation().getBlockX() >> 4)
+                            + "," + (player.getLocation().getBlockZ() >> 4))
+                    .collect(java.util.stream.Collectors.joining(";"));
+            String entities = java.util.Arrays.stream(world.getChunkAt(cx, cz).getEntities())
+                    .map(entity -> entity.getType().name()).collect(java.util.stream.Collectors.joining(";"));
+            throw new IllegalStateException("Minion chunk remained loaded after unload request " + cx + "," + cz
+                    + " forceLoaded=" + world.isChunkForceLoaded(cx, cz) + " entities=" + entities
+                    + " players=" + players);
         }
         if (!minion.parked || minion.status != MinionStatus.UNLOADED) {
             throw new IllegalStateException("Minion did not park as UNLOADED after ChunkUnloadEvent: " + minion.status);
