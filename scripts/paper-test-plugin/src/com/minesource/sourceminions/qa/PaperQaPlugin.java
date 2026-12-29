@@ -34,7 +34,9 @@ public final class PaperQaPlugin extends JavaPlugin {
             try {
                 SourceMinionsPlugin source = (SourceMinionsPlugin) Bukkit.getPluginManager().getPlugin("SourceMinions");
                 if (source == null || !source.isStarted()) throw new IllegalStateException("SourceMinions is not ready");
-                Minion minion = source.minions().get(UUID.fromString(args[1]));
+                Minion minion = "first".equalsIgnoreCase(args[1])
+                        ? source.minions().all().stream().filter(candidate -> candidate.placed).findFirst().orElse(null)
+                        : source.minions().get(UUID.fromString(args[1]));
                 if (minion == null || !minion.placed) throw new IllegalStateException("Placed test minion not found");
                 switch (args[0].toLowerCase(java.util.Locale.ROOT)) {
                     case "chunk" -> testChunkLifecycle(source, minion);
