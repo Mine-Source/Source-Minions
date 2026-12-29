@@ -367,7 +367,7 @@ async function runRestartBoot() {
   if (!/swift_gear/.test(finalYaml) || !/resource_optimizer/.test(finalYaml)) {
     throw new Error('Balanced efficiency preset upgrades were not persisted');
   }
-  if (!/type: COBBLESTONE/.test(finalYaml)) {
+  if (!/(?:type: COBBLESTONE|id: minecraft:cobblestone)/.test(finalYaml)) {
     throw new Error('Vault-unavailable sale path did not preserve the minion storage contents');
   }
   if (!/pending-drops:3/.test(finalYaml)) {
