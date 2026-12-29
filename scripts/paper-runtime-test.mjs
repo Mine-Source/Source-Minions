@@ -517,6 +517,18 @@ async function runFinalBoot() {
       || Number(saleColumns[6]) !== 2.0 || Number(saleColumns[7]) <= 0) {
     throw new Error(`Economy ledger did not persist the configured multiplier/tax/net values: ${ledgerLines.at(-1)}`);
   }
+  const playerDataDirectory = path.join(dir, 'plugins', 'SourceMinions', 'data', 'players');
+  const playerDataFile = fs.readdirSync(playerDataDirectory).find(file => file.endsWith('.yml'));
+  if (!playerDataFile) throw new Error('Could not resolve the test owner's persisted player UUID');
+  const ownerUuid = path.basename(playerDataFile, '.yml');
+  const essentialsUserFile = path.join(dir, 'plugins', 'Essentials', 'userdata', `${ownerUuid}.yml`);
+  if (!fs.existsSync(essentialsUserFile)) throw new Error('EssentialsX did not persist the owner userdata file');
+  const essentialsUserData = fs.readFileSync(essentialsUserFile, 'utf8');
+  const persistedMoney = essentialsUserData.match(/^money:\\s*([0-9]+(?:\\.[0-9]+)?)/m)?.[1];
+  if (!persistedMoney || Math.abs(Number(persistedMoney) - Number(balanceValue)) > 0.01) {
+    throw new Error(`EssentialsX persisted balance does not match the Vault deposit: ${persistedMoney || 'missing'} vs ${balanceValue}`);
+  }
+  log('PASS: EssentialsX persisted the credited Vault balance to userdata after shutdown.');
   log('PASS: Vault provider, payout limit, tax, multiplier, balance deposit, disabled toggle, and durable ledger.');
 }
 
