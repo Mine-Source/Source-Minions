@@ -245,6 +245,16 @@ async function runFirstBoot() {
   const minionMatch = playerYaml.match(/^  ([0-9a-f-]{36}):\s*$/m);
   if (!minionMatch) throw new Error('Could not find the persisted minion UUID after clean shutdown');
   persistedMinionId = minionMatch[1];
+
+  // Seed a valid, durable overflow queue to verify DROP recovery after a real Paper restart.
+  const stagedDropYaml = playerYaml.replace(
+    '    full-policy: STOP\\n',
+    '    full-policy: DROP\\n    pending-drops:\\n      COBBLESTONE: 3\\n');
+  if (stagedDropYaml === playerYaml) {
+    throw new Error('Could not stage persisted DROP overflow for restart validation');
+  }
+  fs.writeFileSync(path.join(playerDir, files[0]), stagedDropYaml);
+  log('Staged three pending cobblestone items to verify DROP delivery after restart.');
   if (!fs.existsSync(path.join(dir, 'plugins', 'SourceMinions', 'data', 'secret.key'))) {
     throw new Error('SourceMinions signing key was not created');
   }
@@ -320,6 +330,13 @@ async function runRestartBoot() {
   if (!/swift_gear/.test(finalYaml) || !/resource_optimizer/.test(finalYaml)) {
     throw new Error('Balanced efficiency preset upgrades were not persisted');
   }
+  if (!/pending-drops:3/.test(finalYaml)) {
+    throw new Error('Persisted DROP overflow was not acknowledged after the minion chunk loaded');
+  }
+  if (/pending-drops:\\s*\\n\\s+COBBLESTONE:/m.test(finalYaml)) {
+    throw new Error('Pending DROP overflow remained queued after its chunk loaded');
+  }
+  log('PASS: persisted DROP overflow was delivered and acknowledged after restart.');
   log('PASS: offline catch-up, disabled economy, and signed upgrade preset persisted.');
   await runFinalBoot();
 }
