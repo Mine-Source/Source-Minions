@@ -1,11 +1,11 @@
 package com.sk89q.worldguard;
 
-import com.sk89q.worldguard.platform.Platform;
+import com.sk89q.worldguard.internal.platform.WorldGuardPlatform;
 
 public final class WorldGuard {
     private static final WorldGuard INSTANCE = new WorldGuard();
-    private final Platform platform = new Platform();
+    private final WorldGuardPlatform platform = new WorldGuardPlatform();
     private WorldGuard() { }
     public static WorldGuard getInstance() { return INSTANCE; }
-    public Platform getPlatform() { return platform; }
+    public WorldGuardPlatform getPlatform() { return platform; }
 }
