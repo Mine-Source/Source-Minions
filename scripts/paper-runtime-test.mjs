@@ -403,7 +403,7 @@ async function runFinalBoot() {
     .find(line => line.includes('Essentials (2.21.2)') && line.includes('Vault (1.7.3-b'));
   if (!pluginSummary) throw new Error('Vault/EssentialsX did not both load in Paper: plugin summary missing');
   log('Waiting for Vault to hook EssentialsX economy.');
-  await waitForLog(/\\[Vault\\] \\[Economy\\] Essentials Economy hooked\\./);
+  await waitForLog(/\[Vault\] \[Economy\] Essentials Economy hooked\./);
   log('PASS: Vault registered the EssentialsX economy provider.');
 
   const { client, messages } = await connectBot();
