@@ -26,6 +26,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.permissions.PermissionAttachment;
 
 import java.util.UUID;
 
@@ -119,6 +120,8 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         final int baseX = 128;
         final int baseZ = 128;
         final int y = 90;
+        PermissionAttachment bypass = owner.addAttachment(this);
+        bypass.setPermission("sourceminions.bypass.limit", true);
         long started = System.nanoTime();
         try {
             int minChunk = (baseX - 2) >> 4;
@@ -164,6 +167,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                     if (!source.minions().delete(benchmarkMinion, false)) clean = false;
                 }
                 for (int[] chunk : ticketChunks) world.removePluginChunkTicket(chunk[0], chunk[1], this);
+                bypass.remove();
                 if (producing < count || !clean) {
                     getLogger().severe("PAPER_QA_FAIL scale benchmark: placed=" + created.size()
                             + " producing=" + producing + " cleanup=" + clean);
@@ -176,6 +180,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         } catch (Throwable error) {
             for (Minion benchmarkMinion : created) source.minions().delete(benchmarkMinion, false);
             for (int[] chunk : ticketChunks) world.removePluginChunkTicket(chunk[0], chunk[1], this);
+            bypass.remove();
             getLogger().severe("PAPER_QA_FAIL scale benchmark: " + error);
             error.printStackTrace();
         }
