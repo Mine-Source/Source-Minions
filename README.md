@@ -3,7 +3,7 @@
 Sistema avanzado de minions para **Paper / Spigot 1.21+** (Java 21). Plugin independiente: no necesita
 ningún otro plugin ni base de datos externa, ni NMS.
 
-> Estado: la rama sigue en desarrollo. El checkpoint de código `401ae19` compiló correctamente en CI #400 (JDK 21 + artifact). Incluye B2, economía Vault, protecciones WorldGuard/GriefPrevention/BentoBox/SuperiorSkyblock2/Lands, controles administrativos y las correcciones recientes de eventos de bloques, chunks no cargados y persistencia de `placedMask`. No se han ejecutado pruebas en servidor ni benchmarks. Ver `PROGRESS.md`.
+> Estado: desarrollo avanzado; todavía no es una versión estable certificada. El build JDK 21 y la prueba automatizada en un servidor Paper 1.21.4 real pasan en el checkpoint `97bdf16`. La prueba cubre colocación, producción, guardado/reinicio, catch-up offline, presets, economía desactivada y recarga/rollback de configuración. Aún faltan pruebas con Vault y proveedores, plugins de protección/islas, entrega DROP y recuperación ante apagados abruptos, ciclo de chunks y benchmarks reproducibles. Ver `PROGRESS.md` y `docs/IMPLEMENTATION_PLAN.md`.
 
 ## Funciones
 
@@ -71,6 +71,6 @@ El proyecto usa versiones semánticas y publica versiones estables únicamente m
 ## Limitaciones conocidas
 
 - Los objetos de minion **recién fabricados** (sin vincular) son intercambiables por diseño; al colocarlos se crea el registro. Los objetos obtenidos al recoger un minion están vinculados a él y solo el más reciente es válido.
-- La política «Soltar» (DROP) no se aplica en simulación offline (los excedentes se descartan).
+- La simulación offline no modifica el mundo ni genera entidades de ítems mientras el chunk está descargado; los excedentes configurados para DROP quedan en la cola persistente y se entregan cuando el chunk vuelve a estar cargado. La recuperación ante apagados abruptos y los fallos parciales de spawn requieren pruebas adicionales.
 - La simulación offline solo produce si la última comprobación real del área fue válida; nunca modifica el mundo.
 - Los nombres de objetos se generan en el idioma por defecto del servidor.
