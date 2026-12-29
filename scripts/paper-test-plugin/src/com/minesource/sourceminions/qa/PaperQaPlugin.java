@@ -306,7 +306,10 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
 
             // The work area straddles chunks (9,9) and (10,10). Remove all plugin tickets
             // for the diagonal chunk, then request an asynchronous Paper/Bukkit unload.
-            world.removePluginChunkTickets(unloadedCx, unloadedCz);
+            for (org.bukkit.plugin.Plugin ticketOwner
+                    : new java.util.HashSet<>(world.getPluginChunkTickets(unloadedCx, unloadedCz))) {
+                world.removePluginChunkTicket(unloadedCx, unloadedCz, ticketOwner);
+            }
             boolean requested = world.unloadChunkRequest(unloadedCx, unloadedCz);
             if (!requested && !world.unloadChunk(unloadedCx, unloadedCz, true)) {
                 throw new IllegalStateException("Paper rejected both unload request and immediate chunk unload");
