@@ -37,18 +37,18 @@ jobs:
       - name: Install Minecraft test client
         run: npm install --no-save mineflayer@4
 
-      - name: Download official Paper 1.21.4 stable build
+      - name: Download official Paper 1.21.8 stable build
         shell: bash
         run: |
           python3 - <<'PY'
           import hashlib, json, pathlib, urllib.request
           ua = "MineSource-SourceMinions-RuntimeTest/1.0 (https://github.com/Mine-Source/Source-Minions)"
-          endpoint = "https://fill.papermc.io/v3/projects/paper/versions/1.21.4/builds?channel=STABLE&limit=1"
+          endpoint = "https://fill.papermc.io/v3/projects/paper/versions/1.21.8/builds?channel=STABLE&limit=1"
           request = urllib.request.Request(endpoint, headers={"User-Agent": ua})
           with urllib.request.urlopen(request, timeout=30) as response:
               builds = json.load(response)
           if not builds:
-              raise SystemExit("Paper 1.21.4 has no stable build available")
+              raise SystemExit("Paper 1.21.8 has no stable build available")
           build = builds[0]
           download = build["downloads"]["server:default"]
           request = urllib.request.Request(download["url"], headers={"User-Agent": ua})
@@ -60,9 +60,9 @@ jobs:
               raise SystemExit(f"Paper SHA-256 mismatch: {actual} != {expected}")
           pathlib.Path("paper.jar").write_bytes(jar)
           pathlib.Path("paper-build.txt").write_text(
-              f"Paper 1.21.4 build {build['id']}\\nSHA-256 {actual}\\n"
+              f"Paper 1.21.8 build {build['id']}\\nSHA-256 {actual}\\n"
           )
-          print(f"Downloaded verified Paper 1.21.4 build {build['id']} ({len(jar)} bytes)")
+          print(f"Downloaded verified Paper 1.21.8 build {build['id']} ({len(jar)} bytes)")
           PY
 
       - name: Download pinned Vault and EssentialsX economy test plugins
