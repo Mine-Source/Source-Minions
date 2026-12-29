@@ -97,46 +97,83 @@ public final class PaperQaPlugin extends JavaPlugin {
     }
 
     private void testProtection(SourceMinionsPlugin source, Minion minion) throws ReflectiveOperationException {
-        org.bukkit.plugin.Plugin dependency = Bukkit.getPluginManager().getPlugin("GriefPrevention");
-        if (dependency == null || !dependency.isEnabled()) {
-            throw new IllegalStateException("GriefPrevention contract fixture is not enabled");
-        }
-        Class<?> api = Class.forName("me.ryanhamshire.GriefPrevention.GriefPrevention", true,
-                dependency.getClass().getClassLoader());
-        java.lang.reflect.Field denyBuild = api.getField("denyBuild");
-        java.lang.reflect.Field denyContainer = api.getField("denyContainer");
         Player owner = Bukkit.getPlayer(minion.owner);
         World world = source.minions().world(minion);
         if (owner == null || world == null) throw new IllegalStateException("Protection test owner/world unavailable");
         Block workBlock = world.getBlockAt(minion.x, minion.y, minion.z);
-
-        if (!source.protection().canBuild(owner, workBlock)) {
-            throw new IllegalStateException("GriefPrevention allowed-path check unexpectedly denied build");
-        }
-        denyBuild.setBoolean(null, true);
-        if (source.protection().canBuild(owner, workBlock)) {
-            throw new IllegalStateException("GriefPrevention build denial was not enforced");
-        }
-        minion.invalidate();
-        if (source.protection().canWork(minion)) {
-            throw new IllegalStateException("GriefPrevention work-area denial was not enforced");
-        }
-
-        denyBuild.setBoolean(null, false);
-        denyContainer.setBoolean(null, true);
         Block container = world.getBlockAt(minion.x + 32, minion.y, minion.z);
-        if (source.protection().canAccessContainer(minion, container)) {
-            throw new IllegalStateException("GriefPrevention container denial was not enforced");
+        String[][] fixtures = {
+                {"WorldGuard", "com.sk89q.worldguard.bukkit.WorldGuardPlugin", "denyBuild", "denyBuild", "denyChest"},
+                {"GriefPrevention", "me.ryanhamshire.GriefPrevention.GriefPrevention", "denyBuild", "denyBuild", "denyContainer"},
+                {"BentoBox", "world.bentobox.bentobox.BentoBox", "denyPlace", "denyBreak", "denyContainer"},
+                {"SuperiorSkyblock2", "com.bgsoftware.superiorskyblock.api.SuperiorSkyblockAPI", "denyBuild", "denyBreak", "denyChest"},
+                {"Lands", "me.angeschossen.lands.api.LandsIntegration", "denyPlace", "denyBreak", "denyContainer"}
+        };
+
+        for (String[] fixture : fixtures) {
+            String pluginName = fixture[0];
+            String apiClass = fixture[1];
+            org.bukkit.plugin.Plugin dependency = Bukkit.getPluginManager().getPlugin(pluginName);
+            if (dependency == null || !dependency.isEnabled()) {
+                throw new IllegalStateException(pluginName + " API contract fixture is not enabled");
+            }
+            source.protection().reload();
+            minion.invalidate();
+            if (!source.protection().canBuild(owner, workBlock)
+                    || !source.protection().canWork(minion)
+                    || !source.protection().canAccessContainer(minion, container)) {
+                throw new IllegalStateException(pluginName + " allow-path API contract failed");
+            }
+
+            setStaticBoolean(pluginName, apiClass, fixture[2], true);
+            if (source.protection().canBuild(owner, workBlock)) {
+                throw new IllegalStateException(pluginName + " build/place denial was not enforced");
+            }
+            setStaticBoolean(pluginName, apiClass, fixture[2], false);
+
+            setStaticBoolean(pluginName, apiClass, fixture[3], true);
+            minion.invalidate();
+            if (source.protection().canWork(minion)) {
+                throw new IllegalStateException(pluginName + " work-area denial was not enforced");
+            }
+            setStaticBoolean(pluginName, apiClass, fixture[3], false);
+
+            setStaticBoolean(pluginName, apiClass, fixture[4], true);
+            if (source.protection().canAccessContainer(minion, container)) {
+                throw new IllegalStateException(pluginName + " container denial was not enforced");
+            }
+            setStaticBoolean(pluginName, apiClass, fixture[4], false);
+
+            source.protection().reload();
+            minion.invalidate();
+            if (!source.protection().canBuild(owner, workBlock)
+                    || !source.protection().canWork(minion)
+                    || !source.protection().canAccessContainer(minion, container)) {
+                throw new IllegalStateException(pluginName + " permission recovery after reset failed");
+            }
+            getLogger().info("PAPER_QA_PROTECTION_ADAPTER_PASS plugin=" + pluginName
+                    + " build-allow-deny=true work-allow-deny=true container-allow-deny=true");
         }
 
-        denyContainer.setBoolean(null, false);
-        minion.invalidate();
-        source.protection().reload();
-        if (!source.protection().canWork(minion)) {
-            throw new IllegalStateException("GriefPrevention allowed-path recovery failed after permissions reset");
+        ProtectionService.IslandLookup island = source.protection().islandAt(
+                new Location(world, minion.x, minion.y, minion.z));
+        if (island.failed() || island.key() == null || !island.key().startsWith("bentobox:")) {
+            throw new IllegalStateException("BentoBox island identity lookup contract failed: " + island);
         }
-        getLogger().info("PAPER_QA_PROTECTION_PASS griefprevention-build-allow=true build-deny=true work-deny=true container-deny=true recovery=true");
+        getLogger().info("PAPER_QA_PROTECTION_PASS adapters=5 island-lookup=true fail-closed-contracts=true");
     }
+
+    private static void setStaticBoolean(String pluginName, String className, String fieldName, boolean value)
+            throws ReflectiveOperationException {
+        org.bukkit.plugin.Plugin dependency = Bukkit.getPluginManager().getPlugin(pluginName);
+        if (dependency == null || !dependency.isEnabled()) {
+            throw new IllegalStateException(pluginName + " is not enabled");
+        }
+        Class<?> api = Class.forName(className, true, dependency.getClass().getClassLoader());
+        java.lang.reflect.Field field = api.getField(fieldName);
+        field.setBoolean(null, value);
+    }
+
 
     private void testLogistics(SourceMinionsPlugin source, Minion minion) {
         Player owner = Bukkit.getPlayer(minion.owner);
