@@ -16,3 +16,12 @@ javac -encoding UTF-8 -source 21 -target 21 -cp "$classpath" \
 
 cp scripts/paper-test-plugin/plugin.yml "$qa_dir/classes/plugin.yml"
 jar --create --file target/SourceMinionsPaperQA.jar -C "$qa_dir/classes" .
+
+fake_dir="target/fake-griefprevention"
+rm -rf "$fake_dir"
+mkdir -p "$fake_dir/classes"
+javac -encoding UTF-8 -source 21 -target 21 -cp "$classpath" \
+  -d "$fake_dir/classes" \
+  scripts/fake-griefprevention/src/me/ryanhamshire/GriefPrevention/*.java
+cp scripts/fake-griefprevention/plugin.yml "$fake_dir/classes/plugin.yml"
+jar --create --file target/FakeGriefPrevention.jar -C "$fake_dir/classes" .
