@@ -294,14 +294,42 @@ async function runFirstBoot() {
   persistedMinionId = minionMatch[1];
 
   // Seed a valid, durable overflow queue to verify DROP recovery after a real Paper restart.
-  const stagedDropYaml = playerYaml.replace(
-    '    full-policy: STOP\n',
-    '    full-policy: DROP\n    pending-drops:\n      COBBLESTONE: 3\n');
-  if (stagedDropYaml === playerYaml) {
-    throw new Error('Could not stage persisted DROP overflow for restart validation');
+  let stagedDropYaml = playerYaml.replace(
+    '    full-policy: STOP\\n',
+    '    full-policy: DROP\\n');
+  const vaultStart = stagedDropYaml.indexOf('    vault:');
+  if (vaultStart < 0) throw new Error('Could not find the persisted minion vault to stage overflow');
+  const fullVaultBlock = [
+    '    vault:',
+    '      size: 4',
+    '      items:',
+    "        '0':",
+    '          ==: org.bukkit.inventory.ItemStack',
+    '          v: 4189',
+    '          type: COBBLESTONE',
+    '          amount: 64',
+    "        '1':",
+    '          ==: org.bukkit.inventory.ItemStack',
+    '          v: 4189',
+    '          type: COBBLESTONE',
+    '          amount: 64',
+    "        '2':",
+    '          ==: org.bukkit.inventory.ItemStack',
+    '          v: 4189',
+    '          type: COBBLESTONE',
+    '          amount: 64',
+    "        '3':",
+    '          ==: org.bukkit.inventory.ItemStack',
+    '          v: 4189',
+    '          type: COBBLESTONE',
+    '          amount: 64'
+  ].join('\\n');
+  stagedDropYaml = stagedDropYaml.slice(0, vaultStart) + fullVaultBlock + '\\n';
+  if (!/full-policy: DROP/.test(stagedDropYaml) || (stagedDropYaml.match(/amount: 64/g) || []).length !== 4) {
+    throw new Error('Could not stage four full cobblestone stacks with DROP overflow policy');
   }
   fs.writeFileSync(path.join(playerDir, files[0]), stagedDropYaml);
-  log('Staged three pending cobblestone items to verify DROP delivery after restart.');
+  log('Staged a full four-slot cobblestone vault with DROP policy; offline catch-up must create and deliver overflow.');
   if (!fs.existsSync(path.join(dir, 'plugins', 'SourceMinions', 'data', 'secret.key'))) {
     throw new Error('SourceMinions signing key was not created');
   }
@@ -381,8 +409,12 @@ async function runRestartBoot() {
   if (!/(?:type: COBBLESTONE|id: minecraft:cobblestone)/.test(finalYaml)) {
     throw new Error('Vault-unavailable sale path did not preserve the minion storage contents');
   }
-  if (!/pending-drops:3/.test(finalYaml)) {
-    throw new Error('Persisted DROP overflow was not acknowledged after the minion chunk loaded');
+  const fullCobbleStacks = (finalYaml.match(/type: COBBLESTONE\\s*\\n\\s*amount: 64/g) || []).length;
+  if (fullCobbleStacks !== 4) {
+    throw new Error(`Offline DROP overflow altered the four full storage stacks: found ${fullCobbleStacks}`);
+  }
+  if (!/pending-drops:[1-9][0-9]*/.test(finalYaml)) {
+    throw new Error('Real offline production did not create and acknowledge DROP overflow after the minion chunk loaded');
   }
   if (/pending-drops:\s*\n\s+COBBLESTONE:/m.test(finalYaml)) {
     throw new Error('Pending DROP overflow remained queued after its chunk loaded');
