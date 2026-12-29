@@ -138,6 +138,16 @@ async function waitForInventory(client, predicate, timeoutMs = 20000) {
   throw new Error('Timed out waiting for SourceMinions item in player inventory');
 }
 
+async function waitForMessage(messages, fromIndex, predicate, timeoutMs = 5000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const message = messages.slice(fromIndex).find(value => predicate.test(value));
+    if (message) return message;
+    await wait(100);
+  }
+  return null;
+}
+
 function installEconomyProvider() {
   const vault = path.join(depsDir, 'Vault.jar');
   const essentials = path.join(depsDir, 'EssentialsX-2.21.2.jar');
@@ -480,8 +490,9 @@ async function runFinalBoot() {
   log('Testing max-payout-per-sale rejection.');
   const limitStart = messages.length;
   client.chat(`/minions sell ${persistedMinionId}`);
-  await wait(900);
-  if (!messages.slice(limitStart).some(m => /payout exceeds the configured limit/i.test(m))) {
+  const limitMessage = await waitForMessage(messages, limitStart,
+    m => /payout exceeds the configured limit/i.test(m), 5000);
+  if (!limitMessage) {
     throw new Error('Vault sale did not reject a payout above max-payout-per-sale');
   }
 
@@ -494,8 +505,8 @@ async function runFinalBoot() {
   log('Testing successful Vault sale and tax/multiplier calculation.');
   const saleStart = messages.length;
   client.chat(`/minions sell ${persistedMinionId}`);
-  await wait(1200);
-  const saleMessage = messages.slice(saleStart).find(m => /Sold [1-9][0-9]* items\./i.test(m));
+  const saleMessage = await waitForMessage(messages, saleStart,
+    m => /Sold [1-9][0-9]* items\./i.test(m), 5000);
   if (!saleMessage) throw new Error('Vault economy provider did not complete a successful minion sale');
 
   log('Verifying EssentialsX balance after the Vault deposit.');
