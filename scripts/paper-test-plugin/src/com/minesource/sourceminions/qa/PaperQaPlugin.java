@@ -310,6 +310,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
 
             // The work area straddles chunks (9,9) and (10,10). Remove all plugin tickets
             // for the diagonal chunk, then request an asynchronous Paper/Bukkit unload.
+            final Minion testMinion = candidate;
             Bukkit.getScheduler().runTaskLater(this, () -> {
             try {
             for (org.bukkit.plugin.Plugin ticketOwner
@@ -321,7 +322,6 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 throw new IllegalStateException("Paper rejected both unload request and immediate chunk unload");
             }
 
-            Minion testMinion = candidate;
             Bukkit.getScheduler().runTaskLater(this, () -> {
                 try {
                     if (world.isChunkLoaded(unloadedCx, unloadedCz)) {
