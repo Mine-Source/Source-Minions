@@ -389,7 +389,7 @@ async function runFinalBoot() {
   await waitForLog(/SourceMinions ready:/);
   consoleCommand('plugins');
   await wait(1200);
-  const pluginList = logBuffer.split('\n').filter(line => /Plugins \\(\\d+\\)/i.test(line)).pop() || '';
+  const pluginList = logBuffer.split(String.fromCharCode(10)).filter(line => line.includes('Plugins (')).pop() || '';
   if (!/Vault/i.test(pluginList) || !/Essentials/i.test(pluginList)) {
     throw new Error(`Vault/EssentialsX did not both load in Paper: ${pluginList}`);
   }
