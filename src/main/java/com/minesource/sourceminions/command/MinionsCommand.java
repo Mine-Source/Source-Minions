@@ -470,7 +470,13 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
             if (m == null) {
                 return;
             }
-            plugin.minions().delete(m, true);
+            if (!plugin.minions().delete(m, true)) {
+                String key = !m.pendingDrops.isEmpty()
+                        ? (m.placed ? "cmd.remove-pending-drops" : "cmd.remove-pending-stored")
+                        : "cmd.remove-area-unloaded";
+                plugin.lang().send(s, key);
+                return;
+            }
             plugin.lang().send(s, "cmd.remove-deleted", "id", shortId(m));
             return;
         }
