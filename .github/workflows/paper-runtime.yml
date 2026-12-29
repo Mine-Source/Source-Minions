@@ -65,6 +65,70 @@ jobs:
           print(f"Downloaded verified Paper 1.21.4 build {build['id']} ({len(jar)} bytes)")
           PY
 
+      - name: Download pinned Vault and EssentialsX economy test plugins
+        shell: bash
+        run: |
+          mkdir -p .paper-test-deps
+          curl -fsSL https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar -o .paper-test-deps/Vault.jar
+          curl -fsSL https://github.com/EssentialsX/Essentials/releases/download/2.21.2/EssentialsX-2.21.2.jar -o .paper-test-deps/EssentialsX-2.21.2.jar
+          echo "0b759026f02f3c547c32886f3666db3c1f94cff73e141ae5648313fd0d0bdfc6  .paper-test-deps/EssentialsX-2.21.2.jar" | sha256sum -c -
+          unzip -p .paper-test-deps/Vault.jar plugin.yml | grep -qE '^name: Vault
+      - name: Upload Paper logs and test data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sourceminions-paper-runtime-${{ github.run_number }}
+          path: |
+            .paper-test/server.log
+            .paper-test/test.log
+            .paper-test/plugins/SourceMinions/data/players/*.yml
+            paper-build.txt
+          if-no-files-found: warn
+          include-hidden-files: true
+
+          unzip -p .paper-test-deps/Vault.jar plugin.yml | grep -qE '^version: 1\\.7\\.3
+      - name: Upload Paper logs and test data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sourceminions-paper-runtime-${{ github.run_number }}
+          path: |
+            .paper-test/server.log
+            .paper-test/test.log
+            .paper-test/plugins/SourceMinions/data/players/*.yml
+            paper-build.txt
+          if-no-files-found: warn
+          include-hidden-files: true
+
+          unzip -p .paper-test-deps/EssentialsX-2.21.2.jar plugin.yml | grep -qE '^name: Essentials
+      - name: Upload Paper logs and test data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sourceminions-paper-runtime-${{ github.run_number }}
+          path: |
+            .paper-test/server.log
+            .paper-test/test.log
+            .paper-test/plugins/SourceMinions/data/players/*.yml
+            paper-build.txt
+          if-no-files-found: warn
+          include-hidden-files: true
+
+          unzip -p .paper-test-deps/EssentialsX-2.21.2.jar plugin.yml | grep -qE '^version: 2\\.21\\.2
+      - name: Upload Paper logs and test data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sourceminions-paper-runtime-${{ github.run_number }}
+          path: |
+            .paper-test/server.log
+            .paper-test/test.log
+            .paper-test/plugins/SourceMinions/data/players/*.yml
+            paper-build.txt
+          if-no-files-found: warn
+          include-hidden-files: true
+
+
       - name: Run real Paper server integration smoke tests
         run: node scripts/paper-runtime-test.mjs
 
