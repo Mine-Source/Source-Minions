@@ -171,8 +171,8 @@ public final class PaperQaPlugin extends JavaPlugin {
                 world.loadChunk(cx, cz);
                 if (!world.isChunkLoaded(cx, cz)) throw new IllegalStateException("Could not reload linked-container chunk");
                 int resumed = source.logistics().transfer(minion, 30);
-                inventory = ((Container) world.getBlockAt(x, y, z).getState()).getInventory();
-                if (resumed != 30 || count(inventory, Material.COBBLESTONE) != 130
+                Inventory resumedInventory = ((Container) world.getBlockAt(x, y, z).getState()).getInventory();
+                if (resumed != 30 || count(resumedInventory, Material.COBBLESTONE) != 130
                         || minion.vault.count(Material.COBBLESTONE) != 0
                         || minion.vault.count(Material.DIAMOND) != 20) {
                     throw new IllegalStateException("Container transfer did not resume safely after chunk reload");
