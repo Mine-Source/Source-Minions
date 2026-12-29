@@ -409,7 +409,7 @@ async function runRestartBoot() {
   if (!/(?:type: COBBLESTONE|id: minecraft:cobblestone)/.test(finalYaml)) {
     throw new Error('Vault-unavailable sale path did not preserve the minion storage contents');
   }
-  const fullCobbleStacks = (finalYaml.match(/type: COBBLESTONE\s*\n\s*amount: 64/g) || []).length;
+  const fullCobbleStacks = (finalYaml.match(/(?:type: COBBLESTONE\s*\n\s*amount: 64|id: minecraft:cobblestone\s*\n\s*count: 64)/g) || []).length;
   if (fullCobbleStacks !== 4) {
     throw new Error(`Offline DROP overflow altered the four full storage stacks: found ${fullCobbleStacks}`);
   }
