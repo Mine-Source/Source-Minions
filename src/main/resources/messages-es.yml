@@ -749,6 +749,9 @@
   "give-unknown-id": "&cId desconocido: &f{id}"
   "remove-look": "&cMira directamente a un minion (hasta 6 bloques)."
   "remove-deleted": "&aMinion &f{id}&a eliminado definitivamente."
+  "remove-pending-drops": "&eQuedan excedentes DROP pendientes. Mantén cargada toda el área de trabajo hasta que termine la entrega y vuelve a intentarlo."
+  "remove-pending-stored": "&eEste minion guardado aún tiene objetos DROP pendientes. Vuelve a colocarlo y espera a que se entreguen antes de eliminarlo."
+  "remove-area-unloaded": "&eNo se puede eliminar un minion colocado hasta que todos los chunks de su área estén cargados; así se evitan bloques huérfanos."
   "admin-info":
   - "&bSourceMinions &f{version}"
   - "&7Tipos: &f{types}&7, minions: &f{minions} &7(colocados: &f{placed}&7)"
