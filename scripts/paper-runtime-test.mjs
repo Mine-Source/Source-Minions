@@ -141,7 +141,8 @@ async function waitForInventory(client, predicate, timeoutMs = 20000) {
 async function waitForMessage(messages, fromIndex, predicate, timeoutMs = 5000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
-    const message = messages.slice(fromIndex).find(value => predicate.test(value));
+    const matches = typeof predicate === 'function' ? predicate : value => predicate.test(value);
+    const message = messages.slice(fromIndex).find(matches);
     if (message) return message;
     await wait(100);
   }
