@@ -96,7 +96,7 @@ function connectBot() {
       port: 25565,
       username: 'SourceMinionsQA',
       auth: 'offline',
-      version: '1.21.4'
+      version: '1.21.8'
     });
     const messages = [];
     const timer = setTimeout(() => {
@@ -389,7 +389,11 @@ async function runFinalBoot() {
   await waitForLog(/SourceMinions ready:/);
   consoleCommand('plugins');
   await wait(1200);
-  const pluginList = logBuffer.split(String.fromCharCode(10)).filter(line => line.includes('Plugins (')).pop() || '';
+  const pluginSummary = logBuffer.split(String.fromCharCode(10))
+    .find(line => line.includes('Essentials (2.21.2)') && line.includes('Vault (1.7.3-b'));
+  if (!pluginSummary) throw new Error('Vault/EssentialsX did not both load in Paper: plugin summary missing');
+  await waitForLog(/\\[Vault\\] \\[Economy\\] Essentials Economy hooked\\./);
+
   if (!/Vault/i.test(pluginList) || !/Essentials/i.test(pluginList)) {
     throw new Error(`Vault/EssentialsX did not both load in Paper: ${pluginList}`);
   }
@@ -471,7 +475,7 @@ async function runFinalBoot() {
 }
 
 try {
-  log('Starting isolated Paper 1.21.4 runtime validation for SourceMinions.');
+  log('Starting isolated Paper 1.21.8 runtime validation for SourceMinions.');
   await runFirstBoot();
   await runRestartBoot();
   log('PAPER_RUNTIME_RESULT=PASS');
