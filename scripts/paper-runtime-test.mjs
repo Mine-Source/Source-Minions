@@ -244,7 +244,7 @@ async function runFirstBoot() {
   await wait(1200);
   client.chat('/gamemode creative');
   await wait(800);
-  client.chat('/tp 256 100 256');
+  client.chat('/tp 1024 100 1024');
   await wait(2000);
 
   client.chat('/minions version');
@@ -303,7 +303,7 @@ async function runFirstBoot() {
   await wait(1500);
 
   // Force a real chunk unload/reload while the owner is online but far away.
-  client.chat('/tp 1024 100 1024');
+  client.chat('/tp 2048 100 2048');
   await wait(3000);
   consoleCommand('paperqa chunk first');
   await waitForLog(/PAPER_QA_CHUNK_UNLOADED|PAPER_QA_FAIL/, 15000);
@@ -312,7 +312,7 @@ async function runFirstBoot() {
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Paper QA chunk-reload helper reported a failure');
   await waitForLog(/PAPER_QA_CHUNK_WORK_RESUMED|PAPER_QA_FAIL/, 60000);
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Minion did not resume after its chunk reloaded');
-  client.chat('/tp 256 100 256');
+  client.chat('/tp 1024 100 1024');
   await wait(1200);
 
   client.quit();
