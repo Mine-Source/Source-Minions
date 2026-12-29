@@ -3,9 +3,9 @@
 > Estado vigente: 2026-12-29. La sección Validación resume las pruebas reales más recientes; las notas antiguas conservan el historial de desarrollo y no describen el estado actual.
 
 ## Hecho (escrito y revisado estáticamente)
-- Todo el código fuente, configuraciones (9 archivos), recetas, comandos, listeners, GUI (18 menús), mensajes ES/EN.
+- Todo el código fuente, configuraciones (10 archivos), recetas, comandos, listeners, GUI (18 menús), mensajes ES/EN.
 - Revisión estática: claves de mensajes (todas las claves usadas existen en ambos idiomas), imports, firmas.
-- Workflow de GitHub Actions para compilar y publicar el JAR.
+- Workflow de GitHub Actions para compilar/subir artefactos; las releases estables se publican solo tras la validación Paper.
 
 ## Validación
 
@@ -202,7 +202,8 @@ El Bloque 3 de pruebas avanzadas queda cerrado para los escenarios automatizados
 
 ## Cierre del Bloque 1 — auditoría documental y pipeline (2026-12-29)
 
-- Se contrastaron README, CHANGELOG, PROGRESS, POM, plugin.yml y los workflows de build/runtime en `work/update-system-v1`.
+- Se contrastaron README, CHANGELOG, PROGRESS, POM, plugin.yml, arquitectura, los 10 YAML de recursos y los workflows de build/runtime en `work/update-system-v1`.
+- La configuración contiene 48 tipos, seis plantillas de categoría, 11 niveles por tabla de demora/almacenamiento y 10 costes de mejora de tier; los 10 YAML esperados están presentes. La comparación de idiomas no encontró claves españolas ausentes del inglés; las entradas `items.*` adicionales en inglés son overrides opcionales documentados, no claves obligatorias.
 - Se alinearon README, CHANGELOG y el resumen vigente de PROGRESS con la evidencia real más reciente: build #52538037401 y Paper runtime #52538037241. Se separaron expresamente los contratos con fixtures de las pruebas con distribuciones reales y el ciclo de eventos de la descarga física de chunks.
 - Hallazgo de proceso corregido: antes, `.github/workflows/build.yml` publicaba un GitHub Release al recibir cualquier tag semántico coincidente con Maven, lo que permitía saltarse la validación Paper del workflow `paper-runtime.yml`. El build workflow queda limitado a compilar/subir artefactos; la publicación estable queda reservada al workflow Paper tras superar la matriz runtime en `release/**`.
 - La suite Paper dejó de ejecutarse automáticamente en cada push de desarrollo: `paper-runtime.yml` se activa por push en `release/**` o por `workflow_dispatch`. Así se reserva la validación de servidor para el cierre de código o una ejecución manual intencional; el build JDK 21 continúa en cada push.
