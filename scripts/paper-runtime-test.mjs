@@ -394,9 +394,6 @@ async function runFinalBoot() {
   if (!pluginSummary) throw new Error('Vault/EssentialsX did not both load in Paper: plugin summary missing');
   await waitForLog(/\\[Vault\\] \\[Economy\\] Essentials Economy hooked\\./);
 
-  if (!/Vault/i.test(pluginList) || !/Essentials/i.test(pluginList)) {
-    throw new Error(`Vault/EssentialsX did not both load in Paper: ${pluginList}`);
-  }
   const { client, messages } = await connectBot();
   bot = client;
   await wait(800);
