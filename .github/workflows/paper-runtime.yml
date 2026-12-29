@@ -26,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME#release/}"
-          if [[ ! "$tag" =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
+          if [[ ! "$tag" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]; then
             echo "Invalid release branch: $GITHUB_REF_NAME"
             exit 1
           fi
@@ -85,7 +85,7 @@ jobs:
               raise SystemExit(f"Paper SHA-256 mismatch: {actual} != {expected}")
           pathlib.Path("paper.jar").write_bytes(jar)
           pathlib.Path("paper-build.txt").write_text(
-              f"Paper 1.21.8 build {build['id']}\\nSHA-256 {actual}\\n"
+              f"Paper 1.21.8 build {build['id']}" + chr(10) + f"SHA-256 {actual}" + chr(10)
           )
           print(f"Downloaded verified Paper 1.21.8 build {build['id']} ({len(jar)} bytes)")
           PY
