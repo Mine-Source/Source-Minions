@@ -326,7 +326,7 @@ async function runFirstBoot() {
   ].join('\n');
   stagedDropYaml = stagedDropYaml.slice(0, vaultStart) + fullVaultBlock + '\n';
   // A malformed persisted depot size must be clamped, not used for an unbounded array allocation.
-  const oversizedDepot = stagedDropYaml.replace(/^(depot:\\n\\s+size:)\\s+\\d+/m, '$1 2147483647');
+  const oversizedDepot = stagedDropYaml.replace(/^(depot:\n\s+size:)\s+\d+/m, '$1 2147483647');
   if (oversizedDepot === stagedDropYaml) {
     throw new Error('Could not stage oversized persisted depot size for recovery regression test');
   }
