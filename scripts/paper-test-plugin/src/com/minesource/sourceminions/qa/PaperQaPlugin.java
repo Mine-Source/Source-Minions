@@ -304,38 +304,56 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
             }
             long originalMask = candidate.placedMask;
 
-            // The work area straddles chunks (9,9) and (10,10). Remove the plugin's
-            // ticket for the diagonal chunk so pickup must observe it as unloaded.
-            world.removePluginChunkTicket(unloadedCx, unloadedCz, source);
-            if (!world.unloadChunk(unloadedCx, unloadedCz, true)
-                    || world.isChunkLoaded(unloadedCx, unloadedCz)) {
-                throw new IllegalStateException("Could not unload the diagonal work-area chunk for pickup test");
+            // The work area straddles chunks (9,9) and (10,10). Remove all plugin tickets
+            // for the diagonal chunk, then request an asynchronous Paper/Bukkit unload.
+            world.removePluginChunkTickets(unloadedCx, unloadedCz);
+            boolean requested = world.unloadChunkRequest(unloadedCx, unloadedCz);
+            if (!requested && !world.unloadChunk(unloadedCx, unloadedCz, true)) {
+                throw new IllegalStateException("Paper rejected both unload request and immediate chunk unload");
             }
 
-            com.minesource.sourceminions.manager.MinionManager.PickupResult result =
-                    source.minions().pickup(owner, candidate);
-            if (result != com.minesource.sourceminions.manager.MinionManager.PickupResult.AREA_UNLOADED) {
-                throw new IllegalStateException("Pickup did not reject an unloaded work area: " + result);
-            }
-            if (!candidate.placed || candidate.placedMask != originalMask
-                    || source.minions().get(candidate.id) != candidate
-                    || world.isChunkLoaded(unloadedCx, unloadedCz)) {
-                throw new IllegalStateException("Failed pickup changed/indexed minion state or forced a chunk load");
-            }
+            Minion testMinion = candidate;
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                try {
+                    if (world.isChunkLoaded(unloadedCx, unloadedCz)) {
+                        throw new IllegalStateException("Diagonal work-area chunk remained loaded after unload request");
+                    }
+                    com.minesource.sourceminions.manager.MinionManager.PickupResult result =
+                            source.minions().pickup(owner, testMinion);
+                    if (result != com.minesource.sourceminions.manager.MinionManager.PickupResult.AREA_UNLOADED) {
+                        throw new IllegalStateException("Pickup did not reject an unloaded work area: " + result);
+                    }
+                    if (!testMinion.placed || testMinion.placedMask != originalMask
+                            || source.minions().get(testMinion.id) != testMinion
+                            || world.isChunkLoaded(unloadedCx, unloadedCz)) {
+                        throw new IllegalStateException("Failed pickup changed/indexed minion state or forced a chunk load");
+                    }
 
-            world.loadChunk(unloadedCx, unloadedCz);
-            if (!source.minions().delete(candidate, false)) {
-                throw new IllegalStateException("Could not clean up chunk-boundary pickup fixture");
-            }
-            world.getBlockAt(x, y - 1, z).setType(Material.AIR, false);
-            getLogger().info("PAPER_QA_PICKUP_UNLOADED_PASS result=AREA_UNLOADED indexed=true mask-preserved=true no-forced-load=true");
-            source.store().markDirty(owner.getUniqueId());
-        } finally {
+                    world.loadChunk(unloadedCx, unloadedCz);
+                    if (!source.minions().delete(testMinion, false)) {
+                        throw new IllegalStateException("Could not clean up chunk-boundary pickup fixture");
+                    }
+                    world.getBlockAt(x, y - 1, z).setType(Material.AIR, false);
+                    source.store().markDirty(owner.getUniqueId());
+                    getLogger().info("PAPER_QA_PICKUP_UNLOADED_PASS result=AREA_UNLOADED indexed=true mask-preserved=true no-forced-load=true");
+                } catch (Throwable error) {
+                    getLogger().severe("PAPER_QA_FAIL pickup unloaded-area test: " + error);
+                    error.printStackTrace();
+                } finally {
+                    if (testMinion.placed) {
+                        world.loadChunk(unloadedCx, unloadedCz);
+                        source.minions().delete(testMinion, false);
+                    }
+                    bypass.remove();
+                }
+            }, 5L);
+        } catch (Throwable error) {
             if (candidate != null && candidate.placed) {
                 world.loadChunk(unloadedCx, unloadedCz);
                 source.minions().delete(candidate, false);
             }
             bypass.remove();
+            throw error;
         }
     }
 
