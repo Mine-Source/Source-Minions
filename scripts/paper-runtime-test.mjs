@@ -244,8 +244,6 @@ async function runFirstBoot() {
   await wait(1200);
   client.chat('/gamemode creative');
   await wait(800);
-  client.chat('/tp 512 100 512');
-  await wait(7000);
 
   client.chat('/minions version');
   await wait(1200);
