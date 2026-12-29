@@ -1,0 +1,5 @@
+name: GriefPrevention
+version: 16.18.3-qa
+main: me.ryanhamshire.GriefPrevention.GriefPrevention
+api-version: "1.21"
+description: Isolated API contract fixture for SourceMinions Paper integration tests.
