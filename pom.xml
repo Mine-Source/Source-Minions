@@ -6,7 +6,7 @@
 
     <groupId>com.minesource</groupId>
     <artifactId>SourceMinions</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <packaging>jar</packaging>
     <name>SourceMinions</name>
     <description>Advanced minion system for Spigot/Paper by MineSource</description>
