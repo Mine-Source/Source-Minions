@@ -1,0 +1,5 @@
+name: Lands
+version: 7.0.0-qa
+main: me.angeschossen.lands.fake.LandsPlugin
+api-version: "1.21"
+description: Isolated Lands API contract fixture for SourceMinions Paper tests.
