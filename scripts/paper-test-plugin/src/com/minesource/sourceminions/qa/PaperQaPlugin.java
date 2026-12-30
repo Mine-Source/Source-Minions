@@ -270,8 +270,10 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         World world = source.minions().world(fixture);
         if (owner == null || world == null) throw new IllegalStateException("Pickup test owner/world unavailable");
 
-        final int x = 159;
-        final int z = 159;
+        // Keep the fixture well outside Paper's always-loaded spawn region. The previous
+        // 9,9 chunk can be retained by spawn chunk policy on some Paper configurations.
+        final int x = 1599;
+        final int z = 1599;
         final int y = 90;
         final int centerCx = x >> 4;
         final int centerCz = z >> 4;
@@ -284,7 +286,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         try {
             // Keep the test chunks outside the player's view distance; otherwise the
             // server immediately reloads them after the unload request.
-            owner.teleport(new org.bukkit.Location(world, 2048.5, 120.0, 2048.5));
+            owner.teleport(new org.bukkit.Location(world, 4096.5, 120.0, 4096.5));
             for (int cx = centerCx; cx <= unloadedCx; cx++) {
                 for (int cz = centerCz; cz <= unloadedCz; cz++) world.loadChunk(cx, cz);
             }
