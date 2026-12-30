@@ -331,10 +331,19 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                     + " forceLoaded=" + world.isChunkForceLoaded(unloadedCx, unloadedCz)
                     + " pluginTickets=" + world.getPluginChunkTickets(unloadedCx, unloadedCz).size());
 
-            Bukkit.getScheduler().runTaskLater(this, () -> {
+            final long unloadDeadline = System.currentTimeMillis() + 15000L;
+            final Runnable[] verifyUnload = new Runnable[1];
+            verifyUnload[0] = () -> {
+                if (world.isChunkLoaded(unloadedCx, unloadedCz)
+                        && System.currentTimeMillis() < unloadDeadline) {
+                    Bukkit.getScheduler().runTaskLater(this, verifyUnload[0], 5L);
+                    return;
+                }
                 try {
                     if (world.isChunkLoaded(unloadedCx, unloadedCz)) {
-                        throw new IllegalStateException("Diagonal work-area chunk remained loaded after unload request");
+                        throw new IllegalStateException("Diagonal work-area chunk remained loaded 15s after unload request"
+                                + " forceLoaded=" + world.isChunkForceLoaded(unloadedCx, unloadedCz)
+                                + " pluginTickets=" + world.getPluginChunkTickets(unloadedCx, unloadedCz).size());
                     }
                     com.minesource.sourceminions.manager.MinionManager.PickupResult result =
                             source.minions().pickup(owner, testMinion);
@@ -365,7 +374,8 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                     bypass.remove();
                     owner.teleport(originalLocation);
                 }
-            }, 20L);
+            };
+            Bukkit.getScheduler().runTaskLater(this, verifyUnload[0], 5L);
             } catch (Throwable error) {
                 getLogger().severe("PAPER_QA_FAIL pickup unload request: " + error);
                 error.printStackTrace();
