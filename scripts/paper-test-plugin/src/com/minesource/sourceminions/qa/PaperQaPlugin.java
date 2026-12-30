@@ -194,6 +194,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                     return;
                 }
                 source.store().markDirty(owner.getUniqueId());
+                source.store().saveSoon(owner.getUniqueId());
                 getLogger().info("PAPER_QA_BENCHMARK_PASS placed=" + count + " producing=" + producing
                         + " placement-ms-128=" + placementMs[0] + " placement-ms-256=" + placementMs[1]
                         + " placement-ms-512=" + placementMs[2] + " heap-used-mb-128=" + heapUsedMb[0]
