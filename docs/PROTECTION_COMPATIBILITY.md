@@ -20,6 +20,20 @@ SourceMinions no compila contra las APIs de protección ni las incluye en su JAR
 - La recogida del minion exige que todos los chunks de su área estén cargados. Si no lo están, no se elimina la entidad ni se borra la máscara de bloques; se informa al jugador.
 - El borrado administrativo que entrega el contenido verifica los drops y revierte los objetos ya generados si un evento cancela o modifica parcialmente la entrega. Un minion almacenado con contenido no se elimina mediante la ruta de entrega al mundo: primero debe volver a colocarse.
 
+## Evidencia runtime del Bloque 3 (2026-12-30)
+
+Paper 1.21.8 run #52738369378 ejecutó los cinco adaptadores con fixtures aislados y registró PAPER_QA_PROTECTION_PASS adapters=5 island-lookup=true fail-closed-contracts=true. Esto confirma los contratos simulados de permitir/denegar y fail-closed, no la compatibilidad runtime con las distribuciones reales.
+
+| Adaptador | Estado de evidencia |
+|---|---|
+| WorldGuard | API revisada + fixture; distribución real no certificada |
+| GriefPrevention | API revisada + fixture; distribución real no certificada |
+| BentoBox | API revisada + fixture; distribución real no certificada |
+| SuperiorSkyblock2 | API revisada + fixture; distribución real no certificada |
+| Lands | API revisada + fixture; distribución real no certificada |
+
+La matriz real de propietario/miembro/no miembro, presencia/ausencia y versiones soportadas sigue pendiente. No interpretar el marcador de fixtures como una certificación de esas combinaciones.
+
 ## Estado de certificación
 
 La inspección de firmas contra código/documentación oficial confirma los nombres y firmas de API descritos arriba. **No equivale a probar las distribuciones reales dentro de Paper.** La matriz de versiones reales, permisos de propietario/miembro/no miembro y las pruebas runtime se reservan al Bloque 3.
