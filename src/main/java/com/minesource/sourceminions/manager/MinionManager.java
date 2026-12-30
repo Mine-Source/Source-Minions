@@ -468,6 +468,11 @@ public final class MinionManager {
      * Pending DROP overflow must be delivered before the record can be discarded.
      */
     public boolean delete(Minion m, boolean dropContents) {
+        return delete(m, dropContents, true);
+    }
+
+    /** Internal/batch callers can defer the expensive player snapshot until the batch is complete. */
+    public boolean delete(Minion m, boolean dropContents, boolean saveImmediately) {
         if (m == null) return false;
         World w = world(m);
         boolean wasPlaced = m.placed;
@@ -509,7 +514,7 @@ public final class MinionManager {
         if (pd != null) {
             pd.minions.remove(m.id);
             plugin.store().markDirty(pd.uuid);
-            plugin.store().saveSoon(pd.uuid);
+            if (saveImmediately) plugin.store().saveSoon(pd.uuid);
         }
         return true;
     }
