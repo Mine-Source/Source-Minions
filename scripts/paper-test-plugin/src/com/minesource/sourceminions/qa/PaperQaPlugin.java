@@ -182,24 +182,8 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                     if (benchmarkMinion.placed && !benchmarkMinion.parked
                             && benchmarkMinion.stats.totalProduced > 0) producing++;
                 }
-                boolean clean = true;
-                for (Minion benchmarkMinion : created) {
-                    if (!source.minions().delete(benchmarkMinion, false, false)) clean = false;
-                }
-                for (int[] chunk : ticketChunks) world.removePluginChunkTicket(chunk[0], chunk[1], this);
-                bypass.remove();
-                if (producing < count || !clean) {
-                    getLogger().severe("PAPER_QA_FAIL scale benchmark: placed=" + created.size()
-                            + " producing=" + producing + " cleanup=" + clean);
-                    return;
-                }
-                source.store().markDirty(owner.getUniqueId());
-                source.store().saveSoon(owner.getUniqueId());
-                getLogger().info("PAPER_QA_BENCHMARK_PASS placed=" + count + " producing=" + producing
-                        + " placement-ms-128=" + placementMs[0] + " placement-ms-256=" + placementMs[1]
-                        + " placement-ms-512=" + placementMs[2] + " heap-used-mb-128=" + heapUsedMb[0]
-                        + " heap-used-mb-256=" + heapUsedMb[1] + " heap-used-mb-512=" + heapUsedMb[2]
-                        + " cleanup=true");
+                finishScaleBenchmark(source, owner, world, created, ticketChunks, bypass,
+                        producing, count, placementMs, heapUsedMb);
             }, 20L * 60L);
         } catch (Throwable error) {
             for (Minion benchmarkMinion : created) source.minions().delete(benchmarkMinion, false, false);
@@ -208,6 +192,41 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
             getLogger().severe("PAPER_QA_FAIL scale benchmark: " + error);
             error.printStackTrace();
         }
+    }
+
+    private void finishScaleBenchmark(SourceMinionsPlugin source, Player owner, World world,
+                                       java.util.List<Minion> created, java.util.List<int[]> ticketChunks,
+                                       PermissionAttachment bypass, int producing, int count,
+                                       long[] placementMs, long[] heapUsedMb) {
+        int[] cursor = {0};
+        boolean[] clean = {true};
+        Runnable[] batch = new Runnable[1];
+        batch[0] = () -> {
+            int end = Math.min(cursor[0] + 32, created.size());
+            while (cursor[0] < end) {
+                if (!source.minions().delete(created.get(cursor[0]), false, false)) clean[0] = false;
+                cursor[0]++;
+            }
+            if (cursor[0] < created.size()) {
+                Bukkit.getScheduler().runTaskLater(this, batch[0], 1L);
+                return;
+            }
+            for (int[] chunk : ticketChunks) world.removePluginChunkTicket(chunk[0], chunk[1], this);
+            bypass.remove();
+            if (producing < count || !clean[0]) {
+                getLogger().severe("PAPER_QA_FAIL scale benchmark: placed=" + created.size()
+                        + " producing=" + producing + " cleanup=" + clean[0]);
+                return;
+            }
+            source.store().markDirty(owner.getUniqueId());
+            source.store().saveSoon(owner.getUniqueId());
+            getLogger().info("PAPER_QA_BENCHMARK_PASS placed=" + count + " producing=" + producing
+                    + " placement-ms-128=" + placementMs[0] + " placement-ms-256=" + placementMs[1]
+                    + " placement-ms-512=" + placementMs[2] + " heap-used-mb-128=" + heapUsedMb[0]
+                    + " heap-used-mb-256=" + heapUsedMb[1] + " heap-used-mb-512=" + heapUsedMb[2]
+                    + " cleanup=true cleanup-batch=32");
+        };
+        Bukkit.getScheduler().runTask(this, batch[0]);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
