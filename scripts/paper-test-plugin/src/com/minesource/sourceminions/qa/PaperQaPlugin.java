@@ -184,7 +184,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 }
                 boolean clean = true;
                 for (Minion benchmarkMinion : created) {
-                    if (!source.minions().delete(benchmarkMinion, false)) clean = false;
+                    if (!source.minions().delete(benchmarkMinion, false, false)) clean = false;
                 }
                 for (int[] chunk : ticketChunks) world.removePluginChunkTicket(chunk[0], chunk[1], this);
                 bypass.remove();
@@ -201,7 +201,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                         + " cleanup=true");
             }, 20L * 60L);
         } catch (Throwable error) {
-            for (Minion benchmarkMinion : created) source.minions().delete(benchmarkMinion, false);
+            for (Minion benchmarkMinion : created) source.minions().delete(benchmarkMinion, false, false);
             for (int[] chunk : ticketChunks) world.removePluginChunkTicket(chunk[0], chunk[1], this);
             bypass.remove();
             getLogger().severe("PAPER_QA_FAIL scale benchmark: " + error);
