@@ -239,3 +239,10 @@ El Bloque 3 de pruebas avanzadas queda cerrado para los escenarios automatizados
 - **Validación de código:** build JDK 21 del checkpoint de código `7c33c39dc52eb50cbab936d7a82134136e0dc359`, run #52564682060, resultado `success`. El checkpoint integrado de código y documentación `fbbdaf018bb791d67e9eaee4294b1ae61332404b` también compiló correctamente en el run #52565177601 (build #616, `success`).
 - **No ejecutado en este bloque:** pruebas dentro de distribuciones reales de los cinco plugins, pruebas Paper de la recogida entre chunks, cancelación de drops de borrado administrativo, reinicios adicionales de economía e inventario. Se reservan para el Bloque 3, como validación final en servidor.
 - No se cambió `main`, no se fusionaron ramas, no se borró trabajo ni se publicó una release. La certificación de producción sigue pendiente del Bloque 3.
+
+
+## Revalidación del último checkpoint — 2026-12-30
+
+- Los workflows #52817594127 (Build JDK 21) y #52817594192 (Paper 1.21.8), ambos sobre `8929e967d672c86c5f38d2d1f4f9c9c8f2ca63ae`, permanecieron en estado `pending` con sus jobs `queued`; no generaron logs ni resultados. No se consideran evidencia de aprobación.
+- Se vuelve a solicitar una ejecución desde un nuevo checkpoint documental para desbloquear la validación automatizada. La corrección de cleanup por lotes de 32 continúa sin certificación hasta que el runtime termine y se inspeccionen sus logs/artefactos.
+- El Bloque 3 permanece abierto. No se certifica producción ni exactly-once económico; las distribuciones reales de protección y la matriz owner/member/non-member tampoco están cubiertas por los fixtures actuales.
