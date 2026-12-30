@@ -14,6 +14,10 @@ All notable changes to SourceMinions are documented here. This project follows S
 - Admin deletion now waits for pending DROP overflow to be delivered and requires the complete work area to be loaded before removing a placed minion, preventing lost overflow and orphaned work blocks.
 
 ### Validation
+- Paper 1.21.8 run #52738369378 passed the deterministic unloaded-area pickup guard, five protection adapter contract fixtures, linked-container logistics, partial DROP cancellation/recovery, and emitted PAPER_RUNTIME_RESULT=PASS. Build JDK 21 #52738369392 also passed.
+- Scale run #52566628287 passed 128/256/512 placed-and-producing minions (observed heap 489/503/531 MiB; cumulative placement 7,913/8,001/8,081 ms). The run emitted server-thread dumps during single-tick cleanup. QA cleanup was changed to batches of 32 per tick with one final player-data save; commits f8bbc36 and dec65a4 still require fresh CI/runtime validation.
+- These runs use protection API fixtures, not all five real plugin distributions. They do not certify physical chunk unloading, owner/member/non-member integration matrices, or exactly-once Vault transactions. Production certification remains open.
+
 - Added Paper restart regression scenarios for an oversized persisted depot, an upgrade-socket list above the three-slot limit, and a minion-vault item at slot 50000 outside its declared four-slot size; recovery clamps or skips only the invalid data and preserves valid contents.
 - Latest Block 3 Paper 1.21.8 run (#52538037241) passed protection-adapter contract fixtures, linked-container logistics, chunk load/unload event handling, the covered SIGKILL recovery scenario, partial DROP-spawn recovery, and a 64-minion functional benchmark (64 producing; 3,143 ms placement; cleanup verified). Build JDK 21 run #52538037401 also passed.
 
