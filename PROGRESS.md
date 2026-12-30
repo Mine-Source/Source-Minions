@@ -1,5 +1,18 @@
 # Estado del proyecto
 
+## Bloque 3 — cierre de validación (actualización 2026-12-30)
+
+- Checkpoint de QA con recogida segura: 23476fb18f6aa8680596bdd0f51fa3ec3efece1a. Build JDK 21 #52738369392 y Paper 1.21.8 #52738369378: ambos success.
+- El runtime confirmó PAPER_QA_PROTECTION_PASS (cinco adaptadores contractuales con fixtures), PAPER_QA_DROP_FAILURE_PASS (64 creados, 66 pendientes, 66 recuperados), PAPER_QA_LOGISTICS_PASS, PAPER_QA_PICKUP_UNLOADED_PASS (AREA_UNLOADED, índice y máscara conservados, sin forzar carga) y PAPER_RUNTIME_RESULT=PASS.
+- Benchmark previo de 512 minions: run #52566628287, success; 128/256/512 colocados y produciendo; heap observado 489/503/531 MiB; tiempos acumulados de colocación 7,913/8,001/8,081 ms. Son métricas de un runner CI aislado, no garantías de TPS ni consumo de producción.
+- El log de ese benchmark mostró thread dumps durante la eliminación de 512 minions en un mismo tick. Se cambió el fixture para borrar en lotes de 32 por tick y guardar una sola vez al terminar. Checkpoints de código: f8bbc36d370f2361058fa7b31645a5b84ef36907 y dec65a40d2a4504b139dce06ea912341ae133bff. Esta corrección de limpieza por lotes todavía requiere build/runtime nuevo; los runs #52813526327 y #52813526259 permanecían en cola y no prueban esos commits.
+- No se ha probado el runtime con las distribuciones reales de WorldGuard, GriefPrevention, BentoBox, SuperiorSkyblock2 y Lands; los cinco adaptadores pasaron fixtures de contrato. La matriz owner/member/non-member real sigue pendiente.
+- La prueba de chunks valida el contrato de área no disponible y preservación de estado; no demuestra descarga física de chunks con tickets/tareas reales del servidor.
+- Economía Vault 1.7.3 + EssentialsX 2.21.2 ya tiene escenario de proveedor presente/ausente, límite, venta y ledger; no existe atomicidad/idempotencia compartida entre Vault y PlayerData. Un crash en la ventana pago externo/guardado puede dejar la venta ambigua. No se certifica exactly-once.
+- Estado: los escenarios automatizados disponibles pasan en sus checkpoints probados, pero Bloque 3 y certificación de producción siguen abiertos hasta validar el último cambio de limpieza, ejecutar integraciones reales obtenibles y cerrar/documentar explícitamente las limitaciones no reproducibles (licencia/acceso y atomicidad Vault). Spigot tampoco está certificado.
+- main intacta; no se fusionó, no se borró ninguna rama, no se abrió PR ni se publicó release.
+
+
 > Estado vigente: 2026-12-29. La sección Validación resume las pruebas reales más recientes; las notas antiguas conservan el historial de desarrollo y no describen el estado actual.
 
 ## Hecho (escrito y revisado estáticamente)
