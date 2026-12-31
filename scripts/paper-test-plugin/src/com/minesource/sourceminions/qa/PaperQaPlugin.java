@@ -155,29 +155,43 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         World world = source.minions().world(minion);
         if (world == null) throw new IllegalStateException("Physical chunk test world is unavailable");
 
-        // Use a remote, otherwise empty chunk: no player, minion, or plugin ticket may pin it.
+        // Explicitly load a remote empty chunk, then use Paper's queued unload API.
+        // unloadChunkRequest removes the temporary plugin load ticket; the actual unload
+        // occurs asynchronously through the chunk scheduler, so verify it on later ticks.
         final int chunkX = 30000;
         final int chunkZ = 30000;
         if (world.isChunkLoaded(chunkX, chunkZ)) {
             throw new IllegalStateException("Physical chunk test location unexpectedly started loaded");
         }
-        org.bukkit.Chunk chunk = world.getChunkAt(chunkX, chunkZ);
-        if (!world.isChunkLoaded(chunkX, chunkZ)) {
+        if (!world.loadChunk(chunkX, chunkZ, true) || !world.isChunkLoaded(chunkX, chunkZ)) {
             throw new IllegalStateException("Paper did not load the physical chunk fixture");
         }
-        if (!world.unloadChunk(chunkX, chunkZ, true)) {
-            throw new IllegalStateException("Paper refused to physically unload the unpinned chunk fixture");
+        if (!world.unloadChunkRequest(chunkX, chunkZ)) {
+            throw new IllegalStateException("Paper rejected the physical chunk unload request");
         }
-        if (world.isChunkLoaded(chunkX, chunkZ)) {
-            throw new IllegalStateException("Chunk remained loaded after successful unloadChunk");
-        }
-        getLogger().info("PAPER_QA_CHUNK_PHYSICAL_UNLOAD_PASS chunk=" + chunkX + "," + chunkZ);
 
-        org.bukkit.Chunk reloaded = world.getChunkAt(chunkX, chunkZ);
-        if (reloaded == null || !world.isChunkLoaded(chunkX, chunkZ)) {
-            throw new IllegalStateException("Paper did not physically reload the unloaded chunk fixture");
-        }
-        getLogger().info("PAPER_QA_CHUNK_PHYSICAL_RELOAD_PASS chunk=" + chunkX + "," + chunkZ);
+        final int[] waitedTicks = {0};
+        final org.bukkit.scheduler.BukkitTask[] poll = new org.bukkit.scheduler.BukkitTask[1];
+        poll[0] = Bukkit.getScheduler().runTaskTimer(this, () -> {
+            waitedTicks[0]++;
+            if (!world.isChunkLoaded(chunkX, chunkZ)) {
+                getLogger().info("PAPER_QA_CHUNK_PHYSICAL_UNLOAD_PASS chunk=" + chunkX + "," + chunkZ
+                        + " waited-ticks=" + waitedTicks[0]);
+                org.bukkit.Chunk reloaded = world.getChunkAt(chunkX, chunkZ);
+                if (reloaded == null || !world.isChunkLoaded(chunkX, chunkZ)) {
+                    getLogger().severe("PAPER_QA_FAIL physical chunk reload did not restore the chunk");
+                } else {
+                    getLogger().info("PAPER_QA_CHUNK_PHYSICAL_RELOAD_PASS chunk=" + chunkX + "," + chunkZ);
+                }
+                poll[0].cancel();
+                return;
+            }
+            if (waitedTicks[0] >= 200) {
+                getLogger().severe("PAPER_QA_FAIL Paper did not physically unload the queued chunk after "
+                        + waitedTicks[0] + " ticks");
+                poll[0].cancel();
+            }
+        }, 1L, 1L);
     }
 
     private void testScaleBenchmark(SourceMinionsPlugin source, Minion fixture) {
