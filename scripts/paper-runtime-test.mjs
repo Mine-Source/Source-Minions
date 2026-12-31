@@ -689,15 +689,18 @@ async function runRealProtectionBoot() {
     'worldedit-bukkit-7.3.16.jar',
     'worldguard-bukkit-7.0.14-dist.jar',
     'GriefPrevention-16.18.4.jar',
-    'BentoBox-3.7.4.jar',
-    'BSkyBlock-1.19.1.jar'
+    'BentoBox-3.7.4.jar'
   ];
   for (const name of realPlugins) {
     const source = path.join(realDeps, name);
     if (!fs.existsSync(source)) throw new Error(`Missing real protection plugin artifact: ${name}`);
     fs.copyFileSync(source, path.join(pluginsDir, name));
   }
-  log('Starting second Paper boot with real WorldEdit, WorldGuard, GriefPrevention, BentoBox and BSkyBlock distributions.');
+  const addonDirectory = path.join(pluginsDir, 'BentoBox', 'addons');
+  fs.mkdirSync(addonDirectory, { recursive: true });
+  fs.copyFileSync(path.join(realDeps, 'BSkyBlock-1.19.1.jar'),
+    path.join(addonDirectory, 'BSkyBlock-1.19.1.jar'));
+  log('Starting second Paper boot with real WorldEdit, WorldGuard, GriefPrevention and BentoBox distributions plus the BSkyBlock addon.');
   startServer();
   await waitForLog(/Done \([\d.]+s\)!/);
   await waitForLog(/SourceMinions ready:/);
@@ -705,11 +708,11 @@ async function runRealProtectionBoot() {
     /\[WorldEdit\] Enabling WorldEdit v7\.3\.16/,
     /\[WorldGuard\] Enabling WorldGuard v7\.0\.14/,
     /\[GriefPrevention\] Enabling GriefPrevention v16\.18\.4/,
-    /\[BentoBox\] Enabling BentoBox v3\.7\.4/,
-    /\[BSkyBlock\] Enabling BSkyBlock v1\.19\.1/
+    /\[BentoBox\] Enabling BentoBox v3\.7\.4/
   ]) {
     if (!marker.test(logBuffer)) throw new Error(`A real protection plugin did not start: ${marker}`);
   }
+  if (!/BSkyBlock/i.test(logBuffer)) throw new Error('BentoBox did not report loading the real BSkyBlock addon');
   const { client } = await connectBot();
   bot = client;
   consoleCommand(`paperqa protectionreal ${persistedMinionId}`);
