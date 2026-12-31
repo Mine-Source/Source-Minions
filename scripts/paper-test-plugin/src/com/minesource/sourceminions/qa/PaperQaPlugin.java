@@ -719,10 +719,11 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                     + baseX + "," + baseZ);
         }
         try {
+            // GriefPrevention stores one trust level per player. Build trust
+            // includes container access; setting Container afterwards would
+            // overwrite and downgrade the member's Build trust.
             claimClass.getMethod("setPermission", String.class, permissionClass)
                     .invoke(claim, memberId.toString(), buildPermission);
-            claimClass.getMethod("setPermission", String.class, permissionClass)
-                    .invoke(claim, memberId.toString(), containerPermission);
             Class<?> hookClass = Class.forName(
                     "com.minesource.sourceminions.engine.GriefPreventionHook", true,
                     Bukkit.getPluginManager().getPlugin("SourceMinions").getClass().getClassLoader());
