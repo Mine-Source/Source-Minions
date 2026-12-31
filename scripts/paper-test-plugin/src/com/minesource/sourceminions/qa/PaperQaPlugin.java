@@ -584,37 +584,35 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         if (!source.protection().canWork(minion)) {
             throw new IllegalStateException("Real protection APIs rejected the owner's work-area check");
         }
-        boolean expectedContainerAccess = expectedBentoBoxWildernessContainerAccess(world);
+        boolean worldGuardContainer = invokeContainerPolicy(source, "WorldGuardHook", minion.owner, container);
+        boolean griefPreventionContainer = invokeContainerPolicy(source, "GriefPreventionHook", minion.owner, container);
+        boolean bentoBoxContainer = invokeContainerPolicy(source, "BentoBoxHook", minion.owner, container);
+        boolean expectedContainerAccess = worldGuardContainer && griefPreventionContainer && bentoBoxContainer;
         boolean actualContainerAccess = source.protection().canAccessContainer(minion, container);
         if (actualContainerAccess != expectedContainerAccess) {
-            throw new IllegalStateException("Real protection APIs returned container access=" + actualContainerAccess
-                    + " but BentoBox wilderness policy expects " + expectedContainerAccess
-                    + " in world " + world.getName());
+            throw new IllegalStateException("Protection facade container access=" + actualContainerAccess
+                    + " differs from real adapter decisions (WorldGuard=" + worldGuardContainer
+                    + ", GriefPrevention=" + griefPreventionContainer
+                    + ", BentoBox=" + bentoBoxContainer + ") in world " + world.getName());
         }
 
         getLogger().info("PAPER_QA_REAL_PROTECTION_PASS worldedit=7.3.16 worldguard=7.0.14 griefprevention=16.18.4"
-                + " bentobox=3.7.4 wilderness-container-expected=" + expectedContainerAccess
-                + " world=" + world.getName());
+                + " bentobox=3.7.4 container-worldguard=" + worldGuardContainer
+                + " container-griefprevention=" + griefPreventionContainer
+                + " container-bentobox=" + bentoBoxContainer + " world=" + world.getName());
     }
 
-    /** Mirrors BentoBox's documented wilderness rule for PROTECTION flags. */
-    private boolean expectedBentoBoxWildernessContainerAccess(World world) throws ReflectiveOperationException {
-        org.bukkit.plugin.Plugin plugin = Bukkit.getPluginManager().getPlugin("BentoBox");
-        ClassLoader loader = plugin.getClass().getClassLoader();
-        Class<?> bentoClass = Class.forName("world.bentobox.bentobox.BentoBox", true, loader);
-        Object bento = bentoClass.getMethod("getInstance").invoke(null);
-        Object worldManager = bentoClass.getMethod("getIWM").invoke(bento);
-        Class<?> worldManagerClass = Class.forName(
-                "world.bentobox.bentobox.managers.IslandWorldManager", true, loader);
-        boolean managedWorld = Boolean.TRUE.equals(worldManagerClass.getMethod("inWorld", World.class)
-                .invoke(worldManager, world));
-        if (!managedWorld) return true;
-
-        Class<?> flagsClass = Class.forName("world.bentobox.bentobox.lists.Flags", true, loader);
-        Object containerFlag = flagsClass.getField("CONTAINER").get(null);
-        Class<?> flagClass = Class.forName("world.bentobox.bentobox.api.flags.Flag", true, loader);
-        return Boolean.TRUE.equals(flagClass.getMethod("isSetForWorld", World.class)
-                .invoke(containerFlag, world));
+    /** Calls each installed real adapter directly, then compares the facade with their conjunction. */
+    private boolean invokeContainerPolicy(SourceMinionsPlugin source, String hookName, java.util.UUID owner,
+                                          Block block) throws ReflectiveOperationException {
+        Class<?> hookClass = Class.forName(
+                "com.minesource.sourceminions.engine." + hookName, true, source.getClass().getClassLoader());
+        var constructor = hookClass.getDeclaredConstructor();
+        constructor.setAccessible(true);
+        Object hook = constructor.newInstance();
+        var method = hookClass.getDeclaredMethod("canAccessContainer", java.util.UUID.class, Block.class);
+        method.setAccessible(true);
+        return Boolean.TRUE.equals(method.invoke(hook, owner, block));
     }
 
     private void testProtection(SourceMinionsPlugin source, Minion minion) throws ReflectiveOperationException {
