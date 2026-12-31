@@ -271,3 +271,13 @@ El Bloque 3 de pruebas avanzadas queda cerrado para los escenarios automatizados
 - El marcador se conserva si el proveedor arroja una excepción, el almacén cambia durante el callback o falla el guardado durable. Es una protección fail-closed; no convierte Vault en una transacción exactly-once. La reconciliación de marcadores pendientes es manual y está documentada en README.
 - Pendiente de ejecutar build y Paper sobre el nuevo código económico, añadir pruebas automatizadas específicas del journal, completar pruebas con distribuciones reales de protección y cerrar la validación de descarga física de chunks. No declarar Bloque 3 terminado hasta resolver/verificar esos puntos.
 - `main` permanece intacta; no se han fusionado PRs ni eliminado ramas.
+
+
+## Bloque 3 — hardening económico y QA de recuperación, 2026-12-31
+
+- `EconomyJournal` escribe marcador temporal, fuerza el contenido, hace rename atómico y sincroniza metadatos del directorio antes de llamar a Vault. El guardado del jugador drena escrituras asíncronas anteriores y persiste de forma durable el snapshot sin los objetos vendidos antes de retirar el marcador.
+- Los marcadores ambiguos bloquean nuevas ventas, retiro de slots, recogida completa y pickup del minion. La interfaz informa del bloqueo en español e inglés. La reconciliación sigue siendo manual porque Vault no admite idempotency keys ni transacción distribuida.
+- Añadida prueba Paper `paperqa journal`: crea un marcador, verifica que los caminos de extracción/pickup quedan bloqueados, provoca SIGKILL y comprueba en el siguiente arranque que el marcador persiste; después verifica y ejecuta la limpieza de reconciliación. La ejecución final del harness sobre el último commit está pendiente.
+- La compilación JDK 21 del commit `998af590` pasó; el cambio posterior de fsync de directorio y la prueba de recuperación necesitan su ejecución final.
+- Integraciones reales de protección y descarga física de chunks continúan sin certificación. Los fixtures actuales no prueban roles owner/member/non-member ni sustituyen distribuciones reales. No declarar production-ready hasta cerrar esas validaciones o mantenerlas como limitaciones explícitas aceptadas.
+- `main`, PRs, ramas y releases permanecen sin cambios.
