@@ -16,6 +16,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.Container;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Item;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -41,7 +42,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this, this);
         getCommand("paperqa").setExecutor((sender, command, label, args) -> {
             if (args.length != 2) {
-                sender.sendMessage("Usage: /paperqa <chunk|chunkphysical|logistics|protection|protectionreal|dropfailure|pickupunloaded|deletefailure|benchmark|durable|journal> <minion-uuid>");
+                sender.sendMessage("Usage: /paperqa <visual|chunk|chunkphysical|logistics|protection|protectionreal|dropfailure|pickupunloaded|deletefailure|benchmark|durable|journal> <minion-uuid>");
                 return true;
             }
             try {
@@ -52,6 +53,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                         : source.minions().get(UUID.fromString(args[1]));
                 if (minion == null || !minion.placed) throw new IllegalStateException("Placed test minion not found");
                 switch (args[0].toLowerCase(java.util.Locale.ROOT)) {
+                    case "visual" -> testVisualSize(source, minion);
                     case "chunk" -> testChunkLifecycle(source, minion);
                     case "chunkphysical" -> testPhysicalChunkUnload(source, minion);
                     case "logistics" -> testLogistics(source, minion);
@@ -77,6 +79,20 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
             return true;
         });
         getLogger().info("Paper QA helper enabled.");
+    }
+
+    private void testVisualSize(SourceMinionsPlugin source, Minion minion) {
+        source.stands().refresh(minion);
+        org.bukkit.entity.Entity entity = minion.standId == null ? null : Bukkit.getEntity(minion.standId);
+        if (!(entity instanceof ArmorStand stand) || !stand.isValid()) {
+            throw new IllegalStateException("Placed minion does not have a live armor stand");
+        }
+        boolean expected = source.settings().standSmall;
+        if (stand.isSmall() != expected) {
+            throw new IllegalStateException("Minion stand size mismatch: expected small=" + expected
+                    + ", actual=" + stand.isSmall());
+        }
+        getLogger().info("PAPER_QA_VISUAL_SIZE_PASS small=" + stand.isSmall());
     }
 
     private void testEconomyJournal(SourceMinionsPlugin source, Minion minion) throws Exception {
