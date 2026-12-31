@@ -131,7 +131,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
             for (int cz = minCz; cz <= maxCz; cz++) {
                 // Generate/load chunks off the server thread. addPluginChunkTicket/getChunk
                 // can synchronously wait for generation and trigger Paper's watchdog.
-                loads.add(world.getChunkAtAsync(cx, cz, true));
+                loads.add(loadChunkAsync(world, cx, cz));
             }
         }
         java.util.concurrent.CompletableFuture.allOf(
@@ -144,6 +144,25 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                     runScaleBenchmarkLoaded(source, owner, world, count, columns, rows,
                             baseX, baseZ, minCx, maxCx, minCz, maxCz);
                 }));
+    }
+
+    @SuppressWarnings("unchecked")
+    private java.util.concurrent.CompletableFuture<org.bukkit.Chunk> loadChunkAsync(World world, int x, int z) {
+        try {
+            // Paper exposes asynchronous chunk loading; use reflection so the main plugin and
+            // QA helper still compile against the public Spigot API.
+            java.lang.reflect.Method method = world.getClass().getMethod(
+                    "getChunkAtAsync", int.class, int.class, boolean.class);
+            Object result = method.invoke(world, x, z, true);
+            if (result instanceof java.util.concurrent.CompletableFuture<?> future) {
+                return (java.util.concurrent.CompletableFuture<org.bukkit.Chunk>) future;
+            }
+            return java.util.concurrent.CompletableFuture.failedFuture(
+                    new IllegalStateException("Paper getChunkAtAsync returned an unsupported result"));
+        } catch (ReflectiveOperationException error) {
+            return java.util.concurrent.CompletableFuture.failedFuture(
+                    new IllegalStateException("Paper asynchronous chunk loading is unavailable", error));
+        }
     }
 
     private void runScaleBenchmarkLoaded(SourceMinionsPlugin source, Player owner, World world,
