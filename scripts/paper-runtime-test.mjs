@@ -674,6 +674,51 @@ async function runCrashRecoveryBoot() {
   client.quit();
   bot = null;
   await stopServer();
+  await runRealProtectionBoot();
+}
+
+async function runRealProtectionBoot() {
+  const realDeps = path.join(root, '.paper-test-protection-deps');
+  const pluginsDir = path.join(dir, 'plugins');
+  for (const name of fs.readdirSync(pluginsDir)) {
+    if (/^Fake(?:GriefPrevention|WorldGuard|BentoBox|SuperiorSkyblock|Lands)\.jar$/i.test(name)) {
+      fs.rmSync(path.join(pluginsDir, name), { force: true });
+    }
+  }
+  const realPlugins = [
+    'worldedit-bukkit-7.3.16.jar',
+    'worldguard-bukkit-7.0.14-dist.jar',
+    'GriefPrevention-16.18.4.jar',
+    'BentoBox-3.7.4.jar',
+    'BSkyBlock-1.19.1.jar'
+  ];
+  for (const name of realPlugins) {
+    const source = path.join(realDeps, name);
+    if (!fs.existsSync(source)) throw new Error(`Missing real protection plugin artifact: ${name}`);
+    fs.copyFileSync(source, path.join(pluginsDir, name));
+  }
+  log('Starting second Paper boot with real WorldEdit, WorldGuard, GriefPrevention, BentoBox and BSkyBlock distributions.');
+  startServer();
+  await waitForLog(/Done \([\d.]+s\)!/);
+  await waitForLog(/SourceMinions ready:/);
+  for (const marker of [
+    /\[WorldEdit\] Enabling WorldEdit v7\.3\.16/,
+    /\[WorldGuard\] Enabling WorldGuard v7\.0\.14/,
+    /\[GriefPrevention\] Enabling GriefPrevention v16\.18\.4/,
+    /\[BentoBox\] Enabling BentoBox v3\.7\.4/,
+    /\[BSkyBlock\] Enabling BSkyBlock v1\.19\.1/
+  ]) {
+    if (!marker.test(logBuffer)) throw new Error(`A real protection plugin did not start: ${marker}`);
+  }
+  const { client } = await connectBot();
+  bot = client;
+  consoleCommand(`paperqa protectionreal ${persistedMinionId}`);
+  await waitForLog(/PAPER_QA_REAL_PROTECTION_PASS|PAPER_QA_FAIL/, 30000);
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Real protection plugin runtime smoke test failed');
+  log('PASS: real protection distributions initialized their SourceMinions adapters and allowed owner checks in unclaimed wilderness.');
+  client.quit();
+  bot = null;
+  await stopServer();
 }
 
 try {
