@@ -598,6 +598,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
 
         testWorldGuardClaimRoles(source, owner, world, minion.x + 30000, minion.y, minion.z + 30000);
         testGriefPreventionClaimRoles(owner, world, minion.x + 31000, minion.y, minion.z + 31000);
+        testBentoBoxIslandRoles(owner, minion.x + 32000, minion.y, minion.z + 32000);
 
         getLogger().info("PAPER_QA_REAL_PROTECTION_PASS worldedit=7.3.16 worldguard=7.0.14 griefprevention=16.18.4"
                 + " bentobox=3.7.4 container-worldguard=" + worldGuardContainer
@@ -605,6 +606,78 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 + " container-bentobox=" + bentoBoxContainer + " world=" + world.getName());
     }
 
+
+    /**
+     * Creates a real BentoBox/BSkyBlock island data record and checks owner/member/visitor
+     * permissions against the production reflection adapter. The temporary island is deleted.
+     */
+    private void testBentoBoxIslandRoles(Player owner, int baseX, int y, int baseZ)
+            throws ReflectiveOperationException {
+        ClassLoader loader = Bukkit.getPluginManager().getPlugin("BentoBox").getClass().getClassLoader();
+        Class<?> bentoClass = Class.forName("world.bentobox.bentobox.BentoBox", true, loader);
+        Object bento = bentoClass.getMethod("getInstance").invoke(null);
+        Object islandsManager = bentoClass.getMethod("getIslands").invoke(bento);
+        Object iwm = bentoClass.getMethod("getIWM").invoke(bento);
+        Class<?> iwmClass = Class.forName("world.bentobox.bentobox.managers.IslandWorldManager", true, loader);
+        var inWorld = iwmClass.getMethod("inWorld", World.class);
+        World islandWorld = Bukkit.getWorlds().stream()
+                .filter(candidate -> {
+                    try { return Boolean.TRUE.equals(inWorld.invoke(iwm, candidate)); }
+                    catch (ReflectiveOperationException error) { throw new IllegalStateException(error); }
+                }).findFirst().orElseThrow(() -> new IllegalStateException("No BentoBox game world is loaded"));
+        Location center = new Location(islandWorld, baseX, Math.max(islandWorld.getMinHeight() + 5,
+                Math.min(y, islandWorld.getMaxHeight() - 6)), baseZ);
+
+        Class<?> islandsManagerClass = Class.forName(
+                "world.bentobox.bentobox.managers.IslandsManager", true, loader);
+        Class<?> islandClass = Class.forName(
+                "world.bentobox.bentobox.database.objects.Island", true, loader);
+        Object island = islandsManagerClass.getMethod("createIsland", Location.class, UUID.class)
+                .invoke(islandsManager, center, owner.getUniqueId());
+        if (island == null) throw new IllegalStateException("BentoBox could not create temporary QA island");
+        UUID memberId = UUID.randomUUID();
+        UUID visitorId = UUID.randomUUID();
+        try {
+            Class<?> ranksClass = Class.forName("world.bentobox.bentobox.managers.RanksManager", true, loader);
+            int memberRank = ranksClass.getField("MEMBER_RANK").getInt(null);
+            islandClass.getMethod("setRank", UUID.class, int.class).invoke(island, memberId, memberRank);
+            Class<?> flagsClass = Class.forName("world.bentobox.bentobox.lists.Flags", true, loader);
+            Class<?> flagClass = Class.forName("world.bentobox.bentobox.api.flags.Flag", true, loader);
+            int requiredRank = memberRank;
+            for (String flagName : new String[]{"BREAK_BLOCKS", "PLACE_BLOCKS", "CONTAINER"}) {
+                Object flag = flagsClass.getField(flagName).get(null);
+                islandClass.getMethod("setFlag", flagClass, int.class).invoke(island, flag, requiredRank);
+            }
+
+            Class<?> hookClass = Class.forName(
+                    "com.minesource.sourceminions.engine.BentoBoxHook", true,
+                    Bukkit.getPluginManager().getPlugin("SourceMinions").getClass().getClassLoader());
+            var constructor = hookClass.getDeclaredConstructor();
+            constructor.setAccessible(true);
+            Object hook = constructor.newInstance();
+            var canBuild = hookClass.getDeclaredMethod("canBuild", UUID.class, Block.class);
+            canBuild.setAccessible(true);
+            var canContainer = hookClass.getDeclaredMethod("canAccessContainer", UUID.class, Block.class);
+            canContainer.setAccessible(true);
+            Block probe = islandWorld.getBlockAt(baseX + 1, center.getBlockY(), baseZ + 1);
+            boolean ownerBuild = Boolean.TRUE.equals(canBuild.invoke(hook, owner.getUniqueId(), probe));
+            boolean memberBuild = Boolean.TRUE.equals(canBuild.invoke(hook, memberId, probe));
+            boolean visitorBuild = Boolean.TRUE.equals(canBuild.invoke(hook, visitorId, probe));
+            boolean ownerContainer = Boolean.TRUE.equals(canContainer.invoke(hook, owner.getUniqueId(), probe));
+            boolean memberContainer = Boolean.TRUE.equals(canContainer.invoke(hook, memberId, probe));
+            boolean visitorContainer = Boolean.TRUE.equals(canContainer.invoke(hook, visitorId, probe));
+            if (!ownerBuild || !memberBuild || visitorBuild || !ownerContainer || !memberContainer || visitorContainer) {
+                throw new IllegalStateException("BentoBox island role matrix failed: build="
+                        + ownerBuild + "/" + memberBuild + "/" + visitorBuild + " container="
+                        + ownerContainer + "/" + memberContainer + "/" + visitorContainer);
+            }
+            getLogger().info("PAPER_QA_BENTOBOX_ISLAND_ROLES_PASS owner=allow member=allow visitor=deny"
+                    + " build=true container=true world=" + islandWorld.getName());
+        } finally {
+            islandsManagerClass.getMethod("deleteIsland", islandClass, boolean.class, UUID.class)
+                    .invoke(islandsManager, island, false, owner.getUniqueId());
+        }
+    }
 
     /**
      * Creates a real GriefPrevention claim and verifies owner, trusted builder and visitor
