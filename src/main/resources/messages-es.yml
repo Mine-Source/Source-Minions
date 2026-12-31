@@ -100,6 +100,7 @@
   "NOTHING": "&7No hay nada que recoger."
   "EMPTY_SOCKET": "&cEse espacio está vacío."
   "TYPE_UNKNOWN": "&cEl tipo de este minion ya no existe en la configuración."
+  "ECONOMY_PENDING": "&cEste minion tiene una venta económica sin resolver. El almacén está bloqueado hasta reconciliar el pago."
 "place":
   "OK": "&aMinion colocado."
   "NO_PERMISSION": "&cNo tienes permiso para colocar minions."
