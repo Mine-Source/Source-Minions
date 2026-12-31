@@ -17,20 +17,21 @@ import java.nio.file.StandardOpenOption;
  * provider is called and removed only after player data is durably saved. A leftover
  * marker means the provider outcome may be ambiguous and must never be retried blindly.
  */
-final class EconomyJournal {
+public final class EconomyJournal {
     private final Path directory;
 
-    EconomyJournal(Path dataDirectory) {
+    public EconomyJournal(Path dataDirectory) {
         this.directory = dataDirectory.resolve("economy-pending");
     }
 
-    boolean isLocked(Minion minion) {
+    public boolean isLocked(Minion minion) {
         return Files.exists(marker(minion.id));
     }
 
-    void begin(Minion minion, String amount, int items) throws IOException {
+    public void begin(Minion minion, String amount, int items) throws IOException {
         Files.createDirectories(directory);
         Path target = marker(minion.id);
+        if (Files.exists(target)) throw new IOException("An unresolved economy operation already exists for minion " + minion.id);
         Path temporary = directory.resolve(minion.id + ".tmp");
         String value = "state=PENDING\nowner=" + minion.owner + "\namount=" + amount
                 + "\nitems=" + items + "\ncreated=" + System.currentTimeMillis() + "\n";
@@ -52,7 +53,7 @@ final class EconomyJournal {
         }
     }
 
-    void complete(Minion minion) throws IOException {
+    public void complete(Minion minion) throws IOException {
         Files.deleteIfExists(marker(minion.id));
     }
 
