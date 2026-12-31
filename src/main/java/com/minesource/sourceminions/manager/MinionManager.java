@@ -397,10 +397,11 @@ public final class MinionManager {
     }
 
     // ----------------------------------------------------------------- pickup
-    public enum PickupResult { OK, NO_ROOM, NOT_PLACED, TYPE_UNKNOWN, AREA_UNLOADED }
+    public enum PickupResult { OK, NO_ROOM, NOT_PLACED, TYPE_UNKNOWN, AREA_UNLOADED, ECONOMY_PENDING }
 
     /** Turns a placed minion back into an item that carries ALL of its data (it stays in the owner's record). */
     public PickupResult pickup(Player p, Minion m) {
+        if (plugin.economy().hasPendingSale(m)) return PickupResult.ECONOMY_PENDING;
         if (!m.placed) {
             return PickupResult.NOT_PLACED;
         }
