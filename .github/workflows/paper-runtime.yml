@@ -2,7 +2,7 @@ name: Paper runtime validation
 
 on:
   push:
-    branches: [ 'release/**', 'qa/block3-validation', 'qa/block3-scale' ]
+    branches: [ 'release/**', 'qa/block3-validation', 'qa/block3-scale', 'feature/hypixel-small-minions' ]
   workflow_dispatch:
 
 permissions:
