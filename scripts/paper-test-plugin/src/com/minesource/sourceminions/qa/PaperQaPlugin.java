@@ -2,6 +2,7 @@ package com.minesource.sourceminions.qa;
 
 import com.minesource.sourceminions.SourceMinionsPlugin;
 import com.minesource.sourceminions.engine.ProtectionService;
+import com.minesource.sourceminions.engine.EconomyJournal;
 import com.minesource.sourceminions.item.ItemFactory;
 import com.minesource.sourceminions.listener.MinionListener;
 import com.minesource.sourceminions.model.Destination;
@@ -40,7 +41,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this, this);
         getCommand("paperqa").setExecutor((sender, command, label, args) -> {
             if (args.length != 2) {
-                sender.sendMessage("Usage: /paperqa <chunk|logistics|protection|dropfailure|pickupunloaded|deletefailure|benchmark|durable> <minion-uuid>");
+                sender.sendMessage("Usage: /paperqa <chunk|logistics|protection|dropfailure|pickupunloaded|deletefailure|benchmark|durable|journal> <minion-uuid>");
                 return true;
             }
             try {
@@ -64,6 +65,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                         getLogger().info("PAPER_QA_DURABLE_SAVED files=" + written);
                         if (written < 1) throw new IllegalStateException("Durable test did not flush the player file");
                     }
+                    case "journal" -> testEconomyJournal(source, minion);
                     default -> throw new IllegalArgumentException("Unknown Paper QA scenario: " + args[0]);
                 }
             } catch (Throwable error) {
@@ -73,6 +75,36 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
             return true;
         });
         getLogger().info("Paper QA helper enabled.");
+    }
+
+    private void testEconomyJournal(SourceMinionsPlugin source, Minion minion) throws Exception {
+        EconomyJournal journal = new EconomyJournal(source.getDataFolder().toPath().resolve("data"));
+        if (!journal.isLocked(minion)) {
+            journal.begin(minion, "1.00", 1);
+            if (!source.economy().hasPendingSale(minion)) {
+                throw new IllegalStateException("Economy service did not observe the durable marker");
+            }
+            int[] moved = new int[1];
+            if (source.ops().collectAll(Bukkit.getPlayer(minion.owner), minion, moved)
+                    != com.minesource.sourceminions.manager.MinionOps.Result.ECONOMY_PENDING) {
+                throw new IllegalStateException("Collect-all was not blocked by an unresolved economy marker");
+            }
+            if (source.minions().pickup(Bukkit.getPlayer(minion.owner), minion)
+                    != com.minesource.sourceminions.manager.MinionManager.PickupResult.ECONOMY_PENDING) {
+                throw new IllegalStateException("Pickup was not blocked by an unresolved economy marker");
+            }
+            getLogger().info("PAPER_QA_ECONOMY_JOURNAL_CREATED id=" + minion.id);
+            return;
+        }
+        if (source.ops().collectAll(Bukkit.getPlayer(minion.owner), minion, new int[1])
+                != com.minesource.sourceminions.manager.MinionOps.Result.ECONOMY_PENDING
+                || source.minions().pickup(Bukkit.getPlayer(minion.owner), minion)
+                != com.minesource.sourceminions.manager.MinionManager.PickupResult.ECONOMY_PENDING) {
+            throw new IllegalStateException("Recovered economy marker did not keep vault operations locked");
+        }
+        journal.complete(minion);
+        if (journal.isLocked(minion)) throw new IllegalStateException("Economy marker did not clear after reconciliation");
+        getLogger().info("PAPER_QA_ECONOMY_JOURNAL_RECOVERY_PASS id=" + minion.id);
     }
 
     private void testChunkLifecycle(SourceMinionsPlugin source, Minion minion) {
