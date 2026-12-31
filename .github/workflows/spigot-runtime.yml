@@ -1,0 +1,69 @@
+name: Spigot runtime validation
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sourceminions-spigot-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spigot-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build SourceMinions
+        run: mvn -B -ntp clean package
+
+      - name: Build Spigot QA helper
+        run: bash scripts/build-spigot-qa-plugin.sh
+
+      - name: Download official Spigot BuildTools
+        run: curl -fL --retry 3 https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar -o BuildTools.jar
+
+      - name: Build official Spigot 1.21.8 server
+        run: java -jar BuildTools.jar --rev 1.21.8
+
+      - name: Verify Spigot server artifact
+        run: test -s spigot-1.21.8.jar
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Minecraft test client
+        run: npm install --no-save mineflayer@4
+
+      - name: Validate Spigot runtime script syntax
+        run: node --check scripts/spigot-runtime-test.mjs
+
+      - name: Run Spigot 1.21.8 runtime smoke test
+        run: node scripts/spigot-runtime-test.mjs
+
+      - name: Upload Spigot runtime logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sourceminions-spigot-runtime-${{ github.run_number }}
+          path: |
+            .spigot-test/server.log
+            .spigot-test/test.log
+            spigot-1.21.8.jar
+            BuildTools.jar
+          if-no-files-found: warn
+          include-hidden-files: true

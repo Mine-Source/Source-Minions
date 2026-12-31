@@ -1,0 +1,13 @@
+name: SourceMinionsSpigotQA
+version: 1.0.0
+main: com.minesource.sourceminions.qa.SpigotQaPlugin
+api-version: "1.21"
+depend: [SourceMinions]
+commands:
+  spigotqa:
+    description: Internal Spigot runtime QA helper.
+    usage: /spigotqa visual
+    permission: sourceminions.admin
+permissions:
+  sourceminions.admin:
+    default: op
