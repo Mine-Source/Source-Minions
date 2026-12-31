@@ -656,9 +656,15 @@ async function runCrashRecoveryBoot() {
   if (/Failed to load player file|Could not read player data|PAPER_QA_FAIL/i.test(logBuffer)) {
     throw new Error('Persisted player data did not survive abrupt Paper termination cleanly');
   }
+  const { client, messages } = await connectBot();
+  bot = client;
+  consoleCommand(`paperqa journal ${persistedMinionId}`);
+  await waitForLog(/PAPER_QA_ECONOMY_JOURNAL_RECOVERY_PASS id=/, 10000);
   consoleCommand(`minions admin info ${persistedMinionId}`);
   await waitForLog(/(?:produced|producido): [1-9][0-9]*/i, 10000);
-  log('PASS: player data and economy ledger recovered after SIGKILL without Bukkit shutdown hooks.');
+  log('PASS: player data, economy ledger, and fail-closed sale marker recovered after abrupt Paper termination without Bukkit shutdown hooks.');
+  client.quit();
+  bot = null;
   await stopServer();
 }
 
