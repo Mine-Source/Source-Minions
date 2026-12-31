@@ -86,8 +86,10 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
             }
             int[] moved = new int[1];
             if (source.ops().collectAll(Bukkit.getPlayer(minion.owner), minion, moved)
+                    != com.minesource.sourceminions.manager.MinionOps.Result.ECONOMY_PENDING
+                    || source.ops().takeSlot(Bukkit.getPlayer(minion.owner), minion, 0)
                     != com.minesource.sourceminions.manager.MinionOps.Result.ECONOMY_PENDING) {
-                throw new IllegalStateException("Collect-all was not blocked by an unresolved economy marker");
+                throw new IllegalStateException("Vault withdrawal was not blocked by an unresolved economy marker");
             }
             if (source.minions().pickup(Bukkit.getPlayer(minion.owner), minion)
                     != com.minesource.sourceminions.manager.MinionManager.PickupResult.ECONOMY_PENDING) {
@@ -97,6 +99,8 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
             return;
         }
         if (source.ops().collectAll(Bukkit.getPlayer(minion.owner), minion, new int[1])
+                != com.minesource.sourceminions.manager.MinionOps.Result.ECONOMY_PENDING
+                || source.ops().takeSlot(Bukkit.getPlayer(minion.owner), minion, 0)
                 != com.minesource.sourceminions.manager.MinionOps.Result.ECONOMY_PENDING
                 || source.minions().pickup(Bukkit.getPlayer(minion.owner), minion)
                 != com.minesource.sourceminions.manager.MinionManager.PickupResult.ECONOMY_PENDING) {
