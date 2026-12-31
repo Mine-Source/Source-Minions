@@ -13,13 +13,16 @@ All notable changes to SourceMinions are documented here. This project follows S
 - Bound persisted depot and minion-vault sizes and minion upgrade-socket arrays during player-data loading; malformed oversized values and out-of-range slot keys can no longer trigger unbounded allocations. Valid minion capacity up to the configured maximum remains supported.
 - Admin deletion now waits for pending DROP overflow to be delivered and requires the complete work area to be loaded before removing a placed minion, preventing lost overflow and orphaned work blocks.
 
-### Validation
-- Paper 1.21.8 run #52738369378 passed the deterministic unloaded-area pickup guard, five protection adapter contract fixtures, linked-container logistics, partial DROP cancellation/recovery, and emitted PAPER_RUNTIME_RESULT=PASS. Build JDK 21 #52738369392 also passed.
-- Scale run #52566628287 passed 128/256/512 placed-and-producing minions (observed heap 489/503/531 MiB; cumulative placement 7,913/8,001/8,081 ms). The run emitted server-thread dumps during single-tick cleanup. QA cleanup was changed to batches of 32 per tick with one final player-data save; commits f8bbc36 and dec65a4 still require fresh CI/runtime validation.
-- These runs use protection API fixtures, not all five real plugin distributions. They do not certify physical chunk unloading, owner/member/non-member integration matrices, or exactly-once Vault transactions. Production certification remains open.
+### Validation — current authoritative checkpoint (2026-12-31)
+- Build JDK 21: **PASS**, run [52945129917](https://github.com/Mine-Source/Source-Minions/actions/runs/52945129917), commit `cf4c9e96bd70941174fa6fb59317f46605720ebf`.
+- Paper 1.21.8 runtime: **PASS**, run [52945129861](https://github.com/Mine-Source/Source-Minions/actions/runs/52945129861), process exit 0 and `PAPER_RUNTIME_RESULT=PASS`.
+- Real runtime protection matrices passed for WorldGuard 7.0.14, GriefPrevention 16.18.4 and BentoBox 3.7.4 + BSkyBlock 1.19.1 (owner/member/visitor). SuperiorSkyblock2 and Lands remain contract-fixture-only because authorized distributions were unavailable.
+- Physical chunk unload/reload fixture, economy Vault 1.7.3 + EssentialsX 2.21.2, fail-closed journal recovery, logistics, pickup guard, inventory protection and DROP rollback passed.
+- 128/256/512 minions were placed and produced; observed placement 193/323/476 ms and heap 662/683/709 MiB. These are isolated CI-runner measurements, not production guarantees.
+- Known limits: Vault and PlayerData do not share an atomic/idempotent transaction; ambiguous operations require manual reconciliation and exactly-once is not promised. Paper 1.21.8 is validated; Spigot is not. BentoBox emitted a late async shutdown exception after its classloader closed, but Paper exited 0 and the runtime result passed.
+- **Production release gate remains open** until SuperiorSkyblock2/Lands are tested with authorized real distributions and the documented Vault/Spigot limitations are accepted. Existing `v1.1.0` release predates this checkpoint; no new release was published by these validation runs.
 
-- Added Paper restart regression scenarios for an oversized persisted depot, an upgrade-socket list above the three-slot limit, and a minion-vault item at slot 50000 outside its declared four-slot size; recovery clamps or skips only the invalid data and preserves valid contents.
-- Latest Block 3 Paper 1.21.8 run (#52538037241) passed protection-adapter contract fixtures, linked-container logistics, chunk load/unload event handling, the covered SIGKILL recovery scenario, partial DROP-spawn recovery, and a 64-minion functional benchmark (64 producing; 3,143 ms placement; cleanup verified). Build JDK 21 run #52538037401 also passed.
+Historical validation notes below describe earlier checkpoints and must not override this current result.
 
 ## 1.1.0 — 2026-12-29
 
