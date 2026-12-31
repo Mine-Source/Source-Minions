@@ -105,6 +105,29 @@ jobs:
           unzip -p .paper-test-deps/EssentialsX-2.21.2.jar plugin.yml | grep -Fxq 'name: Essentials'
           unzip -p .paper-test-deps/EssentialsX-2.21.2.jar plugin.yml | grep -q '^version: 2.21.2'
 
+      - name: Download real protection plugin distributions for Paper runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .paper-test-protection-deps
+          cd .paper-test-protection-deps
+          curl -fL --retry 3 https://dev.bukkit.org/projects/worldedit/files/6786280/download -o worldedit-bukkit-7.3.16.jar
+          curl -fL --retry 3 https://dev.bukkit.org/projects/worldguard/files/6643567/download -o worldguard-bukkit-7.0.14-dist.jar
+          curl -fL --retry 3 https://dev.bukkit.org/projects/grief-prevention/files/5471866/download -o GriefPrevention-16.18.4.jar
+          curl -fL --retry 3 https://github.com/BentoBoxWorld/BentoBox/releases/download/3.7.4/BentoBox-3.7.4.jar -o BentoBox-3.7.4.jar
+          curl -fL --retry 3 https://github.com/BentoBoxWorld/BSkyBlock/releases/download/1.19.1/BSkyBlock-1.19.1.jar -o BSkyBlock-1.19.1.jar
+          echo "122c723144e8599f72cf6ea29830c1d0  worldedit-bukkit-7.3.16.jar" | md5sum -c -
+          echo "618a4dff156cadd4e2d82e61ad32d618  worldguard-bukkit-7.0.14-dist.jar" | md5sum -c -
+          echo "13e6a289c2dcceb22e2d0c5a268021e2  GriefPrevention-16.18.4.jar" | md5sum -c -
+          echo "016df392aeacca0474ec3f579095a6e1cd134f5198ed30ec72e0959daff2e32a  BentoBox-3.7.4.jar" | sha256sum -c -
+          echo "a6261f1f748a1206052dadd5501fda95b735876523803e1b78f06badd0f0116f  BSkyBlock-1.19.1.jar" | sha256sum -c -
+          unzip -p worldedit-bukkit-7.3.16.jar plugin.yml | grep -Fxq 'name: WorldEdit'
+          unzip -p worldguard-bukkit-7.0.14-dist.jar plugin.yml | grep -Fxq 'name: WorldGuard'
+          unzip -p GriefPrevention-16.18.4.jar plugin.yml | grep -Fxq 'name: GriefPrevention'
+          unzip -p BentoBox-3.7.4.jar plugin.yml | grep -Fxq 'name: BentoBox'
+          unzip -p BSkyBlock-1.19.1.jar plugin.yml | grep -Fxq 'name: BSkyBlock'
+          echo "Verified official Paper 1.21.8-compatible WorldEdit, WorldGuard, GriefPrevention, BentoBox and BSkyBlock artifacts."
+
       - name: Validate runtime test script syntax
         run: node --check scripts/paper-runtime-test.mjs
 
@@ -123,6 +146,7 @@ jobs:
             .paper-test/plugins/SourceMinions/data/economy-transactions.csv
             .paper-test/plugins/SourceMinions/economy.yml
             .paper-test/plugins/Essentials/userdata/*.yml
+            .paper-test-protection-deps/*.jar
             paper-build.txt
           if-no-files-found: warn
           include-hidden-files: true
