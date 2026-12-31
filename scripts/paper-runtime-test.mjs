@@ -614,6 +614,8 @@ async function runFinalBoot() {
   await wait(900);
   consoleCommand(`paperqa durable ${persistedMinionId}`);
   await waitForLog(/PAPER_QA_DURABLE_SAVED files=/, 15000);
+  consoleCommand(`paperqa journal ${persistedMinionId}`);
+  await waitForLog(/PAPER_QA_ECONOMY_JOURNAL_CREATED id=/, 10000);
   client.quit();
   bot = null;
   await crashServer();
