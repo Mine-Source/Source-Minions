@@ -116,13 +116,41 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         Player owner = Bukkit.getPlayer(fixture.owner);
         World world = source.minions().world(fixture);
         if (owner == null || world == null) throw new IllegalStateException("Benchmark owner/world unavailable");
-        java.util.List<Minion> created = new java.util.ArrayList<>();
-        java.util.List<int[]> ticketChunks = new java.util.ArrayList<>();
+
         final int count = 512;
         final int columns = 16;
         final int rows = count / columns;
         final int baseX = 128;
         final int baseZ = 128;
+        final int minCx = (baseX - 2) >> 4;
+        final int maxCx = (baseX + (columns - 1) * 6 + 2) >> 4;
+        final int minCz = (baseZ - 2) >> 4;
+        final int maxCz = (baseZ + (rows - 1) * 6 + 2) >> 4;
+        java.util.List<java.util.concurrent.CompletableFuture<org.bukkit.Chunk>> loads = new java.util.ArrayList<>();
+        for (int cx = minCx; cx <= maxCx; cx++) {
+            for (int cz = minCz; cz <= maxCz; cz++) {
+                // Generate/load chunks off the server thread. addPluginChunkTicket/getChunk
+                // can synchronously wait for generation and trigger Paper's watchdog.
+                loads.add(world.getChunkAtAsync(cx, cz, true));
+            }
+        }
+        java.util.concurrent.CompletableFuture.allOf(
+                loads.toArray(new java.util.concurrent.CompletableFuture[0]))
+                .whenComplete((ignored, error) -> Bukkit.getScheduler().runTask(this, () -> {
+                    if (error != null) {
+                        getLogger().severe("PAPER_QA_FAIL scale benchmark chunk preparation: " + error);
+                        return;
+                    }
+                    runScaleBenchmarkLoaded(source, owner, world, count, columns, rows,
+                            baseX, baseZ, minCx, maxCx, minCz, maxCz);
+                }));
+    }
+
+    private void runScaleBenchmarkLoaded(SourceMinionsPlugin source, Player owner, World world,
+                                         int count, int columns, int rows, int baseX, int baseZ,
+                                         int minCx, int maxCx, int minCz, int maxCz) {
+        java.util.List<Minion> created = new java.util.ArrayList<>();
+        java.util.List<int[]> ticketChunks = new java.util.ArrayList<>();
         final int y = 90;
         final int[] checkpoints = {128, 256, 512};
         final long[] placementMs = new long[checkpoints.length];
@@ -131,14 +159,12 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         bypass.setPermission("sourceminions.bypass.limit", true);
         long started = System.nanoTime();
         try {
-            int minCx = (baseX - 2) >> 4;
-            int maxCx = (baseX + (columns - 1) * 6 + 2) >> 4;
-            int minCz = (baseZ - 2) >> 4;
-            int maxCz = (baseZ + (rows - 1) * 6 + 2) >> 4;
             for (int cx = minCx; cx <= maxCx; cx++) {
                 for (int cz = minCz; cz <= maxCz; cz++) {
+                    if (!world.isChunkLoaded(cx, cz)) {
+                        throw new IllegalStateException("Prepared benchmark chunk is no longer loaded: " + cx + "," + cz);
+                    }
                     world.addPluginChunkTicket(cx, cz, this);
-                    world.loadChunk(cx, cz);
                     ticketChunks.add(new int[]{cx, cz});
                 }
             }
