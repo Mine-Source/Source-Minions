@@ -3,7 +3,7 @@
 Sistema avanzado de minions para **Paper 1.21.4–1.21.8** (Java 21). Compila contra Spigot API 1.21.4; el runtime Spigot no se ha certificado. Plugin independiente: no necesita
 ningún otro plugin ni base de datos externa, ni NMS.
 
-> Estado: **release estable 1.1.0 publicado; siguiente cierre de producción en curso**. Build JDK 21 y runtime en Paper 1.21.4/1.21.8 aprobados. La validación Paper 1.21.8 también cubre Vault 1.7.3 + EssentialsX 2.21.2, logística con contenedor enlazado, contratos de cinco adaptadores de protección mediante fixtures aislados, ciclo de eventos de chunks, recuperación SIGKILL del escenario, fallo parcial de DROP y un benchmark funcional de 64 minions. Esto no certifica todavía las distribuciones reales de los plugins de protección, descarga física de chunks ni rendimiento/memoria a 128/256/512 minions. Siguen pendientes la matriz real de integraciones, recogida/colección, validación final del JAR y los gates de escala.
+> Estado: **release estable 1.1.0 publicado; cierre de producción en curso**. La validación anterior de Paper 1.21.8 ejecutó la matriz de escala 128/256/512 y pruebas Vault 1.7.3 + EssentialsX 2.21.2. El cierre añade un diario durable fail-closed para ventas Vault: ante un resultado ambiguo bloquea venta, retiro de objetos y pickup hasta reconciliación manual. La nueva prueba de recuperación del marcador tras SIGKILL está incorporada al harness y pendiente de su ejecución final. Las integraciones de protección siguen con fixtures (no distribuciones reales) y la descarga física de chunks no está certificada; no se declara production-ready.
 
 ## Funciones
 
@@ -11,7 +11,7 @@ ningún otro plugin ni base de datos externa, ni NMS.
 - Cada categoría con su propia lógica (colocar/romper bloques, criaturas virtuales, pesca por líquido).
 - Combustibles temporales y permanentes, 2 espacios de mejora (configurable), almacén extra, especializaciones con compensaciones y 5 perfiles de automatización.
 - Logística: destino (depósito personal, otro minion, contenedor cercano), filtro blanco/negro, envío manual y automático. Sin hoppers.
-- Venta manual y auto-venta opcional mediante Vault: precios por material, impuesto, umbral y límite por transacción; desactivadas por defecto y sin dependencia obligatoria.
+- Venta manual y auto-venta opcional mediante Vault: precios por material, impuesto, umbral y límite por transacción; desactivadas por defecto y sin dependencia obligatoria. Cada venta usa un marcador durable en `data/economy-pending/`; si el resultado externo queda ambiguo, el minion queda bloqueado contra nuevas ventas, retiros y pickup hasta reconciliación manual. Vault no ofrece idempotencia ni transacción distribuida, por lo que no se promete exactly-once.
 - Integraciones opcionales con WorldGuard, GriefPrevention, BentoBox, SuperiorSkyblock2 y Lands: protegen colocación, áreas de trabajo y contenedores enlazados.
 - Simulación offline determinista sin cargar chunks; cola DROP persistente con reintentos. La ventana de crash entre spawn y guardado es at-least-once y puede duplicar un stack.
 - Gestor de rendimiento: un único scheduler, cola por prioridad, presupuesto por tick, aplazamiento de tareas pesadas bajo carga y recuperación gradual.
