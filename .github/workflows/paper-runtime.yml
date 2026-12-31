@@ -125,7 +125,8 @@ jobs:
           unzip -p worldguard-bukkit-7.0.14-dist.jar plugin.yml | grep -Fxq 'name: WorldGuard'
           unzip -p GriefPrevention-16.18.4.jar plugin.yml | grep -Fxq 'name: GriefPrevention'
           unzip -p BentoBox-3.7.4.jar plugin.yml | grep -Fxq 'name: BentoBox'
-          unzip -p BSkyBlock-1.19.1.jar plugin.yml | grep -Fxq 'name: BSkyBlock'
+          unzip -p BSkyBlock-1.19.1.jar plugin.yml | grep -Fxq 'name: BentoBox-BSkyBlock'
+          unzip -p BSkyBlock-1.19.1.jar addon.yml | grep -Fxq 'name: BSkyBlock'
           echo "Verified official Paper 1.21.8-compatible WorldEdit, WorldGuard, GriefPrevention, BentoBox and BSkyBlock artifacts."
 
       - name: Validate runtime test script syntax
