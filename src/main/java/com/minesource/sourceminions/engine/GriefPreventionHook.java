@@ -39,7 +39,16 @@ final class GriefPreventionHook {
         playerCheckPermission = claimClass.getMethod("checkPermission", Player.class, permissionClass,
                 org.bukkit.event.Event.class);
         buildPermission = Enum.valueOf((Class) permissionClass, "Build");
-        containerPermission = Enum.valueOf((Class) permissionClass, "Container");
+        // GriefPrevention 16.18.x names container trust "Inventory"; newer builds
+        // expose the same permission as "Container". Resolve both without linking
+        // against GP classes so the adapter remains optional and version-tolerant.
+        Object resolvedContainerPermission;
+        try {
+            resolvedContainerPermission = Enum.valueOf((Class) permissionClass, "Container");
+        } catch (IllegalArgumentException legacyNameUnavailable) {
+            resolvedContainerPermission = Enum.valueOf((Class) permissionClass, "Inventory");
+        }
+        containerPermission = resolvedContainerPermission;
     }
 
     boolean canBuild(Player player, Block block) throws ReflectiveOperationException {
