@@ -597,6 +597,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         }
 
         testWorldGuardClaimRoles(source, owner, world, minion.x + 30000, minion.y, minion.z + 30000);
+        testGriefPreventionClaimRoles(owner, world, minion.x + 31000, minion.y, minion.z + 31000);
 
         getLogger().info("PAPER_QA_REAL_PROTECTION_PASS worldedit=7.3.16 worldguard=7.0.14 griefprevention=16.18.4"
                 + " bentobox=3.7.4 container-worldguard=" + worldGuardContainer
@@ -604,6 +605,79 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 + " container-bentobox=" + bentoBoxContainer + " world=" + world.getName());
     }
 
+
+    /**
+     * Creates a real GriefPrevention claim and verifies owner, trusted builder and visitor
+     * through SourceMinions' reflection adapter. The claim is removed in finally.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private void testGriefPreventionClaimRoles(Player owner, World world, int baseX, int y, int baseZ)
+            throws ReflectiveOperationException {
+        ClassLoader loader = Bukkit.getPluginManager().getPlugin("GriefPrevention").getClass().getClassLoader();
+        Class<?> gpClass = Class.forName("me.ryanhamshire.GriefPrevention.GriefPrevention", true, loader);
+        Object gp = gpClass.getField("instance").get(null);
+        Object dataStore = gpClass.getField("dataStore").get(gp);
+        Class<?> claimClass = Class.forName("me.ryanhamshire.GriefPrevention.Claim", true, loader);
+        Class<?> permissionClass = Class.forName("me.ryanhamshire.GriefPrevention.ClaimPermission", true, loader);
+        Object buildPermission;
+        try {
+            buildPermission = Enum.valueOf((Class) permissionClass, "Build");
+        } catch (IllegalArgumentException missing) {
+            throw new IllegalStateException("GriefPrevention Build permission enum is unavailable", missing);
+        }
+        Object containerPermission;
+        try {
+            containerPermission = Enum.valueOf((Class) permissionClass, "Container");
+        } catch (IllegalArgumentException missing) {
+            containerPermission = Enum.valueOf((Class) permissionClass, "Inventory");
+        }
+
+        UUID memberId = UUID.randomUUID();
+        UUID visitorId = UUID.randomUUID();
+        Object result = dataStore.getClass().getMethod("createClaim",
+                World.class, int.class, int.class, int.class, int.class, int.class, int.class,
+                UUID.class, claimClass, Long.class, Player.class, boolean.class)
+                .invoke(dataStore, world, baseX, baseX + 8, world.getMinHeight(), world.getMaxHeight() - 1,
+                        baseZ, baseZ + 8, owner.getUniqueId(), null, null, owner, false);
+        boolean created = result.getClass().getField("succeeded").getBoolean(result);
+        Object claim = result.getClass().getField("claim").get(result);
+        if (!created || claim == null) {
+            throw new IllegalStateException("GriefPrevention could not create isolated QA claim at "
+                    + baseX + "," + baseZ);
+        }
+        try {
+            claimClass.getMethod("setPermission", String.class, permissionClass)
+                    .invoke(claim, memberId.toString(), buildPermission);
+            claimClass.getMethod("setPermission", String.class, permissionClass)
+                    .invoke(claim, memberId.toString(), containerPermission);
+            Class<?> hookClass = Class.forName(
+                    "com.minesource.sourceminions.engine.GriefPreventionHook", true,
+                    Bukkit.getPluginManager().getPlugin("SourceMinions").getClass().getClassLoader());
+            var constructor = hookClass.getDeclaredConstructor();
+            constructor.setAccessible(true);
+            Object hook = constructor.newInstance();
+            var canBuild = hookClass.getDeclaredMethod("canBuild", UUID.class, Block.class);
+            canBuild.setAccessible(true);
+            var canContainer = hookClass.getDeclaredMethod("canAccessContainer", UUID.class, Block.class);
+            canContainer.setAccessible(true);
+            Block probe = world.getBlockAt(baseX + 1, y, baseZ + 1);
+            boolean ownerBuild = Boolean.TRUE.equals(canBuild.invoke(hook, owner.getUniqueId(), probe));
+            boolean memberBuild = Boolean.TRUE.equals(canBuild.invoke(hook, memberId, probe));
+            boolean visitorBuild = Boolean.TRUE.equals(canBuild.invoke(hook, visitorId, probe));
+            boolean ownerContainer = Boolean.TRUE.equals(canContainer.invoke(hook, owner.getUniqueId(), probe));
+            boolean memberContainer = Boolean.TRUE.equals(canContainer.invoke(hook, memberId, probe));
+            boolean visitorContainer = Boolean.TRUE.equals(canContainer.invoke(hook, visitorId, probe));
+            if (!ownerBuild || !memberBuild || visitorBuild || !ownerContainer || !memberContainer || visitorContainer) {
+                throw new IllegalStateException("GriefPrevention claim role matrix failed: build="
+                        + ownerBuild + "/" + memberBuild + "/" + visitorBuild + " container="
+                        + ownerContainer + "/" + memberContainer + "/" + visitorContainer);
+            }
+            getLogger().info("PAPER_QA_GRIEFPREVENTION_CLAIM_ROLES_PASS owner=allow member=allow visitor=deny"
+                    + " build=true container=true");
+        } finally {
+            dataStore.getClass().getMethod("deleteClaim", claimClass).invoke(dataStore, claim);
+        }
+    }
 
     /**
      * Creates a real WorldGuard protected region and checks owner/member/non-member
