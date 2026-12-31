@@ -87,7 +87,6 @@ public final class StandManager {
             as.setGravity(false);
             as.setInvulnerable(true);
             as.setArms(true);
-            as.setSmall(plugin.settings().standSmall);
             as.setBasePlate(false);
             as.setSilent(true);
             as.setCanPickupItems(false);
@@ -99,6 +98,8 @@ public final class StandManager {
 
     /** (Re)applies name and equipment. */
     private void apply(ArmorStand as, Minion m, TypeDef t) {
+        // Apply on spawn, reload refresh, and adoption of an existing stand.
+        as.setSmall(plugin.settings().standSmall);
         as.getPersistentDataContainer().set(Keys.STAND, PersistentDataType.STRING, m.id.toString());
         String lang = plugin.lang().defaultLang();
         if (plugin.settings().standShowName) {
