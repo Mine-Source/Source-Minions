@@ -321,6 +321,14 @@ async function runFirstBoot() {
   await waitForLog(/PAPER_QA_CHUNK_WORK_RESUMED|PAPER_QA_FAIL/, 60000);
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Minion did not resume after its chunk reloaded');
 
+  // Prove Paper physically unloads and reloads an unpinned chunk, not only that
+  // synthetic Bukkit lifecycle events are handled correctly.
+  consoleCommand('paperqa chunkphysical first');
+  await waitForLog(/PAPER_QA_CHUNK_PHYSICAL_UNLOAD_PASS|PAPER_QA_FAIL/, 15000);
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Physical Paper chunk unload test failed');
+  await waitForLog(/PAPER_QA_CHUNK_PHYSICAL_RELOAD_PASS|PAPER_QA_FAIL/, 15000);
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Physical Paper chunk reload test failed');
+
   consoleCommand('paperqa protection first');
   await waitForLog(/PAPER_QA_PROTECTION_PASS|PAPER_QA_FAIL/, 15000);
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('optional protection adapter contract test failed');
