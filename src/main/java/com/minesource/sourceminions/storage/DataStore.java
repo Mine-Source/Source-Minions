@@ -298,6 +298,16 @@ public final class DataStore {
         PlayerData pd = players.get(id);
         if (pd == null) throw new IOException("Player data is not loaded: " + id);
         String yaml = codec().serialize(pd);
+        // Earlier asynchronous snapshots must finish first; otherwise an old queued
+        // write could overwrite this durable post-sale snapshot after it returns.
+        try {
+            io.submit(() -> { }).get();
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while draining prior player writes", ex);
+        } catch (java.util.concurrent.ExecutionException ex) {
+            throw new IOException("Could not drain prior player writes", ex.getCause());
+        }
         Path file = dir.resolve(id + ".yml");
         Path tmp = dir.resolve(id + ".yml.tmp");
         Path backup = dir.resolve(id + ".bak");
