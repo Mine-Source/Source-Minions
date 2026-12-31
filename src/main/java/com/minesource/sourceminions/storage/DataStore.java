@@ -289,6 +289,33 @@ public final class DataStore {
         }
     }
 
+    /**
+     * Persists one player's current snapshot before returning. Used only for external
+     * economy transactions where an asynchronous save could permit a duplicate payout
+     * after a crash. The caller must be on the server thread.
+     */
+    public void saveDurablyNow(UUID id) throws IOException {
+        PlayerData pd = players.get(id);
+        if (pd == null) throw new IOException("Player data is not loaded: " + id);
+        String yaml = codec().serialize(pd);
+        Path file = dir.resolve(id + ".yml");
+        Path tmp = dir.resolve(id + ".yml.tmp");
+        Path backup = dir.resolve(id + ".bak");
+        Path backupTmp = dir.resolve(id + ".bak.tmp");
+        Files.createDirectories(dir);
+        writeDurably(tmp, yaml);
+        if (plugin.settings().keepBackups && Files.exists(file) && !recoveredFromBackup.contains(id)) {
+            Files.copy(file, backupTmp, StandardCopyOption.REPLACE_EXISTING);
+            forceFile(backupTmp);
+            moveReplacing(backupTmp, backup);
+        }
+        moveReplacing(tmp, file);
+        recoveredFromBackup.remove(id);
+        dirty.remove(id);
+        pendingSave.remove(id);
+        filesWritten++;
+    }
+
     /** Queues an immediate (still asynchronous) write of one player. */
     public void saveSoon(UUID id) {
         dirty.remove(id);
