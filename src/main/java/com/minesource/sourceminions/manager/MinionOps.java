@@ -33,7 +33,7 @@ public final class MinionOps {
     public enum Result {
         OK, NO_ACCESS, INVALID_ITEM, WRONG_CATEGORY, MIN_TIER, GROUP_CONFLICT, DUPLICATE, NO_FREE_SOCKET, OCCUPIED,
         FUEL_ACTIVE, NO_ROOM, WOULD_LOSE_ITEMS, MAX_TIER, MISSING_ITEMS, SPEC_LOCKED, SPEC_COOLDOWN, NOTHING, EMPTY_SOCKET,
-        TYPE_UNKNOWN
+        TYPE_UNKNOWN, ECONOMY_PENDING
     }
 
     private final SourceMinionsPlugin plugin;
@@ -446,6 +446,7 @@ public final class MinionOps {
         if (!plugin.minions().can(p, m, Access.COLLECT)) {
             return Result.NO_ACCESS;
         }
+        if (plugin.economy().hasPendingSale(m)) return Result.ECONOMY_PENDING;
         if (m.vault.isEmpty()) {
             return Result.NOTHING;
         }
@@ -487,6 +488,7 @@ public final class MinionOps {
         if (!plugin.minions().can(p, m, Access.COLLECT)) {
             return Result.NO_ACCESS;
         }
+        if (plugin.economy().hasPendingSale(m)) return Result.ECONOMY_PENDING;
         ItemStack s = m.vault.get(slot);
         if (Items.isEmpty(s)) {
             return Result.EMPTY_SOCKET;
