@@ -1,3 +1,15 @@
+# Estado vigente — 2026-12-31 (fuente de verdad)
+
+- **Bloque 3 de implementación y validación automatizada disponible: COMPLETADO** en `qa/block3-scale`, commit de código validado `cf4c9e96bd70941174fa6fb59317f46605720ebf`; el informe completo está en [BLOCK3-PAPER-2026-12-31.md](docs/validation/BLOCK3-PAPER-2026-12-31.md).
+- Build JDK 21: PASS, run [52945129917](https://github.com/Mine-Source/Source-Minions/actions/runs/52945129917). Paper 1.21.8: PASS, run [52945129861](https://github.com/Mine-Source/Source-Minions/actions/runs/52945129861), proceso 0 y `PAPER_RUNTIME_RESULT=PASS`.
+- Integraciones reales ejecutadas: WorldGuard 7.0.14, GriefPrevention 16.18.4 y BentoBox 3.7.4 + BSkyBlock 1.19.1; matrices owner/member/visitor PASS. SuperiorSkyblock2 y Lands solo fixtures contractuales por falta de distribución autorizada.
+- Chunks: descarga física/recarga en el fixture Paper PASS. Escala 128/256/512 PASS; métricas y límites del runner CI constan en el informe. Economía Vault/EssentialsX y recuperación fail-closed PASS; no hay garantía exactly-once y los casos ambiguos exigen reconciliación manual.
+- **No declarar production-ready**: faltan pruebas reales de SuperiorSkyblock2 y Lands con sus distribuciones autorizadas, aceptación de la limitación Vault y certificación Spigot (Paper 1.21.8 es el runtime validado).
+- GitHub actualmente tiene `main` en `82be586`, sin PRs abiertos ni issues abiertos; la rama validada `qa/block3-scale` está 697 commits por delante y 0 por detrás de `main` (fast-forward posible, no integrado). Existen ramas `qa/block3-validation`, `release/v1.1.0` y `work/update-system-v1`. La release/tag `v1.1.0` ya existe y es anterior a esta validación; el run actual no publicó otra release.
+- **No se movió main ni se borraron ramas/tags/releases**: el cierre de producción y la limpieza final se mantienen separados para evitar publicar o eliminar trabajo antes de resolver los gates externos.
+
+---
+
 # Estado del proyecto
 
 ## Bloque 3 — cierre de validación (actualización 2026-12-30)
