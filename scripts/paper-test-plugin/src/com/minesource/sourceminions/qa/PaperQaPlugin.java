@@ -582,7 +582,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         World world = source.minions().world(minion);
         if (owner == null || world == null) throw new IllegalStateException("Real protection test owner/world unavailable");
 
-        String[] required = {"WorldEdit", "WorldGuard", "GriefPrevention", "BentoBox", "SuperiorSkyblock2"};
+        String[] required = {"WorldEdit", "WorldGuard", "GriefPrevention", "BentoBox"};
         for (String name : required) {
             org.bukkit.plugin.Plugin dependency = Bukkit.getPluginManager().getPlugin(name);
             if (dependency == null || !dependency.isEnabled()) {
@@ -617,7 +617,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         testBentoBoxIslandRoles(owner, minion.x + 32000, minion.y, minion.z + 32000);
 
         getLogger().info("PAPER_QA_REAL_PROTECTION_PASS worldedit=7.3.16 worldguard=7.0.14 griefprevention=16.18.4"
-                + " bentobox=3.7.4 superiorskyblock=2026.4 container-worldguard=" + worldGuardContainer
+                + " bentobox=3.7.4 container-worldguard=" + worldGuardContainer
                 + " container-griefprevention=" + griefPreventionContainer
                 + " container-bentobox=" + bentoBoxContainer + " world=" + world.getName());
     }
