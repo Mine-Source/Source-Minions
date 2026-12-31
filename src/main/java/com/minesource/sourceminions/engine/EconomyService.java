@@ -204,6 +204,11 @@ public final class EconomyService {
         return enabled;
     }
 
+    /** True while a Vault sale has an unresolved durable outcome for this minion. */
+    public boolean hasPendingSale(Minion minion) {
+        return journal.isLocked(minion);
+    }
+
     public SaleResult sell(Player seller, Minion minion) {
         if (!enabled) return SaleResult.of(Status.DISABLED);
         if (!plugin.minions().can(seller, minion, com.minesource.sourceminions.manager.MinionManager.Access.OWNER)) {
