@@ -100,6 +100,7 @@
   "NOTHING": "&7There is nothing to collect."
   "EMPTY_SOCKET": "&cThat socket is empty."
   "TYPE_UNKNOWN": "&cThis minion's type no longer exists in the configuration."
+  "ECONOMY_PENDING": "&cThis minion has an unresolved economy sale. Storage access is locked until its payout is reconciled."
 "place":
   "OK": "&aMinion placed."
   "NO_PERMISSION": "&cYou do not have permission to place minions."
