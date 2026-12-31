@@ -34,7 +34,7 @@ public final class Settings {
     public int baseSlots, maxSlots, discoveriesPerSlot, discoverySlotCap;
     public int areaRadius, upgradeSlots, maxPerChunk, maxPerOwnerChunk, maxPerIsland;
     public final Map<String, Integer> maxPerWorld = new LinkedHashMap<>();
-    public boolean allowTransfer, workWhileOwnerOffline, protectWorkBlocks, remoteMenuAccess, standShowName;
+    public boolean allowTransfer, workWhileOwnerOffline, protectWorkBlocks, remoteMenuAccess, standShowName, standSmall;
     public boolean worldGuardEnabled, griefPreventionEnabled, bentoBoxEnabled, superiorSkyblockEnabled;
     public boolean landsEnabled;
     public Set<String> enabledWorlds = new HashSet<>();
@@ -457,6 +457,7 @@ public final class Settings {
             }
         }
         standShowName = c.getBoolean("minions.stand-show-name", true);
+        standSmall = c.getBoolean("minions.stand-small", true);
         worldGuardEnabled = c.getBoolean("protection.worldguard.enabled", true);
         griefPreventionEnabled = c.getBoolean("protection.griefprevention.enabled", true);
         bentoBoxEnabled = c.getBoolean("protection.bentobox.enabled", true);
