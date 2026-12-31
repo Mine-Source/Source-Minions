@@ -59,6 +59,8 @@ minions:
   disabled-worlds: []
   # Show the floating name above the minion.
   stand-show-name: true
+  # Use a compact, Hypixel-inspired small armor-stand model.
+  stand-small: true
 
 # ----------------------------------------------------------------------------
 # Optional protection integrations
