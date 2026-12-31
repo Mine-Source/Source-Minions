@@ -41,7 +41,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this, this);
         getCommand("paperqa").setExecutor((sender, command, label, args) -> {
             if (args.length != 2) {
-                sender.sendMessage("Usage: /paperqa <chunk|logistics|protection|dropfailure|pickupunloaded|deletefailure|benchmark|durable|journal> <minion-uuid>");
+                sender.sendMessage("Usage: /paperqa <chunk|chunkphysical|logistics|protection|dropfailure|pickupunloaded|deletefailure|benchmark|durable|journal> <minion-uuid>");
                 return true;
             }
             try {
@@ -53,6 +53,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 if (minion == null || !minion.placed) throw new IllegalStateException("Placed test minion not found");
                 switch (args[0].toLowerCase(java.util.Locale.ROOT)) {
                     case "chunk" -> testChunkLifecycle(source, minion);
+                    case "chunkphysical" -> testPhysicalChunkUnload(source, minion);
                     case "logistics" -> testLogistics(source, minion);
                     case "protection" -> testProtection(source, minion);
                     case "dropfailure" -> testDropSpawnFailure(source, minion);
@@ -148,6 +149,35 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
             getLogger().info("PAPER_QA_CHUNK_WORK_RESUMED status=" + minion.status
                     + " produced=" + minion.stats.totalProduced);
         }, 20L * 28L);
+    }
+
+    private void testPhysicalChunkUnload(SourceMinionsPlugin source, Minion minion) {
+        World world = source.minions().world(minion);
+        if (world == null) throw new IllegalStateException("Physical chunk test world is unavailable");
+
+        // Use a remote, otherwise empty chunk: no player, minion, or plugin ticket may pin it.
+        final int chunkX = 30000;
+        final int chunkZ = 30000;
+        if (world.isChunkLoaded(chunkX, chunkZ)) {
+            throw new IllegalStateException("Physical chunk test location unexpectedly started loaded");
+        }
+        org.bukkit.Chunk chunk = world.getChunkAt(chunkX, chunkZ);
+        if (!world.isChunkLoaded(chunkX, chunkZ)) {
+            throw new IllegalStateException("Paper did not load the physical chunk fixture");
+        }
+        if (!world.unloadChunk(chunkX, chunkZ, true)) {
+            throw new IllegalStateException("Paper refused to physically unload the unpinned chunk fixture");
+        }
+        if (world.isChunkLoaded(chunkX, chunkZ)) {
+            throw new IllegalStateException("Chunk remained loaded after successful unloadChunk");
+        }
+        getLogger().info("PAPER_QA_CHUNK_PHYSICAL_UNLOAD_PASS chunk=" + chunkX + "," + chunkZ);
+
+        org.bukkit.Chunk reloaded = world.getChunkAt(chunkX, chunkZ);
+        if (reloaded == null || !world.isChunkLoaded(chunkX, chunkZ)) {
+            throw new IllegalStateException("Paper did not physically reload the unloaded chunk fixture");
+        }
+        getLogger().info("PAPER_QA_CHUNK_PHYSICAL_RELOAD_PASS chunk=" + chunkX + "," + chunkZ);
     }
 
     private void testScaleBenchmark(SourceMinionsPlugin source, Minion fixture) {
