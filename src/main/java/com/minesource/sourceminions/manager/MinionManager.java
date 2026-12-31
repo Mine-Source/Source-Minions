@@ -474,7 +474,7 @@ public final class MinionManager {
 
     /** Internal/batch callers can defer the expensive player snapshot until the batch is complete. */
     public boolean delete(Minion m, boolean dropContents, boolean saveImmediately) {
-        if (m == null) return false;
+        if (m == null || plugin.economy().hasPendingSale(m)) return false;
         World w = world(m);
         boolean wasPlaced = m.placed;
         if (wasPlaced) {
