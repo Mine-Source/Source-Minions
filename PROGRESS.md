@@ -261,3 +261,13 @@ El Bloque 3 de pruebas avanzadas queda cerrado para los escenarios automatizados
 - Se observó además una excepción tardía de tarea asíncrona de EssentialsX al cerrar el proceso de prueba tras SIGKILL; el proceso principal había terminado abruptamente y el resultado de recuperación del plugin fue correcto. No es una excepción de SourceMinions, pero el harness debe evitar interpretar los mensajes de cierre de Essentials como defectos del plugin.
 - **Estado:** el benchmark y los escenarios de runtime listados quedan validados. Bloque 3 sigue abierto hasta ejecutar distribuciones reales y la matriz de permisos de las integraciones disponibles, probar descarga física de chunks en condiciones controladas y cerrar/documentar operativamente la ventana transaccional de Vault. No declarar production-ready.
 - No se modificó `main`, no se fusionaron ramas, no se borraron ramas ni se publicó tag/release.
+
+
+## Bloque 3 — cierre acelerado, actualización 2026-12-31
+
+- Confirmadas como exitosas las ejecuciones Build JDK 21 y Paper 1.21.8 del checkpoint anterior (`349e9aee`): benchmark 128/256/512 y limpieza por lotes; reload válido y rollback de YAML inválido; Vault 1.7.3 + EssentialsX 2.21.2; logística y escenarios de fallo DROP.
+- Añadido `EconomyJournal`: crea marcador durable antes del depósito Vault; un marcador existente impide volver a vender el mismo contenido.
+- Añadido `DataStore.saveDurablyNow`: drena primero escrituras asíncronas anteriores y persiste el snapshot del jugador antes de retirar el marcador de venta.
+- El marcador se conserva si el proveedor arroja una excepción, el almacén cambia durante el callback o falla el guardado durable. Es una protección fail-closed; no convierte Vault en una transacción exactly-once. La reconciliación de marcadores pendientes es manual y está documentada en README.
+- Pendiente de ejecutar build y Paper sobre el nuevo código económico, añadir pruebas automatizadas específicas del journal, completar pruebas con distribuciones reales de protección y cerrar la validación de descarga física de chunks. No declarar Bloque 3 terminado hasta resolver/verificar esos puntos.
+- `main` permanece intacta; no se han fusionado PRs ni eliminado ramas.
