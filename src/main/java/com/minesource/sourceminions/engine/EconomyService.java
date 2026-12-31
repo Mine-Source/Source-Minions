@@ -66,9 +66,11 @@ public final class EconomyService {
     private boolean ledgerEnabled = true;
     private final ThreadPoolExecutor ledgerWriter;
     private final AtomicBoolean ledgerWarningLogged = new AtomicBoolean();
+    private final EconomyJournal journal;
 
     public EconomyService(SourceMinionsPlugin plugin) {
         this.plugin = plugin;
+        this.journal = new EconomyJournal(plugin.getDataFolder().toPath().resolve("data"));
         this.ledgerWriter = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
                 new ArrayBlockingQueue<>(2048), task -> {
                     Thread thread = new Thread(task, "SourceMinions-EconomyLedger");
@@ -247,17 +249,40 @@ public final class EconomyService {
             return SaleResult.of(Status.PAYOUT_LIMIT);
         }
 
+        // Vault has no idempotency key. Persist a durable marker before the external
+        // deposit; if the process dies in the ambiguous window, this minion is locked
+        // rather than allowing the same contents to be paid twice.
+        if (journal.isLocked(minion)) {
+            plugin.getLogger().severe("Minion " + minion.id
+                    + " has an unresolved economy marker; refusing another sale until manually reconciled.");
+            return SaleResult.of(Status.FAILED);
+        }
+        try {
+            journal.begin(minion, net.toPlainString(), itemCount);
+        } catch (IOException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Could not durably prepare economy sale; no payment was attempted.", ex);
+            return SaleResult.of(Status.FAILED);
+        }
+
         boolean deposited;
         try {
             deposited = provider.deposit(Bukkit.getOfflinePlayer(minion.owner), net.doubleValue());
         } catch (ReflectiveOperationException | RuntimeException ex) {
             if (!providerWarningLogged) {
                 providerWarningLogged = true;
-                plugin.getLogger().log(Level.WARNING, "Vault economy transaction failed; minion items were kept.", ex);
+                plugin.getLogger().log(Level.WARNING,
+                        "Vault economy result is ambiguous; sale marker retained and minion locked for reconciliation.", ex);
             }
             return SaleResult.of(Status.FAILED);
         }
-        if (!deposited) return SaleResult.of(Status.FAILED);
+        if (!deposited) {
+            try {
+                journal.complete(minion);
+            } catch (IOException ex) {
+                plugin.getLogger().log(Level.SEVERE, "Provider rejected sale but its journal marker could not be cleared.", ex);
+            }
+            return SaleResult.of(Status.FAILED);
+        }
 
         // Verify every slot before mutating any of them. If a provider callback changed the vault
         // during deposit, retain the complete contents rather than partially clearing the sale.
@@ -279,7 +304,17 @@ public final class EconomyService {
         minion.log("sell:items=" + itemCount + ":gross=" + gross.toPlainString()
                 + ":tax=" + tax.toPlainString() + ":multiplier=" + multiplier.toPlainString()
                 + ":net=" + net.toPlainString());
-        plugin.store().markDirty(minion.owner);
+        try {
+            // Clear the durable marker only after the cleared vault snapshot itself is
+            // fsynced. If this write fails, the marker remains and prevents a duplicate.
+            plugin.store().saveDurablyNow(minion.owner);
+            journal.complete(minion);
+        } catch (IOException ex) {
+            plugin.getLogger().log(Level.SEVERE,
+                    "Vault paid but durable player save/journal completion failed for minion " + minion.id
+                            + "; the sale is locked for manual reconciliation.", ex);
+            return SaleResult.of(Status.FAILED);
+        }
         if (ledgerEnabled) {
             String record = System.currentTimeMillis() + "," + minion.id + "," + minion.owner + ","
                     + itemCount + "," + gross.toPlainString() + "," + tax.toPlainString() + ","
