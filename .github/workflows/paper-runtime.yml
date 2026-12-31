@@ -111,9 +111,9 @@ jobs:
           set -euo pipefail
           mkdir -p .paper-test-protection-deps
           cd .paper-test-protection-deps
-          curl -fL --retry 3 https://dev.bukkit.org/projects/worldedit/files/6786280/download -o worldedit-bukkit-7.3.16.jar
-          curl -fL --retry 3 https://dev.bukkit.org/projects/worldguard/files/6643567/download -o worldguard-bukkit-7.0.14-dist.jar
-          curl -fL --retry 3 https://dev.bukkit.org/projects/grief-prevention/files/5471866/download -o GriefPrevention-16.18.4.jar
+          curl -fL --retry 3 https://cdn.modrinth.com/data/1u6JkXh5/versions/Jk1z2u7n/worldedit-bukkit-7.3.16.jar -o worldedit-bukkit-7.3.16.jar
+          curl -fL --retry 3 https://cdn.modrinth.com/data/DKY9btbd/versions/PO4MKx7e/worldguard-bukkit-7.0.14-dist.jar -o worldguard-bukkit-7.0.14-dist.jar
+          curl -fL --retry 3 https://cdn.modrinth.com/data/O4o4mKaq/versions/ue7jAjJ5/GriefPrevention-16.18.4.jar -o GriefPrevention-16.18.4.jar
           curl -fL --retry 3 https://github.com/BentoBoxWorld/BentoBox/releases/download/3.7.4/BentoBox-3.7.4.jar -o BentoBox-3.7.4.jar
           curl -fL --retry 3 https://github.com/BentoBoxWorld/BSkyBlock/releases/download/1.19.1/BSkyBlock-1.19.1.jar -o BSkyBlock-1.19.1.jar
           echo "122c723144e8599f72cf6ea29830c1d0  worldedit-bukkit-7.3.16.jar" | md5sum -c -
