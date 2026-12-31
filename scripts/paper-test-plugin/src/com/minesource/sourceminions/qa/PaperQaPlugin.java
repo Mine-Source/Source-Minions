@@ -596,10 +596,75 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                     + ", BentoBox=" + bentoBoxContainer + ") in world " + world.getName());
         }
 
+        testWorldGuardClaimRoles(source, owner, world, minion.x + 30000, minion.y, minion.z + 30000);
+
         getLogger().info("PAPER_QA_REAL_PROTECTION_PASS worldedit=7.3.16 worldguard=7.0.14 griefprevention=16.18.4"
                 + " bentobox=3.7.4 container-worldguard=" + worldGuardContainer
                 + " container-griefprevention=" + griefPreventionContainer
                 + " container-bentobox=" + bentoBoxContainer + " world=" + world.getName());
+    }
+
+
+    /**
+     * Creates a real WorldGuard protected region and checks owner/member/non-member
+     * decisions through the same WorldGuard adapter used by SourceMinions.
+     */
+    private void testWorldGuardClaimRoles(SourceMinionsPlugin source, Player owner, World world,
+                                          int baseX, int y, int baseZ) throws ReflectiveOperationException {
+        ClassLoader loader = Bukkit.getPluginManager().getPlugin("WorldGuard").getClass().getClassLoader();
+        Class<?> worldGuardClass = Class.forName("com.sk89q.worldguard.WorldGuard", true, loader);
+        Object worldGuard = worldGuardClass.getMethod("getInstance").invoke(null);
+        Object platform = worldGuardClass.getMethod("getPlatform").invoke(worldGuard);
+        Object regionContainer = platform.getClass().getMethod("getRegionContainer").invoke(platform);
+        Class<?> bukkitAdapter = Class.forName("com.sk89q.worldedit.bukkit.BukkitAdapter", true, loader);
+        Object adaptedWorld = bukkitAdapter.getMethod("adapt", World.class).invoke(null, world);
+        Object regionManager = regionContainer.getClass().getMethod("get", adaptedWorld.getClass().getInterfaces().length > 0
+                ? adaptedWorld.getClass().getInterfaces()[0] : adaptedWorld.getClass()).invoke(regionContainer, adaptedWorld);
+        if (regionManager == null) throw new IllegalStateException("WorldGuard has no region manager for test world");
+        
+        Class<?> vectorClass = Class.forName("com.sk89q.worldedit.math.BlockVector3", true, loader);
+        Object min = vectorClass.getMethod("at", int.class, int.class, int.class)
+                .invoke(null, baseX, y - 4, baseZ);
+        Object max = vectorClass.getMethod("at", int.class, int.class, int.class)
+                .invoke(null, baseX + 8, y + 4, baseZ + 8);
+        Class<?> regionClass = Class.forName("com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion", true, loader);
+        String regionId = "sourceminions-qa-" + UUID.randomUUID().toString().replace("-", "");
+        Object region = regionClass.getConstructor(String.class, vectorClass, vectorClass)
+                .newInstance(regionId, min, max);
+
+        UUID memberId = UUID.randomUUID();
+        UUID visitorId = UUID.randomUUID();
+        Class<?> domainClass = Class.forName("com.sk89q.worldguard.domains.DefaultDomain", true, loader);
+        Object owners = domainClass.getConstructor().newInstance();
+        domainClass.getMethod("addPlayer", UUID.class).invoke(owners, owner.getUniqueId());
+        Object members = domainClass.getConstructor().newInstance();
+        domainClass.getMethod("addPlayer", UUID.class).invoke(members, memberId);
+        regionClass.getMethod("setOwners", domainClass).invoke(region, owners);
+        regionClass.getMethod("setMembers", domainClass).invoke(region, members);
+
+        try {
+            regionManager.getClass().getMethod("addRegion",
+                    Class.forName("com.sk89q.worldguard.protection.regions.ProtectedRegion", true, loader))
+                    .invoke(regionManager, region);
+            Class<?> hookClass = Class.forName(
+                    "com.minesource.sourceminions.engine.WorldGuardHook", true, source.getClass().getClassLoader());
+            var hookConstructor = hookClass.getDeclaredConstructor();
+            hookConstructor.setAccessible(true);
+            Object hook = hookConstructor.newInstance();
+            var canBuild = hookClass.getDeclaredMethod("canBuild", UUID.class, Block.class);
+            canBuild.setAccessible(true);
+            Block probe = world.getBlockAt(baseX + 1, y, baseZ + 1);
+            boolean ownerAllowed = Boolean.TRUE.equals(canBuild.invoke(hook, owner.getUniqueId(), probe));
+            boolean memberAllowed = Boolean.TRUE.equals(canBuild.invoke(hook, memberId, probe));
+            boolean visitorAllowed = Boolean.TRUE.equals(canBuild.invoke(hook, visitorId, probe));
+            if (!ownerAllowed || !memberAllowed || visitorAllowed) {
+                throw new IllegalStateException("WorldGuard claim role matrix failed: owner=" + ownerAllowed
+                        + " member=" + memberAllowed + " visitor=" + visitorAllowed);
+            }
+            getLogger().info("PAPER_QA_WORLDGUARD_CLAIM_ROLES_PASS owner=allow member=allow visitor=deny region=" + regionId);
+        } finally {
+            regionManager.getClass().getMethod("removeRegion", String.class).invoke(regionManager, regionId);
+        }
     }
 
     /** Calls each installed real adapter directly, then compares the facade with their conjunction. */
