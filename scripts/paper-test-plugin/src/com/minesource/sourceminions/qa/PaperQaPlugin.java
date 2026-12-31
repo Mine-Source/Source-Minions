@@ -126,23 +126,27 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         final int maxCx = (baseX + (columns - 1) * 6 + 2) >> 4;
         final int minCz = (baseZ - 2) >> 4;
         final int maxCz = (baseZ + (rows - 1) * 6 + 2) >> 4;
-        java.util.List<java.util.concurrent.CompletableFuture<org.bukkit.Chunk>> loads = new java.util.ArrayList<>();
+        java.util.List<int[]> ticketChunks = new java.util.ArrayList<>();
+        java.util.List<java.util.concurrent.CompletableFuture<Void>> loads = new java.util.ArrayList<>();
         for (int cx = minCx; cx <= maxCx; cx++) {
             for (int cz = minCz; cz <= maxCz; cz++) {
-                // Generate/load chunks off the server thread. addPluginChunkTicket/getChunk
-                // can synchronously wait for generation and trigger Paper's watchdog.
-                loads.add(loadChunkAsync(world, cx, cz));
+                // Acquire a plugin ticket on the server thread immediately after each async
+                // load completes, before Paper can unload the now-unreferenced chunk.
+                loads.add(loadAndTicketChunk(world, cx, cz, ticketChunks));
             }
         }
         java.util.concurrent.CompletableFuture.allOf(
                 loads.toArray(new java.util.concurrent.CompletableFuture[0]))
                 .whenComplete((ignored, error) -> Bukkit.getScheduler().runTask(this, () -> {
                     if (error != null) {
+                        for (int[] chunk : ticketChunks) {
+                            world.removePluginChunkTicket(chunk[0], chunk[1], this);
+                        }
                         getLogger().severe("PAPER_QA_FAIL scale benchmark chunk preparation: " + error);
                         return;
                     }
                     runScaleBenchmarkLoaded(source, owner, world, count, columns, rows,
-                            baseX, baseZ, minCx, maxCx, minCz, maxCz);
+                            baseX, baseZ, ticketChunks);
                 }));
     }
 
@@ -165,11 +169,31 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         }
     }
 
+    private java.util.concurrent.CompletableFuture<Void> loadAndTicketChunk(
+            World world, int x, int z, java.util.List<int[]> ticketChunks) {
+        java.util.concurrent.CompletableFuture<Void> ticketed = new java.util.concurrent.CompletableFuture<>();
+        loadChunkAsync(world, x, z).whenComplete((chunk, error) -> {
+            if (error != null) {
+                ticketed.completeExceptionally(error);
+                return;
+            }
+            Bukkit.getScheduler().runTask(this, () -> {
+                try {
+                    world.addPluginChunkTicket(x, z, this);
+                    ticketChunks.add(new int[]{x, z});
+                    ticketed.complete(null);
+                } catch (Throwable ticketError) {
+                    ticketed.completeExceptionally(ticketError);
+                }
+            });
+        });
+        return ticketed;
+    }
+
     private void runScaleBenchmarkLoaded(SourceMinionsPlugin source, Player owner, World world,
                                          int count, int columns, int rows, int baseX, int baseZ,
-                                         int minCx, int maxCx, int minCz, int maxCz) {
+                                         java.util.List<int[]> ticketChunks) {
         java.util.List<Minion> created = new java.util.ArrayList<>();
-        java.util.List<int[]> ticketChunks = new java.util.ArrayList<>();
         final int y = 90;
         final int[] checkpoints = {128, 256, 512};
         final long[] placementMs = new long[checkpoints.length];
@@ -178,13 +202,10 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         bypass.setPermission("sourceminions.bypass.limit", true);
         long started = System.nanoTime();
         try {
-            for (int cx = minCx; cx <= maxCx; cx++) {
-                for (int cz = minCz; cz <= maxCz; cz++) {
-                    if (!world.isChunkLoaded(cx, cz)) {
-                        throw new IllegalStateException("Prepared benchmark chunk is no longer loaded: " + cx + "," + cz);
-                    }
-                    world.addPluginChunkTicket(cx, cz, this);
-                    ticketChunks.add(new int[]{cx, cz});
+            for (int[] chunk : ticketChunks) {
+                if (!world.isChunkLoaded(chunk[0], chunk[1])) {
+                    throw new IllegalStateException("Ticketed benchmark chunk is no longer loaded: "
+                            + chunk[0] + "," + chunk[1]);
                 }
             }
             ItemFactory.Info info = new ItemFactory.Info(ItemFactory.Kind.MINION, "cobblestone", 1, null, 0);
