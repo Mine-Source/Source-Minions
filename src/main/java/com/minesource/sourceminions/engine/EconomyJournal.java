@@ -24,11 +24,11 @@ public final class EconomyJournal {
         this.directory = dataDirectory.resolve("economy-pending");
     }
 
-    public boolean isLocked(Minion minion) {
+    public synchronized boolean isLocked(Minion minion) {
         return Files.exists(marker(minion.id));
     }
 
-    public void begin(Minion minion, String amount, int items) throws IOException {
+    public synchronized void begin(Minion minion, String amount, int items) throws IOException {
         Files.createDirectories(directory);
         Path target = marker(minion.id);
         if (Files.exists(target)) throw new IOException("An unresolved economy operation already exists for minion " + minion.id);
@@ -51,10 +51,20 @@ public final class EconomyJournal {
         } finally {
             Files.deleteIfExists(temporary);
         }
+        forceDirectory();
     }
 
-    public void complete(Minion minion) throws IOException {
+    public synchronized void complete(Minion minion) throws IOException {
         Files.deleteIfExists(marker(minion.id));
+        forceDirectory();
+    }
+
+    private void forceDirectory() throws IOException {
+        // Persist rename/delete metadata as well as file contents so the lock survives
+        // a host crash, not just a Java process crash.
+        try (FileChannel channel = FileChannel.open(directory, StandardOpenOption.READ)) {
+            channel.force(true);
+        }
     }
 
     private Path marker(java.util.UUID id) {
