@@ -110,6 +110,7 @@ public final class MinionMenu extends Menu {
                     }
                     case NO_ROOM -> msg("gui.minion.pickup-noroom");
                     case AREA_UNLOADED -> msg("gui.minion.pickup-area-unloaded");
+                    case ECONOMY_PENDING -> msg("ops.ECONOMY_PENDING");
                     default -> msg("ops.INVALID_ITEM");
                 }
             });
