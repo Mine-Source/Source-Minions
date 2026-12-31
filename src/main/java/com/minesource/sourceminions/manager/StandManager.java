@@ -87,6 +87,7 @@ public final class StandManager {
             as.setGravity(false);
             as.setInvulnerable(true);
             as.setArms(true);
+            as.setSmall(plugin.settings().standSmall);
             as.setBasePlate(false);
             as.setSilent(true);
             as.setCanPickupItems(false);
