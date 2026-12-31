@@ -618,8 +618,9 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         Object regionContainer = platform.getClass().getMethod("getRegionContainer").invoke(platform);
         Class<?> bukkitAdapter = Class.forName("com.sk89q.worldedit.bukkit.BukkitAdapter", true, loader);
         Object adaptedWorld = bukkitAdapter.getMethod("adapt", World.class).invoke(null, world);
-        Object regionManager = regionContainer.getClass().getMethod("get", adaptedWorld.getClass().getInterfaces().length > 0
-                ? adaptedWorld.getClass().getInterfaces()[0] : adaptedWorld.getClass()).invoke(regionContainer, adaptedWorld);
+        Class<?> worldEditWorldClass = Class.forName("com.sk89q.worldedit.world.World", true, loader);
+        Object regionManager = regionContainer.getClass().getMethod("get", worldEditWorldClass)
+                .invoke(regionContainer, adaptedWorld);
         if (regionManager == null) throw new IllegalStateException("WorldGuard has no region manager for test world");
         
         Class<?> vectorClass = Class.forName("com.sk89q.worldedit.math.BlockVector3", true, loader);
@@ -643,7 +644,9 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         regionClass.getMethod("setMembers", domainClass).invoke(region, members);
 
         try {
-            regionManager.getClass().getMethod("addRegion",
+            Class<?> managerClass = Class.forName(
+                    "com.sk89q.worldguard.protection.managers.RegionManager", true, loader);
+            managerClass.getMethod("addRegion",
                     Class.forName("com.sk89q.worldguard.protection.regions.ProtectedRegion", true, loader))
                     .invoke(regionManager, region);
             Class<?> hookClass = Class.forName(
@@ -663,7 +666,8 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
             }
             getLogger().info("PAPER_QA_WORLDGUARD_CLAIM_ROLES_PASS owner=allow member=allow visitor=deny region=" + regionId);
         } finally {
-            regionManager.getClass().getMethod("removeRegion", String.class).invoke(regionManager, regionId);
+            Class.forName("com.sk89q.worldguard.protection.managers.RegionManager", true, loader)
+                    .getMethod("removeRegion", String.class).invoke(regionManager, regionId);
         }
     }
 
