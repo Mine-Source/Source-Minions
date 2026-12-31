@@ -312,6 +312,11 @@ async function runFirstBoot() {
   client.chat('/minions admin save');
   await wait(1500);
 
+  // Verify the compact ArmorStand model on a real Paper entity (including refresh/adoption path).
+  consoleCommand('paperqa visual first');
+  await waitForLog(/PAPER_QA_VISUAL_SIZE_PASS|PAPER_QA_FAIL/, 15000);
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Compact minion visual size test failed');
+
   // Exercise chunk unload/load lifecycle callbacks through Paper's event dispatcher.
   consoleCommand('paperqa chunk first');
   await waitForLog(/PAPER_QA_CHUNK_UNLOAD_EVENT|PAPER_QA_FAIL/, 15000);
