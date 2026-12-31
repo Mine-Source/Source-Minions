@@ -37,3 +37,18 @@ La matriz real de propietario/miembro/no miembro, presencia/ausencia y versiones
 ## Estado de certificación
 
 La inspección de firmas contra código/documentación oficial confirma los nombres y firmas de API descritos arriba. **No equivale a probar las distribuciones reales dentro de Paper.** La matriz de versiones reales, permisos de propietario/miembro/no miembro y las pruebas runtime se reservan al Bloque 3.
+
+
+## Estado runtime vigente — 2026-12-31
+
+La matriz del informe [BLOCK3-PAPER-2026-12-31.md](validation/BLOCK3-PAPER-2026-12-31.md), ejecutada en Paper 1.21.8 sobre el commit `cf4c9e96bd70941174fa6fb59317f46605720ebf`, actualiza el alcance de la evidencia anterior:
+
+| Integración | Evidencia vigente | Resultado |
+|---|---|---|
+| WorldGuard 7.0.14 | Región real; owner/member/visitor | PASS |
+| GriefPrevention 16.18.4 | Claim real; build/container; owner/member/visitor | PASS |
+| BentoBox 3.7.4 + BSkyBlock 1.19.1 | Isla real; build/container; owner/member/visitor | PASS |
+| SuperiorSkyblock2 | Fixture contractual allow/deny | No certificada con distribución real; acceso/licencia pendiente |
+| Lands | Fixture contractual allow/deny | No certificada con distribución real; acceso/licencia pendiente |
+
+El workflow Paper 1.21.8 terminó con código 0 y `PAPER_RUNTIME_RESULT=PASS` (run [52945129861](https://github.com/Mine-Source/Source-Minions/actions/runs/52945129861)). Los fixtures de SuperiorSkyblock2 y Lands no deben presentarse como compatibilidad real. La certificación Spigot tampoco está cubierta.
