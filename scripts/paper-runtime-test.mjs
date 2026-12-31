@@ -694,7 +694,8 @@ async function runRealProtectionBoot() {
     'worldedit-bukkit-7.3.16.jar',
     'worldguard-bukkit-7.0.14-dist.jar',
     'GriefPrevention-16.18.4.jar',
-    'BentoBox-3.7.4.jar'
+    'BentoBox-3.7.4.jar',
+    'SuperiorSkyblock2-2026.4.jar'
   ];
   for (const name of realPlugins) {
     const source = path.join(realDeps, name);
@@ -713,7 +714,8 @@ async function runRealProtectionBoot() {
     /\[WorldEdit\] Enabling WorldEdit v7\.3\.16/,
     /\[WorldGuard\] Enabling WorldGuard v7\.0\.14/,
     /\[GriefPrevention\] Enabling GriefPrevention v16\.18\.4/,
-    /\[BentoBox\] Enabling BentoBox v3\.7\.4/
+    /\[BentoBox\] Enabling BentoBox v3\.7\.4/,
+    /\[SuperiorSkyblock2\] Enabling SuperiorSkyblock2 v2026\.4/
   ]) {
     if (!marker.test(logBuffer)) throw new Error(`A real protection plugin did not start: ${marker}`);
   }
@@ -723,7 +725,7 @@ async function runRealProtectionBoot() {
   consoleCommand(`paperqa protectionreal ${persistedMinionId}`);
   await waitForLog(/PAPER_QA_REAL_PROTECTION_PASS|PAPER_QA_FAIL/, 30000);
   if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Real protection plugin runtime smoke test failed');
-  log('PASS: real protection distributions initialized their SourceMinions adapters and allowed owner checks in unclaimed wilderness.');
+  log('PASS: real protection distributions initialized SourceMinions adapters in unclaimed wilderness, including SuperiorSkyblock2 2026.4.');
   client.quit();
   bot = null;
   await stopServer();
