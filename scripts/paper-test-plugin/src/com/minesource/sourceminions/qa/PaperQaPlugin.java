@@ -561,7 +561,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         }
     }
 
-    private void testRealProtectionAdapters(SourceMinionsPlugin source, Minion minion) {
+    private void testRealProtectionAdapters(SourceMinionsPlugin source, Minion minion) throws ReflectiveOperationException {
         Player owner = Bukkit.getPlayer(minion.owner);
         World world = source.minions().world(minion);
         if (owner == null || world == null) throw new IllegalStateException("Real protection test owner/world unavailable");
