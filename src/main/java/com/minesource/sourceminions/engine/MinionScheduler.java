@@ -41,7 +41,9 @@ public final class MinionScheduler implements Runnable {
     private final SourceMinionsPlugin plugin;
     private final PriorityQueue<Entry> heap = new PriorityQueue<>(Comparator.comparingLong(Entry::key).thenComparingLong(Entry::seq));
     private final ArrayDeque<Minion> catchupQueue = new ArrayDeque<>();
+    private final ArrayDeque<Minion> dropQueue = new ArrayDeque<>();
     private final Set<UUID> catchupPending = new HashSet<>();
+    private final Set<UUID> dropPending = new HashSet<>();
     private final Set<Minion> standQueue = new LinkedHashSet<>();
     private final Map<UUID, Integer> errors = new HashMap<>();
     private final Random rnd = new Random();
@@ -70,6 +72,10 @@ public final class MinionScheduler implements Runnable {
 
     public int catchupQueueSize() {
         return catchupQueue.size();
+    }
+
+    public int dropQueueSize() {
+        return dropQueue.size();
     }
 
     public int standQueueSize() {
@@ -152,6 +158,13 @@ public final class MinionScheduler implements Runnable {
         standQueue.add(m);
     }
 
+    /** Queues a minion whose persisted DROP overflow needs another bounded delivery pass. */
+    public void requestDropFlush(Minion m) {
+        if (m != null && m.placed && dropPending.add(m.id)) {
+            dropQueue.add(m);
+        }
+    }
+
     private void schedule(Minion m, long due) {
         m.queued = true;
         m.nextDue = due;
@@ -195,7 +208,19 @@ public final class MinionScheduler implements Runnable {
             spawned++;
         }
 
-        // 2) catch-up simulations (offline / unloaded gaps)
+        // 2) persisted overflow drops; each job is bounded by storage.yml's per-action budget.
+        int dropLimit = Math.max(1, (int) Math.round(s.spawnsPerTick * factor));
+        int dropJobs = 0;
+        while (!dropQueue.isEmpty() && dropJobs < dropLimit && System.nanoTime() - startN < nsBudget) {
+            Minion m = dropQueue.poll();
+            dropPending.remove(m.id);
+            if (m.placed && !m.pendingDrops.isEmpty()) {
+                plugin.production().flushPendingDrops(m);
+            }
+            dropJobs++;
+        }
+
+        // 3) catch-up simulations (offline / unloaded gaps)
         int cuLimit = Math.max(1, (int) Math.round(s.catchupsPerTick * factor));
         while (!catchupQueue.isEmpty() && catchups < cuLimit && System.nanoTime() - startN < nsBudget * 2) {
             Minion m = catchupQueue.poll();
@@ -203,12 +228,20 @@ public final class MinionScheduler implements Runnable {
             catchups++;
             try {
                 processCatchUp(m, now);
+                errors.remove(m.id);
             } catch (RuntimeException ex) {
                 fail(m, ex);
+                // A failed catch-up must not silently strand an otherwise active minion.
+                // Retry with bounded exponential backoff; fail() parks it after MAX_ERRORS.
+                if (!m.parked && m.placed && !m.queued) {
+                    int attempts = Math.max(1, errors.getOrDefault(m.id, 1));
+                    long retryDelay = Math.min(60_000L, 1_000L << Math.min(6, attempts - 1));
+                    schedule(m, now + retryDelay);
+                }
             }
         }
 
-        // 3) due actions
+        // 4) due actions
         while (!heap.isEmpty()) {
             Entry e = heap.peek();
             if (e.key() > now) {
@@ -248,8 +281,15 @@ public final class MinionScheduler implements Runnable {
                 // we fell behind (lag or throttling): account the missed time in closed form
                 try {
                     plugin.simulator().catchUp(m, now);
+                    plugin.production().flushPendingDrops(m);
+                    errors.remove(m.id);
                 } catch (RuntimeException ex) {
                     fail(m, ex);
+                    if (!m.parked && m.placed && !m.queued) {
+                        int attempts = Math.max(1, errors.getOrDefault(m.id, 1));
+                        long retryDelay = Math.min(60_000L, 1_000L << Math.min(6, attempts - 1));
+                        schedule(m, now + retryDelay);
+                    }
                     continue;
                 }
                 spent += 1;
@@ -259,9 +299,15 @@ public final class MinionScheduler implements Runnable {
             Outcome o;
             try {
                 o = plugin.runner().act(m, t, now);
+                errors.remove(m.id);
             } catch (RuntimeException ex) {
                 fail(m, ex);
-                schedule(m, now + delay);
+                // fail() parks the minion after MAX_ERRORS; never enqueue a parked minion again.
+                if (!m.parked && m.placed && !m.queued) {
+                    int attempts = Math.max(1, errors.getOrDefault(m.id, 1));
+                    long retryDelay = Math.min(60_000L, 1_000L << Math.min(6, attempts - 1));
+                    schedule(m, now + retryDelay);
+                }
                 continue;
             }
             spent += cost;
@@ -293,6 +339,7 @@ public final class MinionScheduler implements Runnable {
         // refresh the real conditions first (read-only), then account the gap virtually
         plugin.runner().evaluate(m, t, w);
         plugin.simulator().catchUp(m, now);
+        plugin.production().flushPendingDrops(m);
         Bonuses b = plugin.bonuses().current(m);
         schedule(m, now + 1000L + rnd.nextInt(500));
         if (b.autoDeposit()) {

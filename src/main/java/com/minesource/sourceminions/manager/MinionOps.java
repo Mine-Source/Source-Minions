@@ -14,9 +14,14 @@ import com.minesource.sourceminions.model.Specialization;
 import com.minesource.sourceminions.model.StorageDef;
 import com.minesource.sourceminions.model.TypeDef;
 import com.minesource.sourceminions.model.UpgradeDef;
+import com.minesource.sourceminions.model.UpgradePreset;
 import com.minesource.sourceminions.util.Items;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Every player action on a minion (sockets, tiers, specialization, collecting...) as small
@@ -28,7 +33,7 @@ public final class MinionOps {
     public enum Result {
         OK, NO_ACCESS, INVALID_ITEM, WRONG_CATEGORY, MIN_TIER, GROUP_CONFLICT, DUPLICATE, NO_FREE_SOCKET, OCCUPIED,
         FUEL_ACTIVE, NO_ROOM, WOULD_LOSE_ITEMS, MAX_TIER, MISSING_ITEMS, SPEC_LOCKED, SPEC_COOLDOWN, NOTHING, EMPTY_SOCKET,
-        TYPE_UNKNOWN
+        TYPE_UNKNOWN, ECONOMY_PENDING
     }
 
     private final SourceMinionsPlugin plugin;
@@ -114,7 +119,7 @@ public final class MinionOps {
         if (def == null) {
             return Result.INVALID_ITEM;
         }
-        if (!def.allows(t.category)) {
+        if (!def.allows(t.category, t.id)) {
             return Result.WRONG_CATEGORY;
         }
         if (m.tier < def.minTier()) {
@@ -150,6 +155,79 @@ public final class MinionOps {
         stack.setAmount(stack.getAmount() - 1);
         m.upgrades[target] = def.id();
         m.log("upgrade-add:" + def.id());
+        changed(m);
+        plugin.minions().refreshCapacity(m);
+        return Result.OK;
+    }
+
+    /**
+     * Installs the missing members of a named preset as one inventory/minion transaction.
+     * Existing matching upgrades are kept; conflicting upgrades are never silently removed.
+     */
+    public Result applyUpgradePreset(Player p, Minion m, String presetId) {
+        if (!plugin.minions().can(p, m, Access.INSERT)) {
+            return Result.NO_ACCESS;
+        }
+        UpgradePreset preset = plugin.items().preset(presetId);
+        if (preset == null) {
+            return Result.INVALID_ITEM;
+        }
+        TypeDef type = plugin.types().get(m.typeId);
+        if (type == null) {
+            return Result.TYPE_UNKNOWN;
+        }
+
+        java.util.Set<String> groups = new java.util.HashSet<>();
+        for (String installed : m.upgrades) {
+            UpgradeDef current = plugin.items().upgrade(installed);
+            if (current != null && current.group() != null) groups.add(current.group());
+        }
+
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        for (String id : preset.upgrades()) {
+            UpgradeDef def = plugin.items().upgrade(id);
+            if (def == null) return Result.INVALID_ITEM;
+            if (!def.allows(type.category, type.id)) return Result.WRONG_CATEGORY;
+            if (m.tier < def.minTier()) return Result.MIN_TIER;
+            if (m.hasUpgrade(id)) continue;
+            if (def.group() != null && !groups.add(def.group())) return Result.GROUP_CONFLICT;
+            missing.add(id);
+        }
+        if (missing.isEmpty()) return Result.NOTHING;
+
+        int free = 0;
+        for (String installed : m.upgrades) if (installed == null) free++;
+        if (missing.size() > free) return Result.NO_FREE_SOCKET;
+
+        ItemStack[] contents = p.getInventory().getStorageContents();
+        for (int i = 0; i < contents.length; i++) {
+            if (contents[i] != null) contents[i] = contents[i].clone();
+        }
+        for (String id : missing) {
+            boolean consumed = false;
+            for (int i = 0; i < contents.length; i++) {
+                ItemFactory.Info info = plugin.itemFactory().read(contents[i], ItemFactory.Kind.UPGRADE);
+                if (info == null || !id.equalsIgnoreCase(info.id())) continue;
+                int amount = contents[i].getAmount();
+                if (amount <= 1) contents[i] = null;
+                else contents[i].setAmount(amount - 1);
+                consumed = true;
+                break;
+            }
+            if (!consumed) return Result.MISSING_ITEMS;
+        }
+
+        // All requirements and sockets were validated before either side is mutated.
+        p.getInventory().setStorageContents(contents);
+        for (String id : missing) {
+            for (int slot = 0; slot < m.upgrades.length; slot++) {
+                if (m.upgrades[slot] == null) {
+                    m.upgrades[slot] = id;
+                    break;
+                }
+            }
+            m.log("upgrade-preset:" + preset.id() + ":" + id);
+        }
         changed(m);
         plugin.minions().refreshCapacity(m);
         return Result.OK;
@@ -290,9 +368,17 @@ public final class MinionOps {
         if (cur != null && now - m.specChangedAt < cur.cooldownMs()) {
             return Result.SPEC_COOLDOWN;
         }
+        Map<Material, Long> aggregatedCost = new LinkedHashMap<>();
         if (def != null) {
             for (Cost c : def.cost()) {
-                if (Items.count(p, c.material()) < c.amount()) {
+                long total = aggregatedCost.getOrDefault(c.material(), 0L) + c.amount();
+                if (total > Integer.MAX_VALUE) {
+                    return Result.MISSING_ITEMS;
+                }
+                aggregatedCost.put(c.material(), total);
+            }
+            for (Map.Entry<Material, Long> entry : aggregatedCost.entrySet()) {
+                if (Items.count(p, entry.getKey()) < entry.getValue()) {
                     return Result.MISSING_ITEMS;
                 }
             }
@@ -305,9 +391,11 @@ public final class MinionOps {
             m.invalidate();
             return Result.WOULD_LOSE_ITEMS;
         }
-        if (def != null) {
-            for (Cost c : def.cost()) {
-                Items.take(p, c.material(), c.amount());
+        for (Map.Entry<Material, Long> entry : aggregatedCost.entrySet()) {
+            // The full aggregated cost was checked before any mutation; no inventory event can
+            // interleave this synchronous operation.
+            if (!Items.take(p, entry.getKey(), entry.getValue().intValue())) {
+                throw new IllegalStateException("Specialization cost changed during a synchronous transaction");
             }
         }
         m.specChangedAt = now;
@@ -358,6 +446,7 @@ public final class MinionOps {
         if (!plugin.minions().can(p, m, Access.COLLECT)) {
             return Result.NO_ACCESS;
         }
+        if (plugin.economy().hasPendingSale(m)) return Result.ECONOMY_PENDING;
         if (m.vault.isEmpty()) {
             return Result.NOTHING;
         }
@@ -399,6 +488,7 @@ public final class MinionOps {
         if (!plugin.minions().can(p, m, Access.COLLECT)) {
             return Result.NO_ACCESS;
         }
+        if (plugin.economy().hasPendingSale(m)) return Result.ECONOMY_PENDING;
         ItemStack s = m.vault.get(slot);
         if (Items.isEmpty(s)) {
             return Result.EMPTY_SOCKET;

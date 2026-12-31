@@ -2,6 +2,7 @@ package com.minesource.sourceminions.manager;
 
 import com.minesource.sourceminions.SourceMinionsPlugin;
 import com.minesource.sourceminions.config.Settings;
+import com.minesource.sourceminions.engine.ProtectionService;
 import com.minesource.sourceminions.item.ItemFactory;
 import com.minesource.sourceminions.model.BlockKey;
 import com.minesource.sourceminions.model.ChunkKey;
@@ -19,6 +20,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Item;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -35,7 +37,7 @@ import java.util.UUID;
 public final class MinionManager {
 
     public enum PlaceResult {
-        OK, NO_PERMISSION, TYPE_UNKNOWN, WORLD_DISABLED, SLOT_LIMIT, CHUNK_LIMIT, OCCUPIED, DUPLICATE, NOT_OWNER, INVALID
+        OK, NO_PERMISSION, TYPE_UNKNOWN, WORLD_DISABLED, PROTECTED, SLOT_LIMIT, WORLD_LIMIT, OWNER_CHUNK_LIMIT, ISLAND_LIMIT, CHUNK_LIMIT, OCCUPIED, DUPLICATE, NOT_OWNER, INVALID
     }
 
     public enum Access { VIEW, COLLECT, INSERT, UPGRADE, OWNER }
@@ -94,7 +96,8 @@ public final class MinionManager {
     }
 
     public boolean can(Player p, Minion m, Access a) {
-        if (p.hasPermission("sourceminions.bypass.access") || m.owner.equals(p.getUniqueId())) {
+        if (p.hasPermission("sourceminions.bypass.access") || m.owner.equals(p.getUniqueId())
+                || (a == Access.VIEW && p.hasPermission("sourceminions.admin"))) {
             return true;
         }
         Settings s = plugin.settings();
@@ -171,6 +174,7 @@ public final class MinionManager {
                 World w = world(m);
                 if (w != null && w.isChunkLoaded(m.x >> 4, m.z >> 4)) {
                     plugin.scheduler().requestStand(m);
+                    plugin.production().flushPendingDrops(m);
                 }
                 plugin.scheduler().wake(m);
             }
@@ -178,22 +182,61 @@ public final class MinionManager {
     }
 
     /** Repairs states that cannot be valid (unknown fuel, impossible amounts). Never deletes items. */
-    private void sanitize(Minion m) {
+    private boolean sanitize(Minion m) {
+        String oldFuel = m.fuelId;
+        long oldFuelRemaining = m.fuelRemainingMs;
+        int oldTier = m.tier;
+        int oldRadius = m.radius;
+        int oldVaultSize = m.vault.size();
+        Map<Material, Long> oldPending = new HashMap<>(m.pendingDrops);
+
         if (m.fuelId != null && plugin.items().fuel(m.fuelId) == null) {
             m.fuelId = null;
             m.fuelRemainingMs = 0;
         }
-        if (m.fuelId != null && m.fuelRemainingMs <= 0 && !plugin.items().fuel(m.fuelId).permanent()) {
-            m.fuelId = null;
+        if (m.fuelId != null) {
+            var fuel = plugin.items().fuel(m.fuelId);
+            if (fuel == null || (!fuel.permanent() && m.fuelRemainingMs <= 0)) {
+                m.fuelId = null;
+                m.fuelRemainingMs = 0;
+            }
+        } else if (m.fuelRemainingMs != 0) {
+            m.fuelRemainingMs = 0;
         }
+        m.radius = Area.clampRadius(m.radius);
+        m.pendingDrops.entrySet().removeIf(entry -> entry.getKey() == null || entry.getKey().isAir()
+                || entry.getValue() == null || entry.getValue() <= 0);
+
         TypeDef t = plugin.types().get(m.typeId);
         if (t != null) {
-            m.tier = Math.min(m.tier, t.maxTier());
+            m.tier = Math.max(1, Math.min(m.tier, t.maxTier()));
             int cap = plugin.bonuses().capacity(m, t);
-            if (cap > m.vault.size()) {
-                m.vault.resize(cap);
-            }
+            if (cap > m.vault.size()) m.vault.resize(cap);
         }
+        return !java.util.Objects.equals(oldFuel, m.fuelId) || oldFuelRemaining != m.fuelRemainingMs
+                || oldTier != m.tier || oldRadius != m.radius || oldVaultSize != m.vault.size()
+                || !oldPending.equals(m.pendingDrops);
+    }
+
+    /** Safe repair of one persisted minion; only invalid metadata is normalized and storage only grows. */
+    public boolean repair(Minion minion) {
+        if (minion == null) return false;
+        minion.invalidate();
+        boolean changed = sanitize(minion);
+        if (changed) {
+            minion.log("admin-repair");
+            plugin.store().markDirty(minion.owner);
+        }
+        return changed;
+    }
+
+    /** Repairs every loaded minion and returns the number of records that actually changed. */
+    public int repairAll() {
+        int repaired = 0;
+        for (Minion minion : new ArrayList<>(all.values())) {
+            if (repair(minion)) repaired++;
+        }
+        return repaired;
     }
 
     /** Re-applies the capacity after tier / upgrade / specialization / chest changes. Growth only. */
@@ -230,17 +273,57 @@ public final class MinionManager {
             return PlaceResult.WORLD_DISABLED;
         }
         Block spot = target.getBlock();
+        if (!plugin.protection().canBuild(p, spot)) {
+            return PlaceResult.PROTECTED;
+        }
         BlockKey key = BlockKey.of(spot);
         if (positions.containsKey(key) || !(spot.getType().isAir() || Blocks.replaceable(spot))
                 || !(spot.getRelative(0, 1, 0).getType().isAir() || spot.getRelative(0, 1, 0).isPassable())) {
             return PlaceResult.OCCUPIED;
         }
+        PlayerData placer = plugin.store().getOrCreate(p.getUniqueId(), p.getName());
+        if (!p.hasPermission("sourceminions.bypass.limit")) {
+            Integer worldLimit = s.maxPerWorld.get(w.getName().toLowerCase(java.util.Locale.ROOT));
+            if (worldLimit != null) {
+                int inWorld = 0;
+                for (Minion existing : placer.minions.values()) {
+                    if (existing.placed && w.getUID().equals(existing.worldId)) inWorld++;
+                }
+                if (inWorld >= worldLimit) return PlaceResult.WORLD_LIMIT;
+            }
+        }
+        if (!p.hasPermission("sourceminions.bypass.limit") && s.maxPerIsland > 0) {
+            ProtectionService.IslandLookup targetIsland = plugin.protection().islandAt(spot.getLocation());
+            if (targetIsland.failed()) return PlaceResult.PROTECTED;
+            if (targetIsland.key() != null) {
+                int islandCount = 0;
+                for (Minion existing : placer.minions.values()) {
+                    if (!existing.placed || !w.getUID().equals(existing.worldId)) continue;
+                    Location existingLocation = new Location(w,
+                            existing.x + 0.5, existing.y + 0.5, existing.z + 0.5);
+                    ProtectionService.IslandLookup existingIsland = plugin.protection().islandAt(existingLocation);
+                    if (existingIsland.failed()) return PlaceResult.PROTECTED;
+                    if (targetIsland.key().equals(existingIsland.key())) islandCount++;
+                }
+                if (islandCount >= s.maxPerIsland) return PlaceResult.ISLAND_LIMIT;
+            }
+        }
         ChunkKey ck = new ChunkKey(w.getUID(), spot.getX() >> 4, spot.getZ() >> 4);
+        if (!p.hasPermission("sourceminions.bypass.limit") && s.maxPerOwnerChunk > 0) {
+            int ownerChunkCount = 0;
+            for (Minion existing : placer.minions.values()) {
+                if (existing.placed && w.getUID().equals(existing.worldId)
+                        && (existing.x >> 4) == (spot.getX() >> 4)
+                        && (existing.z >> 4) == (spot.getZ() >> 4)) {
+                    ownerChunkCount++;
+                }
+            }
+            if (ownerChunkCount >= s.maxPerOwnerChunk) return PlaceResult.OWNER_CHUNK_LIMIT;
+        }
         if (ownChunkCount.getOrDefault(ck, 0) >= s.maxPerChunk && !p.hasPermission("sourceminions.bypass.limit")) {
             return PlaceResult.CHUNK_LIMIT;
         }
 
-        PlayerData placer = plugin.store().getOrCreate(p.getUniqueId(), p.getName());
         Minion m;
         boolean fresh = info.uid() == null;
         if (fresh) {
@@ -298,6 +381,7 @@ public final class MinionManager {
         m.log(fresh ? "placed" : "placed-again");
         index(m);
         plugin.runner().evaluate(m, t, w);
+        plugin.production().flushPendingDrops(m);
         plugin.progression().discover(placer, t.id, m.tier);
         plugin.store().markDirty(p.getUniqueId());
         plugin.scheduler().requestStand(m);
@@ -313,10 +397,11 @@ public final class MinionManager {
     }
 
     // ----------------------------------------------------------------- pickup
-    public enum PickupResult { OK, NO_ROOM, NOT_PLACED, TYPE_UNKNOWN }
+    public enum PickupResult { OK, NO_ROOM, NOT_PLACED, TYPE_UNKNOWN, AREA_UNLOADED, ECONOMY_PENDING }
 
     /** Turns a placed minion back into an item that carries ALL of its data (it stays in the owner's record). */
     public PickupResult pickup(Player p, Minion m) {
+        if (plugin.economy().hasPendingSale(m)) return PickupResult.ECONOMY_PENDING;
         if (!m.placed) {
             return PickupResult.NOT_PLACED;
         }
@@ -324,12 +409,17 @@ public final class MinionManager {
         if (t == null) {
             return PickupResult.TYPE_UNKNOWN;
         }
+        World world = world(m);
+        if (world == null) return PickupResult.AREA_UNLOADED;
+        if (m.areaChunks == null) m.areaChunks = Area.chunks(m);
+        if (!Area.allLoaded(world, m.areaChunks)) return PickupResult.AREA_UNLOADED;
+
         ItemStack item = plugin.itemFactory().minion(t, m.tier, m.id, m.itemRev + 1);
         if (!Items.hasRoom(p, item)) {
             return PickupResult.NO_ROOM;
         }
+        if (!detach(m)) return PickupResult.AREA_UNLOADED;
         m.itemRev++;
-        detach(m);
         m.log("picked-up");
         Items.give(p, item);
         plugin.store().markDirty(m.owner);
@@ -349,16 +439,18 @@ public final class MinionManager {
     }
 
     /** Removes a minion from the world but keeps its record (state: stored as item). */
-    private void detach(Minion m) {
+    private boolean detach(Minion m) {
         World w = world(m);
-        if (w != null && m.areaChunks != null && Area.allLoaded(w, m.areaChunks)) {
-            TypeDef t = plugin.types().get(m.typeId);
-            for (int idx = 0; idx < Area.spotCount(m.radius); idx++) {
-                if ((m.placedMask & (1L << idx)) != 0) {
-                    Block b = Area.spot(w, m, idx);
-                    if (t != null && b.getType() == t.block) {
-                        b.setType(Material.AIR, false);
-                    }
+        if (w == null) return false;
+        if (m.areaChunks == null) m.areaChunks = Area.chunks(m);
+        if (!Area.allLoaded(w, m.areaChunks)) return false;
+
+        TypeDef t = plugin.types().get(m.typeId);
+        for (int idx = 0; idx < Area.spotCount(m.radius); idx++) {
+            if ((m.placedMask & (1L << idx)) != 0) {
+                Block b = Area.spot(w, m, idx);
+                if (t != null && b.getType() == t.block) {
+                    b.setType(Material.AIR, false);
                 }
             }
         }
@@ -368,28 +460,64 @@ public final class MinionManager {
         unindex(m);
         m.placed = false;
         m.status = MinionStatus.IN_ITEM;
+        return true;
     }
 
-    /** Permanent deletion (admin). Optionally drops the storage contents where the minion stood. */
-    public void delete(Minion m, boolean dropContents) {
+    /**
+     * Permanently deletes a minion (admin). A placed minion is removed only while its
+     * complete work area is loaded, so placed blocks can be cleaned up safely.
+     * Pending DROP overflow must be delivered before the record can be discarded.
+     */
+    public boolean delete(Minion m, boolean dropContents) {
+        return delete(m, dropContents, true);
+    }
+
+    /** Internal/batch callers can defer the expensive player snapshot until the batch is complete. */
+    public boolean delete(Minion m, boolean dropContents, boolean saveImmediately) {
+        if (m == null || plugin.economy().hasPendingSale(m)) return false;
         World w = world(m);
-        Location loc = w == null ? null : new Location(w, m.x + 0.5, m.y + 0.5, m.z + 0.5);
         boolean wasPlaced = m.placed;
         if (wasPlaced) {
-            detach(m);
-        }
-        if (dropContents && wasPlaced && loc != null && w.isChunkLoaded(m.x >> 4, m.z >> 4)) {
-            for (ItemStack s : m.vault.snapshot()) {
-                w.dropItemNaturally(loc, s);
+            if (w == null) return false;
+            if (m.areaChunks == null) m.areaChunks = Area.chunks(m);
+            if (!Area.allLoaded(w, m.areaChunks)) return false;
+            if (dropContents && !m.pendingDrops.isEmpty()) {
+                plugin.production().flushPendingDrops(m);
+                if (!m.pendingDrops.isEmpty()) return false;
             }
+        } else if (dropContents && (!m.pendingDrops.isEmpty() || !m.vault.isEmpty())) {
+            // A stored minion has no safe loaded world location for its overflow or vault contents.
+            return false;
+        }
+
+        Location loc = w == null ? null : new Location(w, m.x + 0.5, m.y + 0.5, m.z + 0.5);
+        List<Item> spawned = new ArrayList<>();
+        if (dropContents && wasPlaced && loc != null) {
+            for (ItemStack stack : m.vault.snapshot()) {
+                Item dropped = w.dropItemNaturally(loc, stack.clone());
+                if (dropped == null || !dropped.isValid() || !stack.equals(dropped.getItemStack())) {
+                    for (Item previous : spawned) {
+                        if (previous.isValid()) previous.remove();
+                    }
+                    return false;
+                }
+                spawned.add(dropped);
+            }
+        }
+        if (wasPlaced && !detach(m)) {
+            for (Item previous : spawned) {
+                if (previous.isValid()) previous.remove();
+            }
+            return false;
         }
         all.remove(m.id);
         PlayerData pd = plugin.store().get(m.owner);
         if (pd != null) {
             pd.minions.remove(m.id);
             plugin.store().markDirty(pd.uuid);
-            plugin.store().saveSoon(pd.uuid);
+            if (saveImmediately) plugin.store().saveSoon(pd.uuid);
         }
+        return true;
     }
 
     /** Registers a freshly created record that is not placed (admin give of a bound item). */
@@ -418,6 +546,7 @@ public final class MinionManager {
         for (Minion m : new ArrayList<>(list)) {
             if (m.placed && (m.x >> 4) == cx && (m.z >> 4) == cz) {
                 plugin.scheduler().requestStand(m);
+                plugin.production().flushPendingDrops(m);
             }
             plugin.scheduler().wake(m);
         }
@@ -473,7 +602,7 @@ public final class MinionManager {
     public void onReload() {
         for (Minion m : all.values()) {
             m.invalidate();
-            sanitize(m);
+            if (sanitize(m)) plugin.store().markDirty(m.owner);
             if (m.placed) {
                 plugin.stands().refresh(m);
                 plugin.scheduler().wake(m);

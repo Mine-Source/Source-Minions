@@ -29,7 +29,7 @@ import java.util.logging.Logger;
  */
 public final class PlayerDataCodec {
 
-    public static final int FORMAT_VERSION = 1;
+    public static final int FORMAT_VERSION = 2;
 
     private final Settings settings;
     private final Logger log;
@@ -136,6 +136,11 @@ public final class PlayerDataCodec {
             y.set(p + ".stats.produced." + e.getKey().name(), e.getValue());
         }
         y.set(p + ".history", new ArrayList<>(m.history));
+        for (Map.Entry<Material, Long> e : m.pendingDrops.entrySet()) {
+            if (e.getValue() > 0) {
+                y.set(p + ".pending-drops." + e.getKey().name(), e.getValue());
+            }
+        }
         writeVault(y, p + ".vault", m.vault);
     }
 
@@ -144,8 +149,11 @@ public final class PlayerDataCodec {
         YamlConfiguration y = new YamlConfiguration();
         y.loadFromString(yaml);
         int version = y.getInt("format-version", 1);
+        if (version < 1) {
+            throw new InvalidConfigurationException("unsupported player data format version: " + version);
+        }
         if (version > FORMAT_VERSION) {
-            log.warning("Player file " + expected + " was written by a newer version (format " + version + ").");
+            throw new UnsupportedPlayerDataVersionException(expected, version, FORMAT_VERSION);
         }
         migrate(y, version);
         String uid = y.getString("uuid", expected.toString());
@@ -157,7 +165,7 @@ public final class PlayerDataCodec {
         pd.alerts = y.getBoolean("alerts", true);
         pd.sounds = y.getBoolean("sounds", true);
         pd.bonusSlots = y.getInt("bonus-slots", 0);
-        pd.totalProduced = y.getLong("total-produced", 0);
+        pd.totalProduced = Math.max(0L, y.getLong("total-produced", 0));
         pd.createdAt = y.getLong("created", System.currentTimeMillis());
         pd.lastSeen = y.getLong("last-seen", pd.createdAt);
         pd.discovered.addAll(y.getStringList("discovered"));
@@ -173,7 +181,7 @@ public final class PlayerDataCodec {
             for (String k : prod.getKeys(false)) {
                 Material mat = Material.matchMaterial(k);
                 if (mat != null) {
-                    pd.produced.put(mat, prod.getLong(k));
+                    pd.produced.put(mat, Math.max(0L, prod.getLong(k)));
                 }
             }
         }
@@ -194,13 +202,24 @@ public final class PlayerDataCodec {
     }
 
     private void migrate(YamlConfiguration y, int from) {
-        // format 1 is the first public format. Future versions: add `if (from < 2) { ... }` steps here.
+        // Format 1 -> 2 adds optional pending-drops data. Missing values safely default to empty.
+        // No destructive migration is required; old player files remain readable.
     }
 
+    private static final int MAX_DEPOT_SLOTS = 540;
+    // Type storage (10,000) + three upgrades and one specialization (4 x 10,000) + chest (108).
+    private static final int MAX_MINION_VAULT_SLOTS = 50_108;
+
     private Vault readVault(ConfigurationSection s, int minSize, boolean forceMin) {
-        int size = s == null ? 0 : s.getInt("size", 0);
+        int maxSize = forceMin ? MAX_DEPOT_SLOTS : MAX_MINION_VAULT_SLOTS;
+        int storedSize = s == null ? 0 : s.getInt("size", 0);
+        int size = Math.max(0, Math.min(storedSize, maxSize));
         if (forceMin) {
-            size = Math.max(size, minSize);
+            size = Math.max(size, Math.min(minSize, maxSize));
+        }
+        if (storedSize > maxSize) {
+            log.warning("Clamped persisted vault size " + storedSize + " to " + maxSize
+                    + " slots at " + (forceMin ? "depot" : "minion storage") + ".");
         }
         Vault v = new Vault(size);
         ConfigurationSection items = s == null ? null : s.getConfigurationSection("items");
@@ -208,15 +227,17 @@ public final class PlayerDataCodec {
             for (String k : items.getKeys(false)) {
                 try {
                     int slot = Integer.parseInt(k);
+                    if (slot < 0 || slot >= v.size()) {
+                        log.warning("Skipped persisted vault slot " + k + " outside the validated size of "
+                                + v.size() + " slots at " + (forceMin ? "depot" : "minion storage") + ".");
+                        continue;
+                    }
                     ItemStack st = items.getItemStack(k);
                     if (st != null) {
-                        if (slot >= v.size()) {
-                            v.resize(slot + 1);
-                        }
                         v.set(slot, st);
                     }
                 } catch (NumberFormatException ignored) {
-                    // skip
+                    // Ignore malformed slot keys without rejecting the player's other data.
                 }
             }
         }
@@ -225,7 +246,11 @@ public final class PlayerDataCodec {
 
     private Minion readMinion(ConfigurationSection s, UUID id, UUID owner) {
         List<String> ups = s.getStringList("upgrades");
-        Minion m = new Minion(id, owner, s.getString("type", "unknown"), Math.max(settings.upgradeSlots, ups.size()));
+        int upgradeSlots = Math.min(3, Math.max(settings.upgradeSlots, ups.size()));
+        if (ups.size() > 3) {
+            log.warning("Clamped persisted upgrade sockets from " + ups.size() + " to 3 for minion " + id + ".");
+        }
+        Minion m = new Minion(id, owner, s.getString("type", "unknown"), upgradeSlots);
         m.tier = Math.max(1, s.getInt("tier", 1));
         m.xp = s.getLong("xp", 0);
         m.radius = com.minesource.sourceminions.util.Area.clampRadius(s.getInt("radius", settings.areaRadius));
@@ -292,18 +317,28 @@ public final class PlayerDataCodec {
         }
 
         MinionStats st = m.stats;
-        st.actions = s.getLong("stats.actions");
-        st.workedMs = s.getLong("stats.worked");
-        st.idleMs = s.getLong("stats.idle");
-        st.fuelConsumedMs = s.getLong("stats.fuel");
-        st.totalProduced = s.getLong("stats.total");
-        st.offlineProduced = s.getLong("stats.offline");
+        st.actions = Math.max(0L, s.getLong("stats.actions"));
+        st.workedMs = Math.max(0L, s.getLong("stats.worked"));
+        st.idleMs = Math.max(0L, s.getLong("stats.idle"));
+        st.fuelConsumedMs = Math.max(0L, s.getLong("stats.fuel"));
+        st.totalProduced = Math.max(0L, s.getLong("stats.total"));
+        st.offlineProduced = Math.max(0L, s.getLong("stats.offline"));
         ConfigurationSection pr = s.getConfigurationSection("stats.produced");
         if (pr != null) {
             for (String k : pr.getKeys(false)) {
                 Material mat = Material.matchMaterial(k);
                 if (mat != null) {
-                    st.produced.put(mat, pr.getLong(k));
+                    st.produced.put(mat, Math.max(0L, pr.getLong(k)));
+                }
+            }
+        }
+        ConfigurationSection pendingDrops = s.getConfigurationSection("pending-drops");
+        if (pendingDrops != null) {
+            for (String key : pendingDrops.getKeys(false)) {
+                Material material = Material.matchMaterial(key);
+                long amount = pendingDrops.getLong(key, 0);
+                if (material != null && !material.isAir() && amount > 0) {
+                    m.pendingDrops.put(material, amount);
                 }
             }
         }

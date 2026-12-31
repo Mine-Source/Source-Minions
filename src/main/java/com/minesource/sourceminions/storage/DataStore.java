@@ -7,11 +7,14 @@ import org.bukkit.Bukkit;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -24,6 +27,7 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.stream.Stream;
 
@@ -44,16 +48,19 @@ public final class DataStore {
     private final Path dir;
     private final Map<UUID, PlayerData> players = new HashMap<>();
     private final Set<UUID> dirty = new LinkedHashSet<>();
+    // A recovered .bak is already the known-good backup; never replace it with the corrupt main file.
+    private final Set<UUID> recoveredFromBackup = ConcurrentHashMap.newKeySet();
     private final ArrayDeque<UUID> pendingSave = new ArrayDeque<>();
     private final ExecutorService io;
     private BukkitTask saveTask;
     private BukkitTask loadTask;
     private long lastBatch = System.currentTimeMillis();
     private volatile boolean ready;
+    private boolean incompatiblePlayerData;
 
     // metrics
-    private long filesWritten;
-    private long lastWriteMs;
+    private volatile long filesWritten;
+    private volatile long lastWriteMs;
 
     public DataStore(SourceMinionsPlugin plugin) {
         this.plugin = plugin;
@@ -130,8 +137,15 @@ public final class DataStore {
                         // not a player file
                     }
                 }
-            } catch (IOException ex) {
-                plugin.getLogger().log(Level.SEVERE, "Cannot list player files", ex);
+            } catch (IOException | SecurityException ex) {
+                plugin.getLogger().log(Level.SEVERE,
+                        "Cannot list player files. Refusing startup to avoid running with an empty player store.", ex);
+                try {
+                    Bukkit.getScheduler().runTask(plugin, () -> Bukkit.getPluginManager().disablePlugin(plugin));
+                } catch (IllegalStateException | org.bukkit.plugin.IllegalPluginAccessException late) {
+                    plugin.getLogger().severe("Could not disable SourceMinions after a player-data directory read failure.");
+                }
+                return;
             }
             Bukkit.getScheduler().runTask(plugin, () -> {
                 queue.addAll(raws);
@@ -140,12 +154,13 @@ public final class DataStore {
         });
     }
 
-    private static String readQuiet(Path p) {
-        try {
-            return Files.exists(p) ? Files.readString(p, StandardCharsets.UTF_8) : null;
-        } catch (IOException ex) {
+    private static String readQuiet(Path p) throws IOException {
+        // Distinguish a genuinely absent backup from an unreadable file. Treating an IO
+        // failure as "missing" could quarantine a valid player file after a transient error.
+        if (Files.notExists(p)) {
             return null;
         }
+        return Files.readString(p, StandardCharsets.UTF_8);
     }
 
     private void startParsing(ArrayDeque<Raw> queue, Runnable onDone, int total) {
@@ -154,9 +169,17 @@ public final class DataStore {
             return;
         }
         loadTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (incompatiblePlayerData || !plugin.isEnabled()) {
+                loadTask.cancel();
+                return;
+            }
             int budget = plugin.settings().parsePerTick;
-            while (budget-- > 0 && !queue.isEmpty()) {
+            while (budget-- > 0 && !queue.isEmpty() && !incompatiblePlayerData && plugin.isEnabled()) {
                 parseOne(queue.poll());
+            }
+            if (incompatiblePlayerData || !plugin.isEnabled()) {
+                loadTask.cancel();
+                return;
             }
             if (queue.isEmpty()) {
                 loadTask.cancel();
@@ -173,13 +196,26 @@ public final class DataStore {
 
     private void parseOne(Raw raw) {
         PlayerDataCodec codec = codec();
-        PlayerData pd = tryParse(codec, raw.main(), raw.uuid(), "main file");
-        if (pd == null && raw.bak() != null) {
-            pd = tryParse(codec, raw.bak(), raw.uuid(), "backup");
-            if (pd != null) {
-                plugin.getLogger().warning("Recovered " + raw.uuid() + " from its .bak backup.");
-                markDirty(raw.uuid());
+        PlayerData pd;
+        try {
+            pd = tryParse(codec, raw.main(), raw.uuid(), "main file");
+            if (pd == null && raw.bak() != null) {
+                pd = tryParse(codec, raw.bak(), raw.uuid(), "backup");
+                if (pd != null) {
+                    plugin.getLogger().warning("Recovered " + raw.uuid() + " from its .bak backup.");
+                    recoveredFromBackup.add(raw.uuid());
+                    markDirty(raw.uuid());
+                }
             }
+        } catch (UnsupportedPlayerDataVersionException ex) {
+            incompatiblePlayerData = true;
+            plugin.getLogger().log(Level.SEVERE,
+                    "Refusing to start with incompatible player data. No player files will be loaded or rewritten. " + ex.getMessage(), ex);
+            if (loadTask != null) {
+                loadTask.cancel();
+            }
+            Bukkit.getPluginManager().disablePlugin(plugin);
+            return;
         }
         if (pd == null) {
             plugin.getLogger().severe("Player file " + raw.uuid() + " is unreadable and has no usable backup. Quarantining it.");
@@ -195,6 +231,8 @@ public final class DataStore {
         }
         try {
             return codec.deserialize(text, id);
+        } catch (UnsupportedPlayerDataVersionException ex) {
+            throw ex;
         } catch (Exception ex) {
             plugin.getLogger().warning("Could not parse " + what + " of " + id + ": " + ex.getMessage());
             return null;
@@ -203,13 +241,18 @@ public final class DataStore {
 
     private void quarantine(UUID id) {
         io.execute(() -> {
-            Path f = dir.resolve(id + ".yml");
+            long stamp = System.currentTimeMillis();
+            Path main = dir.resolve(id + ".yml");
+            Path backup = dir.resolve(id + ".bak");
             try {
-                if (Files.exists(f)) {
-                    Files.move(f, dir.resolve(id + ".corrupt-" + System.currentTimeMillis()), StandardCopyOption.REPLACE_EXISTING);
+                if (Files.exists(main)) {
+                    Files.move(main, dir.resolve(id + ".corrupt-" + stamp), StandardCopyOption.REPLACE_EXISTING);
+                }
+                if (Files.exists(backup)) {
+                    Files.move(backup, dir.resolve(id + ".bak.corrupt-" + stamp), StandardCopyOption.REPLACE_EXISTING);
                 }
             } catch (IOException ex) {
-                plugin.getLogger().log(Level.WARNING, "Could not quarantine " + f, ex);
+                plugin.getLogger().log(Level.WARNING, "Could not quarantine player data and backup for " + id, ex);
             }
         });
     }
@@ -246,6 +289,43 @@ public final class DataStore {
         }
     }
 
+    /**
+     * Persists one player's current snapshot before returning. Used only for external
+     * economy transactions where an asynchronous save could permit a duplicate payout
+     * after a crash. The caller must be on the server thread.
+     */
+    public void saveDurablyNow(UUID id) throws IOException {
+        PlayerData pd = players.get(id);
+        if (pd == null) throw new IOException("Player data is not loaded: " + id);
+        String yaml = codec().serialize(pd);
+        // Earlier asynchronous snapshots must finish first; otherwise an old queued
+        // write could overwrite this durable post-sale snapshot after it returns.
+        try {
+            io.submit(() -> { }).get();
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while draining prior player writes", ex);
+        } catch (java.util.concurrent.ExecutionException ex) {
+            throw new IOException("Could not drain prior player writes", ex.getCause());
+        }
+        Path file = dir.resolve(id + ".yml");
+        Path tmp = dir.resolve(id + ".yml.tmp");
+        Path backup = dir.resolve(id + ".bak");
+        Path backupTmp = dir.resolve(id + ".bak.tmp");
+        Files.createDirectories(dir);
+        writeDurably(tmp, yaml);
+        if (plugin.settings().keepBackups && Files.exists(file) && !recoveredFromBackup.contains(id)) {
+            Files.copy(file, backupTmp, StandardCopyOption.REPLACE_EXISTING);
+            forceFile(backupTmp);
+            moveReplacing(backupTmp, backup);
+        }
+        moveReplacing(tmp, file);
+        recoveredFromBackup.remove(id);
+        dirty.remove(id);
+        pendingSave.remove(id);
+        filesWritten++;
+    }
+
     /** Queues an immediate (still asynchronous) write of one player. */
     public void saveSoon(UUID id) {
         dirty.remove(id);
@@ -258,40 +338,81 @@ public final class DataStore {
         if (pd == null) {
             return;
         }
-        Path file = dir.resolve(id + ".yml");
-        if (pd.isEmptyData() && !Files.exists(file)) {
-            return;
-        }
+        // Snapshot Bukkit-owned state on the main thread; all filesystem checks and writes stay on IO.
         String yaml = codec().serialize(pd);
+        boolean empty = pd.isEmptyData();
         boolean backups = plugin.settings().keepBackups;
-        io.execute(() -> write(id, yaml, backups));
+        boolean preserveBackup = recoveredFromBackup.contains(id);
+        io.execute(() -> write(id, yaml, backups, empty, preserveBackup));
     }
 
-    private void write(UUID id, String yaml, boolean backups) {
+    private void write(UUID id, String yaml, boolean backups, boolean emptySnapshot, boolean preserveBackup) {
         long t0 = System.nanoTime();
         Path file = dir.resolve(id + ".yml");
         Path tmp = dir.resolve(id + ".yml.tmp");
+        Path backup = dir.resolve(id + ".bak");
+        Path backupTmp = dir.resolve(id + ".bak.tmp");
         try {
             Files.createDirectories(dir);
-            Files.writeString(tmp, yaml, StandardCharsets.UTF_8);
-            if (backups && Files.exists(file)) {
-                Files.copy(file, dir.resolve(id + ".bak"), StandardCopyOption.REPLACE_EXISTING);
+            if (emptySnapshot && !Files.exists(file)) {
+                return;
             }
-            try {
-                Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException ex) {
-                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+
+            writeDurably(tmp, yaml);
+            if (backups && Files.exists(file) && !preserveBackup) {
+                Files.copy(file, backupTmp, StandardCopyOption.REPLACE_EXISTING);
+                forceFile(backupTmp);
+                moveReplacing(backupTmp, backup);
             }
+            moveReplacing(tmp, file);
+            if (preserveBackup) recoveredFromBackup.remove(id);
             filesWritten++;
             lastWriteMs = (System.nanoTime() - t0) / 1_000_000L;
         } catch (IOException ex) {
             plugin.getLogger().log(Level.SEVERE, "Could not save player file " + id + " (will retry on the next batch)", ex);
-            // keep the data marked so the next batch retries; the main-thread set is not touched here
+            // Keep the data marked so the next batch retries; the main-thread set is not touched here.
             try {
                 Bukkit.getScheduler().runTask(plugin, () -> markDirty(id));
             } catch (IllegalStateException | org.bukkit.plugin.IllegalPluginAccessException late) {
-                // plugin is shutting down: the shutdown flush already wrote (or will retry) this player
+                plugin.getLogger().severe("Player data write failed during shutdown for " + id + "; manual recovery may be required.");
             }
+        } finally {
+            deleteQuietly(tmp);
+            deleteQuietly(backupTmp);
+        }
+    }
+
+    private static void writeDurably(Path path, String content) throws IOException {
+        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+        try (FileChannel channel = FileChannel.open(path, StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+            ByteBuffer buffer = ByteBuffer.wrap(bytes);
+            while (buffer.hasRemaining()) {
+                channel.write(buffer);
+            }
+            channel.force(true);
+        }
+    }
+
+    private static void forceFile(Path path) throws IOException {
+        try (FileChannel channel = FileChannel.open(path, StandardOpenOption.WRITE)) {
+            channel.force(true);
+        }
+    }
+
+    private static void moveReplacing(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException ex) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private static void deleteQuietly(Path path) {
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException ignored) {
+            // Stale temp files are harmless; the next save truncates/replaces them.
         }
     }
 
@@ -314,6 +435,19 @@ public final class DataStore {
         stopAutosave();
         if (loadTask != null) {
             loadTask.cancel();
+        }
+        if (incompatiblePlayerData) {
+            // A future-format file was detected. Do not flush even previously parsed players:
+            // a backup-recovery dirty flag must never rewrite any file during this failed startup.
+            io.shutdown();
+            try {
+                if (!io.awaitTermination(60, TimeUnit.SECONDS)) {
+                    plugin.getLogger().severe("Timed out while stopping player IO after an incompatible data format was detected.");
+                }
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            return;
         }
         Set<UUID> all = new LinkedHashSet<>(pendingSave);
         all.addAll(dirty);

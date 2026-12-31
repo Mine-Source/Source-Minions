@@ -12,14 +12,17 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.entity.Item;
 
 import java.util.List;
 import java.util.Random;
+import java.util.logging.Level;
 
 /** Turns work into items: picks drops, applies processing, stores them and enforces the full-storage policy. */
 public final class ProductionService {
 
     private final SourceMinionsPlugin plugin;
+    private boolean dropFailureWarningLogged;
 
     public ProductionService(SourceMinionsPlugin plugin) {
         this.plugin = plugin;
@@ -144,8 +147,13 @@ public final class ProductionService {
         Material out = outputOf(b, mat);
         long left = m.vault.addMaterial(out, amount);
         long accepted = amount - left;
-        if (left > 0 && m.fullPolicy == FullPolicy.DROP && !offline) {
-            dropInWorld(m, out, left);
+        if (left > 0 && m.fullPolicy == FullPolicy.DROP) {
+            // Both live and offline overflow use the same durable queue. Live production drains
+            // immediately when safe; offline simulation only records it and never touches worlds.
+            m.pendingDrops.merge(out, left, ProductionService::saturatingAdd);
+            if (!offline) {
+                flushPendingDrops(m);
+            }
         }
         if (accepted > 0 && b.compact()) {
             compact(m, out);
@@ -154,26 +162,85 @@ public final class ProductionService {
         m.stats.addProduced(out, counted, offline);
         PlayerData pd = plugin.store().get(m.owner);
         if (pd != null && counted > 0) {
-            pd.produced.merge(out, counted, Long::sum);
-            pd.totalProduced += counted;
+            pd.produced.merge(out, counted, ProductionService::saturatingAdd);
+            pd.totalProduced = saturatingAdd(pd.totalProduced, counted);
         }
         plugin.store().markDirty(m.owner);
         return accepted;
     }
 
-    private void dropInWorld(Minion m, Material mat, long left) {
-        World w = plugin.minions().world(m);
-        if (w == null || !w.isChunkLoaded(m.x >> 4, m.z >> 4)) {
-            return;
+    /**
+     * Delivers persisted DROP-policy overflow only while the minion's own chunk is loaded.
+     * The per-call item budget bounds entity creation after long offline periods.
+     * @return number of items spawned into the world
+     */
+    public long flushPendingDrops(Minion m) {
+        if (m.pendingDrops.isEmpty() || !m.placed) {
+            return 0;
         }
-        Location loc = new Location(w, m.x + 0.5, m.y + 0.3, m.z + 0.5);
-        long n = Math.min(left, plugin.settings().maxDropItems);
-        int max = mat.getMaxStackSize();
-        while (n > 0) {
-            int k = (int) Math.min(max, n);
-            w.dropItemNaturally(loc, new ItemStack(mat, k));
-            n -= k;
+        World world = plugin.minions().world(m);
+        if (world == null || !world.isChunkLoaded(m.x >> 4, m.z >> 4)) {
+            return 0;
         }
+        Location location = new Location(world, m.x + 0.5, m.y + 0.3, m.z + 0.5);
+        long budget = Math.max(0L, plugin.settings().maxDropItems);
+        long spawned = 0;
+        try {
+            for (Material material : new java.util.ArrayList<>(m.pendingDrops.keySet())) {
+                if (budget <= 0) break;
+                long pending = m.pendingDrops.getOrDefault(material, 0L);
+                if (pending <= 0) {
+                    m.pendingDrops.remove(material);
+                    continue;
+                }
+                long remaining = Math.min(pending, budget);
+                int maxStack = Math.max(1, material.getMaxStackSize());
+                while (remaining > 0) {
+                    int stack = (int) Math.min(maxStack, remaining);
+                    // Only acknowledge a stack after Bukkit successfully creates its item entity.
+                    // If a spawn hook throws midway, already-created stacks are removed from the
+                    // in-memory queue and the untouched remainder stays pending for the next pass.
+                    Item dropped = world.dropItemNaturally(location, new ItemStack(material, stack));
+                    // Bukkit may return the Item instance even when ItemSpawnEvent was cancelled;
+                    // cancelled entities are already invalid and must not be acknowledged.
+                    if (dropped == null || !dropped.isValid()) {
+                        break;
+                    }
+                    long next = m.pendingDrops.getOrDefault(material, 0L) - stack;
+                    if (next <= 0) m.pendingDrops.remove(material);
+                    else m.pendingDrops.put(material, next);
+                    remaining -= stack;
+                    spawned += stack;
+                    budget -= stack;
+                }
+            }
+        } catch (RuntimeException ex) {
+            // A broken spawn hook must not abort the scheduler tick or skip production accounting.
+            // The acknowledged stacks stay removed; the unspawned remainder stays queued.
+            if (!dropFailureWarningLogged) {
+                dropFailureWarningLogged = true;
+                plugin.getLogger().log(Level.WARNING,
+                        "A pending DROP batch could not be fully spawned; the remaining items stay queued.", ex);
+            }
+        } finally {
+            if (spawned > 0) {
+                m.log("pending-drops:" + spawned);
+                plugin.store().markDirty(m.owner);
+            }
+            if (!m.pendingDrops.isEmpty()) {
+                plugin.scheduler().requestDropFlush(m);
+            }
+        }
+        return spawned;
+    }
+
+
+    private static long saturatingAdd(long current, long amount) {
+        long safeCurrent = Math.max(0L, current);
+        if (amount <= 0) {
+            return safeCurrent;
+        }
+        return Long.MAX_VALUE - safeCurrent < amount ? Long.MAX_VALUE : safeCurrent + amount;
     }
 
     /** Packs stacked ingredients into their compact form (e.g. 9 ingots -> 1 block). */

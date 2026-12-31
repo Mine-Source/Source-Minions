@@ -23,6 +23,9 @@ public final class PlayerListener implements Listener {
         }
         plugin.minions().onJoin(e.getPlayer());
         plugin.recipes().discoverFor(e.getPlayer());
+        if (plugin.updates() != null) {
+            plugin.updates().notifyIfAvailable(e.getPlayer());
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

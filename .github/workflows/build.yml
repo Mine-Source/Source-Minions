@@ -2,13 +2,17 @@ name: Build SourceMinions
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ '**' ]
     tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: sourceminions-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -16,6 +20,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Validate semantic version tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Release tags must use vMAJOR.MINOR.PATCH (example: v1.2.3)."
+            exit 1
+          fi
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          POM_VERSION="$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' pom.xml | head -n 1)"
+          if [[ "$TAG_VERSION" != "$POM_VERSION" ]]; then
+            echo "Tag $TAG_VERSION does not match pom.xml version $POM_VERSION."
+            exit 1
+          fi
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -33,18 +51,4 @@ jobs:
           path: target/SourceMinions-*.jar
           if-no-files-found: error
 
-      - name: Publish Release (every push to main/master)
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ github.run_number }}
-          name: SourceMinions build ${{ github.run_number }}
-          files: target/SourceMinions-*.jar
-          generate_release_notes: true
-
-      - name: Publish Release (version tags)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: target/SourceMinions-*.jar
-          generate_release_notes: true
+      # Stable releases are published only by paper-runtime.yml after Paper validation.

@@ -1,0 +1,5 @@
+name: SuperiorSkyblock2
+version: 2026.1-qa
+main: com.bgsoftware.superiorskyblock.fake.SuperiorSkyblockPlugin
+api-version: "1.21"
+description: Isolated SuperiorSkyblock2 API contract fixture for SourceMinions Paper tests.

@@ -15,6 +15,7 @@ import com.minesource.sourceminions.model.FuelDef;
 import com.minesource.sourceminions.model.Minion;
 import com.minesource.sourceminions.model.MinionStatus;
 import com.minesource.sourceminions.model.TypeDef;
+import com.minesource.sourceminions.util.Area;
 import org.bukkit.World;
 
 import java.util.EnumMap;
@@ -42,6 +43,23 @@ public final class ActionRunner {
 
     /** Re-checks the real area of the minion (read only). */
     public boolean evaluate(Minion m, TypeDef t, World w) {
+        // Placement and startup recovery can call evaluate before every work-area chunk
+        // is loaded. Never inspect blocks in that state: World#getBlockAt may load chunks.
+        if (w == null) {
+            m.areaOk = false;
+            return false;
+        }
+        if (m.areaChunks == null) {
+            m.areaChunks = Area.chunks(m);
+        }
+        if (!Area.allLoaded(w, m.areaChunks)) {
+            m.areaOk = false;
+            return false;
+        }
+        if (!plugin.protection().canWork(m)) {
+            m.areaOk = false;
+            return false;
+        }
         return behaviors.get(t.category).evaluate(m, t, w);
     }
 
@@ -52,35 +70,36 @@ public final class ActionRunner {
         long dt = Math.max(0, Math.min(now - m.lastUpdate, delay * 3));
         MinionStatus prev = m.status;
 
-        Outcome o = behaviors.get(t.category).act(m, t, b, w, now);
+        Outcome o = plugin.protection().canWork(m)
+                ? behaviors.get(t.category).act(m, t, b, w, now) : Outcome.AREA_BLOCKED;
         m.lastUpdate = now;
 
         switch (o) {
             case PRODUCED, SETUP -> {
                 m.status = MinionStatus.WORKING;
                 m.areaOk = true;
-                m.stats.actions++;
-                m.stats.workedMs += dt;
+                m.stats.addActions(1L);
+                m.stats.addWorkedMs(dt);
                 m.lastActivity = now;
                 consumeFuel(m, b, dt);
             }
             case STORAGE_FULL -> {
                 m.status = MinionStatus.STORAGE_FULL;
-                m.stats.idleMs += dt;
+                m.stats.addIdleMs(dt);
             }
             case AREA_BLOCKED -> {
                 m.status = MinionStatus.AREA_BLOCKED;
                 m.areaOk = false;
-                m.stats.idleMs += dt;
+                m.stats.addIdleMs(dt);
             }
             case MISSING_REQUIREMENT -> {
                 m.status = MinionStatus.MISSING_REQUIREMENT;
                 m.areaOk = false;
-                m.stats.idleMs += dt;
+                m.stats.addIdleMs(dt);
             }
             case ENTITY_LIMIT -> {
                 m.status = MinionStatus.ENTITY_LIMIT;
-                m.stats.idleMs += dt;
+                m.stats.addIdleMs(dt);
             }
         }
         if (o == Outcome.STORAGE_FULL && prev != MinionStatus.STORAGE_FULL) {
@@ -88,6 +107,7 @@ public final class ActionRunner {
         }
         if (o == Outcome.PRODUCED) {
             plugin.logistics().flush(m, plugin.bonuses().current(m), now, false);
+            plugin.economy().tryAutoSell(m, now);
         }
         if (o.worked()) {
             plugin.store().markDirty(m.owner);
@@ -104,12 +124,12 @@ public final class ActionRunner {
             return;
         }
         if (f.permanent()) {
-            m.stats.fuelConsumedMs += dt;
+            m.stats.addFuelConsumedMs(dt);
             return;
         }
         long used = (long) (dt * b.fuelUse());
         m.fuelRemainingMs -= used;
-        m.stats.fuelConsumedMs += used;
+        m.stats.addFuelConsumedMs(used);
         if (m.fuelRemainingMs <= 0) {
             m.fuelRemainingMs = 0;
             m.fuelId = null;

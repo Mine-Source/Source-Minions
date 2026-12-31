@@ -75,6 +75,7 @@ abstract class BlockCycleBehavior implements Behavior {
         }
         int n = Area.spotCount(m.radius);
         int start = ThreadLocalRandom.current().nextInt(n);
+        boolean staleBitsCleared = false;
         for (int i = 0; i < n; i++) {
             int idx = (start + i) % n;
             if ((m.placedMask & (1L << idx)) == 0) {
@@ -84,6 +85,7 @@ abstract class BlockCycleBehavior implements Behavior {
             plugin.minions().unregisterWorkBlock(blk);
             m.placedMask &= ~(1L << idx);
             if (blk.getType() != t.block) {
+                staleBitsCleared = true;
                 continue;   // someone changed it: forget the bit, never touch foreign blocks
             }
             blk.setType(Material.AIR, false);
@@ -91,6 +93,9 @@ abstract class BlockCycleBehavior implements Behavior {
             cosmetic(w, blk);
             m.nextBreak = false;
             return Outcome.PRODUCED;
+        }
+        if (staleBitsCleared) {
+            plugin.store().markDirty(m.owner);
         }
         return null;
     }
@@ -120,6 +125,7 @@ abstract class BlockCycleBehavior implements Behavior {
     public boolean evaluate(Minion m, TypeDef t, World w) {
         int n = Area.spotCount(m.radius);
         boolean any = false;
+        boolean staleBitsCleared = false;
         int free = 0;
         for (int idx = 0; idx < n; idx++) {
             Block blk = Area.spot(w, m, idx);
@@ -130,10 +136,14 @@ abstract class BlockCycleBehavior implements Behavior {
                 } else {
                     m.placedMask &= ~bit;
                     plugin.minions().unregisterWorkBlock(blk);
+                    staleBitsCleared = true;
                 }
             } else if (canPlace(blk, m, t)) {
                 free++;
             }
+        }
+        if (staleBitsCleared) {
+            plugin.store().markDirty(m.owner);
         }
         m.areaOk = any || free > 0;
         return m.areaOk;

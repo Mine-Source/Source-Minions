@@ -3,6 +3,7 @@
 #  Upgrades go in the upgrade sockets of a minion.
 #    categories: [ALL] or any of MINING FARMING FORAGING ANIMAL COMBAT FISHING
 #    min-tier:   minimum minion tier to install it
+#    types:      optional allow-list of minion type IDs (e.g. [diamond, iron]); omit for all types
 #    group:      only ONE upgrade of the same group per minion (anti-abuse). Optional.
 #    effects:    speed, output-chance, storage-slots, fuel-saving, xp, waste-reduction,
 #                auto-smelt, compact, auto-deposit, rare-mult
@@ -131,6 +132,21 @@ upgrades:
     min-tier: 10
     group: MASTER
     effects: { speed: 0.35, output-chance: 0.15, xp: 0.25 }
+
+# ---------------------------------------------------------------------------
+# Named upgrade presets. Players apply them with:
+# /minions preset <minion-id> <preset-id>
+# Presets install only missing signed upgrade items; existing upgrades are kept.
+# Conflicts, tier/type restrictions, missing items and socket limits are checked
+# before any inventory or minion state is changed.
+# ---------------------------------------------------------------------------
+presets:
+  balanced_efficiency:
+    name: "&aEficiencia equilibrada"
+    upgrades: [swift_gear, resource_optimizer]
+  automated_storage:
+    name: "&bAlmacenamiento automatizado"
+    upgrades: [compactor, auto_collector]
 
 # ---------------------------------------------------------------------------
 # Automatic processing rules used by the auto-smelt and compact effects.

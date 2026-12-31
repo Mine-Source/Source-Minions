@@ -117,6 +117,9 @@ public final class LogisticsService {
             return 0;
         }
         Block block = w.getBlockAt(d.cx, d.cy, d.cz);
+        if (!plugin.protection().canAccessContainer(m, block)) {
+            return 0;
+        }
         if (!(block.getState() instanceof Container c)) {
             return 0;
         }

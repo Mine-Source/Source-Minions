@@ -26,9 +26,24 @@ public final class TypeRegistry {
     private volatile Map<String, TypeDef> types = Map.of();
 
     public void load(YamlConfiguration y, Logger log) {
+        load(y, log, false);
+    }
+
+    /** Strict staged load used by /minions reload: reject the whole catalog instead of silently skipping entries. */
+    public void loadStrict(YamlConfiguration y, Logger log) {
+        load(y, log, true);
+    }
+
+    private void load(YamlConfiguration y, Logger log, boolean strict) {
         Map<String, TypeDef> next = new LinkedHashMap<>();
         ConfigurationSection cats = y.getConfigurationSection("categories");
         ConfigurationSection ts = y.getConfigurationSection("types");
+        if (strict && ts == null) {
+            throw new IllegalArgumentException("minion-types.yml: missing 'types' section");
+        }
+        if (strict) {
+            validateCategoryTables(cats);
+        }
         if (ts != null) {
             for (String id : ts.getKeys(false)) {
                 ConfigurationSection s = ts.getConfigurationSection(id);
@@ -36,14 +51,68 @@ public final class TypeRegistry {
                     continue;
                 }
                 try {
+                    if (strict) {
+                        validateNumericTables(s, "types." + id);
+                    }
                     next.put(id.toLowerCase(Locale.ROOT), parse(id.toLowerCase(Locale.ROOT), s, cats));
                 } catch (Exception ex) {
+                    if (strict) {
+                        throw new IllegalArgumentException("minion-types.yml: types." + id + ": " + ex.getMessage(), ex);
+                    }
                     log.warning("Minion type '" + id + "' skipped: " + ex.getMessage());
                 }
             }
         }
+        if (strict && next.isEmpty()) {
+            throw new IllegalArgumentException("minion-types.yml: no enabled, valid minion types");
+        }
         types = next;
         log.info("Loaded " + next.size() + " minion types.");
+    }
+
+    /** Reject malformed numeric tier tables before Bukkit's getIntegerList/getDoubleList can silently drop entries. */
+    private static void validateCategoryTables(ConfigurationSection categories) {
+        if (categories == null) {
+            return; // Every enabled type may provide its own complete tier tables.
+        }
+        for (String id : categories.getKeys(false)) {
+            ConfigurationSection section = categories.getConfigurationSection(id);
+            if (section == null) {
+                throw new IllegalArgumentException("minion-types.yml: categories." + id + " must be a section");
+            }
+            if (Category.parse(id, null) == null) {
+                throw new IllegalArgumentException("minion-types.yml: unknown category '" + id + "'");
+            }
+            validateNumericTables(section, "categories." + id);
+        }
+    }
+
+    private static void validateNumericTables(ConfigurationSection section, String path) {
+        validateNumericList(section, "delays", false, 0.1, 3600.0, path + ".delays");
+        validateNumericList(section, "storage", true, 1.0, 10000.0, path + ".storage");
+        validateNumericList(section, "costs", true, 1.0, 1_000_000_000.0, path + ".costs");
+    }
+
+    private static void validateNumericList(ConfigurationSection section, String key,
+                                            boolean wholeNumbers, double min, double max, String path) {
+        if (!section.contains(key)) {
+            return;
+        }
+        Object raw = section.get(key);
+        if (!(raw instanceof List<?> values)) {
+            throw new IllegalArgumentException("minion-types.yml: " + path + " must be a list of numbers");
+        }
+        for (int i = 0; i < values.size(); i++) {
+            Object value = values.get(i);
+            if (!(value instanceof Number number)) {
+                throw new IllegalArgumentException("minion-types.yml: " + path + "[" + i + "] must be numeric");
+            }
+            double numeric = number.doubleValue();
+            if (!Double.isFinite(numeric) || numeric < min || numeric > max
+                    || (wholeNumbers && numeric != Math.rint(numeric))) {
+                throw new IllegalArgumentException("minion-types.yml: " + path + "[" + i + "] is outside the allowed numeric range");
+            }
+        }
     }
 
     private TypeDef parse(String id, ConfigurationSection s, ConfigurationSection cats) {
@@ -62,12 +131,15 @@ public final class TypeRegistry {
         List<ResourceDef> res = new ArrayList<>();
         for (Map<?, ?> m : s.getMapList("resources")) {
             Material mat = Items.material(String.valueOf(m.get("item")), null);
-            if (mat == null) {
-                throw new IllegalArgumentException("unknown resource item " + m.get("item"));
+            if (mat == null || mat.isAir()) {
+                throw new IllegalArgumentException("unknown or empty resource item " + m.get("item"));
             }
             int min = num(m.get("min"), 1);
-            int max = Math.max(min, num(m.get("max"), min));
-            int weight = Math.max(1, num(m.get("weight"), 100));
+            int max = num(m.get("max"), min);
+            int weight = num(m.get("weight"), 100);
+            if (min < 1 || max < min || weight < 1) {
+                throw new IllegalArgumentException("invalid min/max/weight for resource " + mat.name());
+            }
             boolean rare = m.get("rare") != null && Boolean.parseBoolean(String.valueOf(m.get("rare")));
             res.add(new ResourceDef(mat, min, max, weight, rare));
         }

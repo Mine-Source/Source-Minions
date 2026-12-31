@@ -45,21 +45,27 @@ public final class WorldListener implements Listener {
     }
 
     // ------------------------------------------------------------------ work blocks
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onBreak(BlockBreakEvent e) {
-        Block b = e.getBlock();
-        Minion m = plugin.minions().workBlockOwner(b);
-        if (m == null) {
-            return;
-        }
-        if (plugin.settings().protectWorkBlocks) {
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBreakProtect(BlockBreakEvent e) {
+        if (plugin.settings().protectWorkBlocks
+                && plugin.minions().workBlockOwner(e.getBlock()) != null) {
             e.setCancelled(true);
             plugin.lang().send(e.getPlayer(), "world.work-block");
+        }
+    }
+
+    // A later protection plugin may still cancel a HIGH/HIGHEST event. Only release
+    // our index after all cancellable handlers have finished and the break remains allowed.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBreakRelease(BlockBreakEvent e) {
+        Block block = e.getBlock();
+        if (plugin.settings().protectWorkBlocks) {
             return;
         }
-        // allowed: forget the block so the minion never touches whatever replaces it
-        release(m, b);
-        e.setDropItems(true);
+        Minion owner = plugin.minions().workBlockOwner(block);
+        if (owner != null) {
+            release(owner, block);
+        }
     }
 
     private void release(Minion m, Block b) {
@@ -75,31 +81,53 @@ public final class WorldListener implements Listener {
         plugin.store().markDirty(m.owner);
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onEntityExplode(EntityExplodeEvent e) {
-        filter(e.blockList());
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEntityExplodeProtect(EntityExplodeEvent e) {
+        protectExplosionBlocks(e.blockList());
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onBlockExplode(BlockExplodeEvent e) {
-        filter(e.blockList());
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBlockExplodeProtect(BlockExplodeEvent e) {
+        protectExplosionBlocks(e.blockList());
     }
 
-    private void filter(List<Block> blocks) {
-        if (!plugin.settings().protectWorkBlocks || blocks.isEmpty()) {
+    private void protectExplosionBlocks(List<Block> blocks) {
+        if (plugin.settings().protectWorkBlocks && !blocks.isEmpty()) {
+            blocks.removeIf(b -> plugin.minions().workBlockOwner(b) != null);
+        }
+    }
+
+    // MONITOR only observes the final affected-block list; it never mutates the event.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEntityExplodeRelease(EntityExplodeEvent e) {
+        releaseExplodedWorkBlocks(e.blockList());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockExplodeRelease(BlockExplodeEvent e) {
+        releaseExplodedWorkBlocks(e.blockList());
+    }
+
+    private void releaseExplodedWorkBlocks(List<Block> blocks) {
+        if (plugin.settings().protectWorkBlocks || blocks.isEmpty()) {
             return;
         }
-        blocks.removeIf(b -> plugin.minions().workBlockOwner(b) != null);
+        for (Block block : blocks) {
+            Minion owner = plugin.minions().workBlockOwner(block);
+            if (owner != null) {
+                release(owner, block);
+            }
+        }
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPistonExtend(BlockPistonExtendEvent e) {
         if (plugin.settings().protectWorkBlocks && touchesWork(e.getBlocks())) {
             e.setCancelled(true);
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPistonRetract(BlockPistonRetractEvent e) {
         if (plugin.settings().protectWorkBlocks && touchesWork(e.getBlocks())) {
             e.setCancelled(true);

@@ -1,0 +1,44 @@
+# Optional manual selling through Vault. No Vault dependency is required.
+# When disabled or Vault/a provider is unavailable, minions work normally.
+enabled: false
+
+# Append successful sales to a global audit ledger (does not affect Vault payout).
+# File: plugins/SourceMinions/data/economy-transactions.csv
+ledger:
+  enabled: true
+
+# Percentage removed from the gross value before the owner is paid (0-100).
+tax-percent: 0.0
+
+# Safety ceiling per /minions sell transaction.
+max-payout-per-sale: 1000000.0
+
+# Multipliers are combined: default x automation profile x minion type.
+# All values must be between 0.01 and 100. Missing entries use 1.0.
+# These affect gross sale value before tax for both manual and automatic sales.
+multipliers:
+  default: 1.0
+  profiles:
+    BALANCED: 1.0
+    MAX_PRODUCTION: 1.0
+    FUEL_SAVER: 1.0
+    STORAGE_PRIORITY: 1.0
+    SELECTIVE: 1.0
+  types: {}
+ 
+# Material -> money per item. Only plain production items with configured prices are sold.
+# Items with custom metadata are never sold.
+prices:
+  DIAMOND: 10.0
+  EMERALD: 5.0
+  GOLD_INGOT: 1.0
+  IRON_INGOT: 0.5
+  COPPER_INGOT: 0.25
+
+# Optional automatic selling during live production. Disabled by default.
+# The owner receives proceeds even while offline. Sales run at most once per interval
+# when the vault reaches the configured occupied-slot percentage.
+auto-sell:
+  enabled: false
+  interval-seconds: 60
+  min-fill-percent: 80

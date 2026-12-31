@@ -1,7 +1,6 @@
 # Arquitectura de SourceMinions
 
-Paquete base: `com.minesource.sourceminions`. Compatibilidad: Spigot/Paper 1.21+ (API `1.21.4`), Java 21,
-solo API pública (sin NMS, sin Adventure ni API exclusiva de Paper).
+Paquete base: `com.minesource.sourceminions`. Compilación contra Spigot API `1.21.4`, Java 21. Paper `1.21.4–1.21.8` tiene validación runtime; Spigot runtime aún no está certificado. El núcleo usa API pública Bukkit/Spigot (sin NMS ni API exclusiva de Paper); WorldGuard es una integración opcional `provided`.
 
 | Paquete | Responsabilidad |
 |---|---|
@@ -34,7 +33,11 @@ todos sus chunks, así que cualquier carga de chunk lo despierta.
 
 `OfflineSimulator.catchUp`: mueve `lastUpdate` a «ahora» **antes** de producir (nada se duplica), limita el
 tiempo a `offline.max-hours`, produce solo si `areaOk` (última comprobación real) es verdadero y nunca toca el
-mundo. Divide el tiempo en tramo con combustible y sin él, calcula ciclos con acarreo fraccionario, usa
+mundo. Si la política es `DROP`, los excedentes live y offline se guardan por material en el registro del minion
+y se generan en el mundo en lotes limitados por `max-drop-items-per-action`, solo cuando su chunk está
+cargado. La cola central del scheduler continúa drenando los lotes mientras quede excedente y el chunk siga
+cargado. Los pendientes sobreviven reinicios mediante el formato de datos 2; los archivos de formato 1 siguen
+siendo válidos sin migración destructiva. Divide el tiempo en tramo con combustible y sin él, calcula ciclos con acarreo fraccionario, usa
 `Random(id ^ lastUpdate ^ ciclos)` (determinista), expectativa con redondeo probabilístico, hasta 8 lotes con
 vaciado de logística, y respeta la política de almacén llena (escala por la proporción aceptada y reembolsa
 combustible).
