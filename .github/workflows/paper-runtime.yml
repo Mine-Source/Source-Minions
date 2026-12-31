@@ -125,11 +125,8 @@ jobs:
           unzip -p worldguard-bukkit-7.0.14-dist.jar plugin.yml | grep -Fxq 'name: WorldGuard'
           unzip -p GriefPrevention-16.18.4.jar plugin.yml | grep -Fxq 'name: GriefPrevention'
           unzip -p BentoBox-3.7.4.jar plugin.yml | grep -Fxq 'name: BentoBox'
-          unzip -l BSkyBlock-1.19.1.jar | grep -Eq '[[:space:]]addon.yml
-          echo "Verified official Paper 1.21.8-compatible WorldEdit, WorldGuard, GriefPrevention, BentoBox and BSkyBlock artifacts."
-
-      - name: Validate runtime test script syntax
-        run: node --check scripts/paper-runtime-test.mjs
+          unzip -l BSkyBlock-1.19.1.jar | grep -q 'addon.yml'
+          unzip -p BSkyBlock-1.19.1.jar addon.yml | grep -Eq '^name: BSkyBlock
 
       - name: Run real Paper server integration smoke tests
         run: node scripts/paper-runtime-test.mjs
@@ -193,7 +190,6 @@ jobs:
           generate_release_notes: true
           files: target/SourceMinions-*.jar
 
-          unzip -p BSkyBlock-1.19.1.jar addon.yml | grep -Eq '^name:[[:space:]]*BSkyBlock
           echo "Verified official Paper 1.21.8-compatible WorldEdit, WorldGuard, GriefPrevention, BentoBox and BSkyBlock artifacts."
 
       - name: Validate runtime test script syntax
@@ -214,75 +210,6 @@ jobs:
             .paper-test/plugins/SourceMinions/data/economy-transactions.csv
             .paper-test/plugins/SourceMinions/economy.yml
             .paper-test/plugins/Essentials/userdata/*.yml
-            .paper-test-protection-deps/*.jar
-            paper-build.txt
-          if-no-files-found: warn
-          include-hidden-files: true
-
-      - name: Create release tag after successful Paper validation
-        if: startsWith(github.ref, 'refs/heads/release/')
-        uses: actions/github-script@v7
-        env:
-          RELEASE_TAG: ${{ steps.release_version.outputs.tag }}
-        with:
-          script: |
-            const tag = process.env.RELEASE_TAG;
-            const { owner, repo } = context.repo;
-            try {
-              const existing = await github.rest.git.getRef({ owner, repo, ref: `tags/${tag}` });
-              const { data: taggedCommit } = await github.rest.git.getCommit({
-                owner, repo, commit_sha: existing.data.object.sha
-              });
-              const { data: currentCommit } = await github.rest.git.getCommit({
-                owner, repo, commit_sha: context.sha
-              });
-              if (existing.data.object.type !== "commit") {
-                throw new Error(`Existing tag ${tag} is not a commit tag.`);
-              }
-              if (taggedCommit.sha !== currentCommit.sha) {
-                throw new Error(`Existing immutable tag ${tag} points to ${taggedCommit.sha}, not the validated release commit ${currentCommit.sha}; refusing to publish a different JAR under that tag.`);
-              }
-              core.info(`Verified immutable tag ${tag} at the exact validated commit ${taggedCommit.sha}.`);
-            } catch (error) {
-              if (error.status !== 404) throw error;
-              await github.rest.git.createRef({
-                owner, repo, ref: `refs/tags/${tag}`, sha: context.sha
-              });
-              core.info(`Created ${tag} after successful Paper runtime validation.`);
-            }
-
-      - name: Publish GitHub Release after Paper validation
-        if: startsWith(github.ref, 'refs/heads/release/')
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.release_version.outputs.tag }}
-          target_commitish: ${{ github.sha }}
-          name: SourceMinions ${{ steps.release_version.outputs.tag }}
-          generate_release_notes: true
-          files: target/SourceMinions-*.jar
-
-          echo "Verified BSkyBlock is packaged as a BentoBox addon (addon.yml), not a standalone Bukkit plugin."
-          echo "Verified official Paper 1.21.8-compatible WorldEdit, WorldGuard, GriefPrevention, BentoBox and BSkyBlock artifacts."
-
-      - name: Validate runtime test script syntax
-        run: node --check scripts/paper-runtime-test.mjs
-
-      - name: Run real Paper server integration smoke tests
-        run: node scripts/paper-runtime-test.mjs
-
-      - name: Upload Paper logs and test data
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: sourceminions-paper-runtime-${{ github.run_number }}
-          path: |
-            .paper-test/server.log
-            .paper-test/test.log
-            .paper-test/plugins/SourceMinions/data/players/*.yml
-            .paper-test/plugins/SourceMinions/data/economy-transactions.csv
-            .paper-test/plugins/SourceMinions/economy.yml
-            .paper-test/plugins/Essentials/userdata/*.yml
-            .paper-test-protection-deps/*.jar
             paper-build.txt
           if-no-files-found: warn
           include-hidden-files: true
