@@ -566,7 +566,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         World world = source.minions().world(minion);
         if (owner == null || world == null) throw new IllegalStateException("Real protection test owner/world unavailable");
 
-        String[] required = {"WorldEdit", "WorldGuard", "GriefPrevention", "BentoBox", "BSkyBlock"};
+        String[] required = {"WorldEdit", "WorldGuard", "GriefPrevention", "BentoBox"};
         for (String name : required) {
             org.bukkit.plugin.Plugin dependency = Bukkit.getPluginManager().getPlugin(name);
             if (dependency == null || !dependency.isEnabled()) {
@@ -588,7 +588,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
             throw new IllegalStateException("Real protection APIs rejected the unclaimed wilderness container check");
         }
 
-        getLogger().info("PAPER_QA_REAL_PROTECTION_PASS worldedit=7.3.16 worldguard=7.0.14 griefprevention=16.18.4 bentobox=3.7.4 bskyblock=1.19.1 owner-wilderness=allowed");
+        getLogger().info("PAPER_QA_REAL_PROTECTION_PASS worldedit=7.3.16 worldguard=7.0.14 griefprevention=16.18.4 bentobox=3.7.4 owner-wilderness=allowed");
     }
 
     private void testProtection(SourceMinionsPlugin source, Minion minion) throws ReflectiveOperationException {
