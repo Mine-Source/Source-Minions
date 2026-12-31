@@ -92,8 +92,9 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 throw new IllegalStateException("Vault withdrawal was not blocked by an unresolved economy marker");
             }
             if (source.minions().pickup(Bukkit.getPlayer(minion.owner), minion)
-                    != com.minesource.sourceminions.manager.MinionManager.PickupResult.ECONOMY_PENDING) {
-                throw new IllegalStateException("Pickup was not blocked by an unresolved economy marker");
+                    != com.minesource.sourceminions.manager.MinionManager.PickupResult.ECONOMY_PENDING
+                    || source.minions().delete(minion, false, false)) {
+                throw new IllegalStateException("Pickup/delete was not blocked by an unresolved economy marker");
             }
             getLogger().info("PAPER_QA_ECONOMY_JOURNAL_CREATED id=" + minion.id);
             return;
@@ -103,7 +104,8 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 || source.ops().takeSlot(Bukkit.getPlayer(minion.owner), minion, 0)
                 != com.minesource.sourceminions.manager.MinionOps.Result.ECONOMY_PENDING
                 || source.minions().pickup(Bukkit.getPlayer(minion.owner), minion)
-                != com.minesource.sourceminions.manager.MinionManager.PickupResult.ECONOMY_PENDING) {
+                != com.minesource.sourceminions.manager.MinionManager.PickupResult.ECONOMY_PENDING
+                || source.minions().delete(minion, false, false)) {
             throw new IllegalStateException("Recovered economy marker did not keep vault operations locked");
         }
         journal.complete(minion);
