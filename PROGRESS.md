@@ -246,3 +246,18 @@ El Bloque 3 de pruebas avanzadas queda cerrado para los escenarios automatizados
 - Los workflows #52817594127 (Build JDK 21) y #52817594192 (Paper 1.21.8), ambos sobre `8929e967d672c86c5f38d2d1f4f9c9c8f2ca63ae`, permanecieron en estado `pending` con sus jobs `queued`; no generaron logs ni resultados. No se consideran evidencia de aprobación.
 - Se vuelve a solicitar una ejecución desde un nuevo checkpoint documental para desbloquear la validación automatizada. La corrección de cleanup por lotes de 32 continúa sin certificación hasta que el runtime termine y se inspeccionen sus logs/artefactos.
 - El Bloque 3 permanece abierto. No se certifica producción ni exactly-once económico; las distribuciones reales de protección y la matriz owner/member/non-member tampoco están cubiertas por los fixtures actuales.
+
+
+## Revalidación de escala y economía — 2026-12-31
+
+- Commit validado: `cbbea40020a5ac5cdde69d38576c36f88e660894` en `qa/block3-scale`.
+- Build JDK 21: run [52911638138](https://github.com/Mine-Source/Source-Minions/actions/runs/52911638138), `success`.
+- Paper 1.21.8: run [52911638192](https://github.com/Mine-Source/Source-Minions/actions/runs/52911638192), `success`; `PAPER_RUNTIME_RESULT=PASS`.
+- Benchmark Paper aislado: 128/256/512 minions colocados y produciendo; tiempos de colocación 97/158/244 ms; heap usado observado 800/813/837 MiB; cleanup de 512 completado por lotes de 32. Son medidas del runner CI con heap inicial/final configurado para la prueba, no una promesa de TPS/RAM en un servidor de producción.
+- Se validó el ciclo real de producción, reload válido y rechazo/rollback de YAML inválido (el warning `categories.MINING.storage[0] must be numeric` corresponde al caso negativo inyectado intencionalmente, no a la configuración por defecto); protección de rollback, DROP parcial y borrado parcial, logística, economía con Vault 1.7.3 + EssentialsX 2.21.2, límites/impuestos/multiplicadores, persistencia del ledger y recuperación del escenario SIGKILL.
+- **Protecciones: no certificadas con plugins reales.** Los JAR cargados fueron `FakeWorldGuard`, `FakeGriefPrevention`, `FakeBentoBox`, `FakeSuperiorSkyblock` y `FakeLands` (fixtures de API). Sus resultados prueban contratos de adaptador, no compatibilidad de distribuciones reales ni permisos owner/member/non-member.
+- **Chunks:** el helper de QA comprueba eventos de unload/load y reanudación, pero no demuestra descarga física real de un chunk bajo una matriz real de tickets/entidades.
+- **Economía:** el runtime valida depósitos y persistencia del escenario, pero Vault no ofrece idempotencia/transacción compartida con el almacén de SourceMinions. Sigue existiendo una ventana de crash entre el depósito externo y el guardado de la bóveda; el CSV es auditoría, no WAL ni garantía exactly-once. No se certifica exactly-once.
+- Se observó además una excepción tardía de tarea asíncrona de EssentialsX al cerrar el proceso de prueba tras SIGKILL; el proceso principal había terminado abruptamente y el resultado de recuperación del plugin fue correcto. No es una excepción de SourceMinions, pero el harness debe evitar interpretar los mensajes de cierre de Essentials como defectos del plugin.
+- **Estado:** el benchmark y los escenarios de runtime listados quedan validados. Bloque 3 sigue abierto hasta ejecutar distribuciones reales y la matriz de permisos de las integraciones disponibles, probar descarga física de chunks en condiciones controladas y cerrar/documentar operativamente la ventana transaccional de Vault. No declarar production-ready.
+- No se modificó `main`, no se fusionaron ramas, no se borraron ramas ni se publicó tag/release.
