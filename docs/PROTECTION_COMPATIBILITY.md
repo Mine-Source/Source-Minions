@@ -48,7 +48,9 @@ La matriz del informe [BLOCK3-PAPER-2026-12-31.md](validation/BLOCK3-PAPER-2026-
 | WorldGuard 7.0.14 | Región real; owner/member/visitor | PASS |
 | GriefPrevention 16.18.4 | Claim real; build/container; owner/member/visitor | PASS |
 | BentoBox 3.7.4 + BSkyBlock 1.19.1 | Isla real; build/container; owner/member/visitor | PASS |
-| SuperiorSkyblock2 | Fixture contractual allow/deny | No certificada con distribución real; acceso/licencia pendiente |
+| SuperiorSkyblock2 | Fixture contractual allow/deny | Pendiente de la ejecución de la distribución oficial estable 2026.4 en Paper; la prueba inicial cubre carga del adaptador y wilderness, no matriz de rangos |
 | Lands | Fixture contractual allow/deny | No certificada con distribución real; acceso/licencia pendiente |
 
 El workflow Paper 1.21.8 terminó con código 0 y `PAPER_RUNTIME_RESULT=PASS` (run [52945129861](https://github.com/Mine-Source/Source-Minions/actions/runs/52945129861)). Los fixtures de SuperiorSkyblock2 y Lands no deben presentarse como compatibilidad real. La certificación Spigot tampoco está cubierta.
+
+La distribución oficial estable de SuperiorSkyblock2 2026.4 se descarga desde el Jenkins público de BG-Software para verificar su carga y el contrato de wilderness en Paper 1.21.8. Esta comprobación de inicialización no equivale todavía a una matriz real de propietario/miembro/visitante dentro de una isla.
