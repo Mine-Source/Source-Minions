@@ -115,7 +115,11 @@ jobs:
           mkdir -p .paper-test-protection-deps
           curl -fL --retry 3 'https://hub.bg-software.com/job/SuperiorSkyblock2%20-%20Stable%20Builds/12/artifact/target/SuperiorSkyblock2-2026.4.jar' -o .paper-test-protection-deps/SuperiorSkyblock2-2026.4.jar
           unzip -p .paper-test-protection-deps/SuperiorSkyblock2-2026.4.jar plugin.yml | grep -Fxq 'name: SuperiorSkyblock2'
-          unzip -p .paper-test-protection-deps/SuperiorSkyblock2-2026.4.jar plugin.yml | grep -q '^version: 2026.4        shell: bash
+          unzip -p .paper-test-protection-deps/SuperiorSkyblock2-2026.4.jar plugin.yml | grep -q '^version: 2026.4$'
+          echo "Verified BG-Software official Jenkins stable build #12 (SuperiorSkyblock2 2026.4)."
+
+      - name: Download real protection plugin distributions for Paper runtime
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p .paper-test-protection-deps
