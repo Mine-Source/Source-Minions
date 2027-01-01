@@ -841,23 +841,50 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
 
                     int y = Math.max(islandWorld.getMinHeight() + 2,
                             Math.min(center.getBlockY() + 1, islandWorld.getMaxHeight() - 3));
-                    Block workBlock = islandWorld.getBlockAt(center.getBlockX() + 2, y, center.getBlockZ() + 2);
-                    Block container = islandWorld.getBlockAt(center.getBlockX() + 5, y, center.getBlockZ() + 2);
+                    Method getIslandAt = apiClass.getMethod("getIslandAt", Location.class);
+                    Method isInside = islandClass.getMethod("isInside", Location.class);
+                    Object expectedIslandId = islandClass.getMethod("getUniqueId").invoke(island);
+                    java.util.List<Location> indexedLocations = new java.util.ArrayList<>();
+                    // SuperiorSkyblock packs island lookup into a coarse grid cell derived from
+                    // max-island-size * 3. A fixed +2/+5 offset may cross that cell boundary.
+                    // Search the actual island footprint for positions the real API resolves.
+                    for (int dx = -24; dx <= 24; dx++) {
+                        for (int dz = -24; dz <= 24; dz++) {
+                            Location candidate = new Location(islandWorld,
+                                    center.getBlockX() + dx, y, center.getBlockZ() + dz);
+                            if (!Boolean.TRUE.equals(isInside.invoke(island, candidate))) continue;
+                            Object resolved = getIslandAt.invoke(null, candidate);
+                            if (resolved == null) continue;
+                            Object resolvedId = islandClass.getMethod("getUniqueId").invoke(resolved);
+                            if (expectedIslandId.equals(resolvedId)) indexedLocations.add(candidate);
+                        }
+                    }
+                    if (indexedLocations.size() < 2) {
+                        boolean centerInside = Boolean.TRUE.equals(isInside.invoke(island, center));
+                        Object centerLookup = getIslandAt.invoke(null, center);
+                        boolean centerLookupMatches = centerLookup != null
+                                && expectedIslandId.equals(islandClass.getMethod("getUniqueId").invoke(centerLookup));
+                        boolean islandWorldRegistered = Boolean.TRUE.equals(
+                                gridClass.getMethod("isIslandsWorld", World.class).invoke(grid, islandWorld));
+                        throw new IllegalStateException("SuperiorSkyblock2 island grid did not expose two test positions"
+                                + ": indexed=" + indexedLocations.size()
+                                + ", centerInside=" + centerInside
+                                + ", centerLookupMatches=" + centerLookupMatches
+                                + ", gridWorld=" + islandWorldRegistered
+                                + ", world=" + islandWorld.getName()
+                                + ", center=" + center.getBlockX() + "," + center.getBlockY() + "," + center.getBlockZ());
+                    }
+                    Location workLocation = indexedLocations.get(0);
+                    Location containerLocation = indexedLocations.stream()
+                            .filter(candidate -> Math.abs(candidate.getBlockX() - workLocation.getBlockX())
+                                            + Math.abs(candidate.getBlockZ() - workLocation.getBlockZ()) >= 3)
+                            .findFirst()
+                            .orElseThrow(() -> new IllegalStateException(
+                                    "SuperiorSkyblock2 island grid did not expose two separated test positions"));
+                    Block workBlock = workLocation.getBlock();
+                    Block container = containerLocation.getBlock();
                     workBlock.setType(Material.STONE, false);
                     container.setType(Material.CHEST, false);
-
-                    Object resolvedIsland = apiClass.getMethod("getIslandAt", Location.class)
-                            .invoke(null, workBlock.getLocation());
-                    if (resolvedIsland == null || !islandClass.getMethod("getUniqueId").invoke(island)
-                            .equals(islandClass.getMethod("getUniqueId").invoke(resolvedIsland))) {
-                        throw new IllegalStateException("SuperiorSkyblock2 island lookup did not resolve the test work block");
-                    }
-                    resolvedIsland = apiClass.getMethod("getIslandAt", Location.class)
-                            .invoke(null, container.getLocation());
-                    if (resolvedIsland == null || !islandClass.getMethod("getUniqueId").invoke(island)
-                            .equals(islandClass.getMethod("getUniqueId").invoke(resolvedIsland))) {
-                        throw new IllegalStateException("SuperiorSkyblock2 island lookup did not resolve the test container");
-                    }
 
                     Class<?> hookClass = Class.forName(
                             "com.minesource.sourceminions.engine.SuperiorSkyblockHook", true,
