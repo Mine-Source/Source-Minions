@@ -786,13 +786,27 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 Object island = null;
                 try {
                     ticks++;
-                    island = superiorPlayerClass.getMethod("getIsland").invoke(ownerSuperior);
-                    if (island == null) {
+                    Object ownerIsland = superiorPlayerClass.getMethod("getIsland").invoke(ownerSuperior);
+                    if (ownerIsland == null) {
                         if (ticks > 1200) {
                             throw new IllegalStateException("SuperiorSkyblock2 temporary island was not created within 60 seconds");
                         }
                         return;
                     }
+
+                    UUID islandUuid = (UUID) islandClass.getMethod("getUniqueId").invoke(ownerIsland);
+                    Object registeredIsland = gridClass.getMethod("getIslandByUUID", UUID.class)
+                            .invoke(grid, islandUuid);
+                    if (registeredIsland == null) {
+                        if (ticks > 1200) {
+                            island = ownerIsland;
+                            throw new IllegalStateException("SuperiorSkyblock2 island owner reference appeared, but GridManager did not register it within 60 seconds");
+                        }
+                        // The owner wrapper is populated before the creation callback adds the
+                        // island to the spatial grid. Wait for the real container registration.
+                        return;
+                    }
+                    island = registeredIsland;
 
                     Class<?> dimensionClass = Class.forName(
                             "com.bgsoftware.superiorskyblock.api.world.Dimension", true, loader);
