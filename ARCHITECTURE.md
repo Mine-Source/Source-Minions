@@ -1,6 +1,6 @@
 # Arquitectura de SourceMinions
 
-Paquete base: `com.minesource.sourceminions`. Compilación contra Spigot API `1.21.4`, Java 21. Paper `1.21.4–1.21.8` tiene validación runtime; Spigot runtime aún no está certificado. El núcleo usa API pública Bukkit/Spigot (sin NMS ni API exclusiva de Paper); WorldGuard es una integración opcional `provided`.
+Paquete base: `com.minesource.sourceminions`. Compilación contra Spigot API `1.21.4`, Java 21. Paper `1.21.4–1.21.8` tiene validación runtime; Spigot `1.21.8` pasó smoke test de arranque, comando, colocación y modelo visual, no una matriz funcional completa. El núcleo usa API pública Bukkit/Spigot (sin NMS ni API exclusiva de Paper); WorldGuard es una integración opcional `provided`.
 
 | Paquete | Responsabilidad |
 |---|---|

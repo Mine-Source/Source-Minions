@@ -46,7 +46,8 @@ The Maven version in pom.xml, generated plugin metadata and Git tag must match. 
 - [ ] Changelog describes user-visible changes and breaking changes.
 - [ ] README and configuration documentation match the implementation.
 - [ ] CI build succeeds and the JAR artifact exists.
-- [ ] Relevant runtime checks have been completed and recorded, including external-provider tests where enabled.
+- [ ] Relevant Paper runtime checks have been completed and recorded, including external-provider tests where enabled.
+- [ ] Spigot runtime smoke test passes for every Spigot version claimed as supported; do not interpret a smoke test as a complete feature matrix.
 - [ ] Unavailable integrations, unsupported server variants and unmeasured scale limits are listed explicitly in release notes.
 - [ ] Player-data and config migration paths are reviewed.
 - [ ] No secrets, debug files, server data or temporary artifacts are included.

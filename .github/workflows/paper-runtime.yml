@@ -3,6 +3,9 @@ name: Paper runtime validation
 on:
   push:
     branches: [ 'main', 'release/**' ]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:

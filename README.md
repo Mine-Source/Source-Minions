@@ -1,9 +1,8 @@
 # SourceMinions — by MineSource
 
-Sistema avanzado de minions para **Paper 1.21.4–1.21.8** (Java 21). Compila contra Spigot API 1.21.4; el runtime Spigot no se ha certificado. Plugin independiente: no necesita
-ningún otro plugin ni base de datos externa, ni NMS.
+Sistema avanzado de minions para **Paper 1.21.4–1.21.8** y **Spigot 1.21.8** (Java 21). Compila contra Spigot API 1.21.4; Paper 1.21.8 tiene validación de integración y Spigot 1.21.8 tiene un smoke test real de arranque, comandos, colocación y modelo visual. Plugin independiente: no necesita otro plugin obligatorio, base de datos externa ni NMS.
 
-> Estado: **release estable 1.1.0 publicado; cierre de producción en curso**. La validación anterior de Paper 1.21.8 ejecutó la matriz de escala 128/256/512 y pruebas Vault 1.7.3 + EssentialsX 2.21.2. El cierre añade un diario durable fail-closed para ventas Vault: ante un resultado ambiguo bloquea venta, retiro de objetos y pickup hasta reconciliación manual. La nueva prueba de recuperación del marcador tras SIGKILL está incorporada al harness y pendiente de su ejecución final. Las integraciones de protección siguen con fixtures (no distribuciones reales) y la descarga física de chunks no está certificada; no se declara production-ready.
+> Estado: **release estable 1.1.0 publicado; código consolidado en `main`; cierre de certificación en curso**. Build JDK 21, Paper 1.21.8 y Spigot 1.21.8 han pasado en GitHub Actions. En Paper, WorldGuard 7.0.14, GriefPrevention 16.18.4 y BentoBox 3.7.4 + BSkyBlock 1.19.1 tienen pruebas reales; SuperiorSkyblock2 y Lands siguen limitados a fixtures API, sin certificación con sus distribuciones reales. La economía Vault usa un journal fail-closed, pero no ofrece garantía exactly-once porque Vault no comparte transacción ni idempotencia con PlayerData; estados ambiguos requieren reconciliación manual. Por esos límites no se publica una nueva release ni se declara todavía production-ready.
 
 ## Funciones
 
@@ -23,7 +22,7 @@ ningún otro plugin ni base de datos externa, ni NMS.
 
 ## Instalación
 
-1. Copia `SourceMinions-<versión>.jar` a `plugins/` (Java 21; Paper 1.21.4/1.21.8 probado. Spigot runtime aún no validado).
+1. Copia `SourceMinions-<versión>.jar` a `plugins/` (Java 21; Paper 1.21.4/1.21.8 probado. Spigot 1.21.8 validado en smoke test; consulta el alcance limitado en `docs/validation/SPIGOT-RUNTIME-2027-01-01.md`).
 2. Arranca el servidor: se crean los `.yml` en `plugins/SourceMinions/`.
 3. Edita lo que quieras y usa `/minions reload` (no toca datos ni minions activos).
 
@@ -70,7 +69,7 @@ El proyecto usa versiones semánticas. Para publicar, se crea una rama `release/
 
 ## Integraciones de protección
 
-Las APIs opcionales y sus permisos se describen en [Compatibilidad de protecciones](docs/PROTECTION_COMPATIBILITY.md). La revisión de firmas no sustituye las pruebas con las distribuciones reales en Paper, que forman parte del cierre de producción.
+Las APIs opcionales y sus permisos se describen en [Compatibilidad de protecciones](docs/PROTECTION_COMPATIBILITY.md). WorldGuard, GriefPrevention y BentoBox ya tienen pruebas reales en Paper; SuperiorSkyblock2 y Lands siguen pendientes de la ejecución con sus distribuciones reales.
 
 ## Limitaciones conocidas
 

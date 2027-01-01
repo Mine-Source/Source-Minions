@@ -3,6 +3,9 @@ name: Spigot runtime validation
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
@@ -35,8 +38,20 @@ jobs:
       - name: Download official Spigot BuildTools
         run: curl -fL --retry 3 https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar -o BuildTools.jar
 
+      - name: Cache Spigot BuildTools repositories
+        uses: actions/cache@v4
+        with:
+          path: |
+            BuildData
+            Bukkit
+            CraftBukkit
+            Spigot
+          key: ${{ runner.os }}-spigot-buildtools-1.21.8-${{ hashFiles('BuildTools.jar') }}
+          restore-keys: |
+            ${{ runner.os }}-spigot-buildtools-1.21.8-
+
       - name: Build official Spigot 1.21.8 server
-        run: java -jar BuildTools.jar --rev 1.21.8
+        run: java -jar BuildTools.jar --rev 1.21.8 --compile-if-changed
 
       - name: Verify Spigot server artifact
         run: test -s spigot-1.21.8.jar

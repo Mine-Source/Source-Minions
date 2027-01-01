@@ -1,18 +1,22 @@
-# Estado vigente — 2026-12-31 (fuente de verdad)
+# Estado vigente — 2027-01-01 (fuente de verdad)
 
-- **Bloque 3 de implementación y validación automatizada disponible: COMPLETADO** en `qa/block3-scale`, commit de código validado `cf4c9e96bd70941174fa6fb59317f46605720ebf`; el informe completo está en [BLOCK3-PAPER-2026-12-31.md](docs/validation/BLOCK3-PAPER-2026-12-31.md).
-- Build JDK 21: PASS, run [52945129917](https://github.com/Mine-Source/Source-Minions/actions/runs/52945129917). Paper 1.21.8: PASS, run [52945129861](https://github.com/Mine-Source/Source-Minions/actions/runs/52945129861), proceso 0 y `PAPER_RUNTIME_RESULT=PASS`.
-- Integraciones reales ejecutadas: WorldGuard 7.0.14, GriefPrevention 16.18.4 y BentoBox 3.7.4 + BSkyBlock 1.19.1; matrices owner/member/visitor PASS. SuperiorSkyblock2 y Lands solo fixtures contractuales por falta de distribución autorizada.
-- Chunks: descarga física/recarga en el fixture Paper PASS. Escala 128/256/512 PASS; métricas y límites del runner CI constan en el informe. Economía Vault/EssentialsX y recuperación fail-closed PASS; no hay garantía exactly-once y los casos ambiguos exigen reconciliación manual.
-- **No declarar production-ready**: faltan pruebas reales de SuperiorSkyblock2 y Lands con sus distribuciones autorizadas, aceptación de la limitación Vault y certificación Spigot (Paper 1.21.8 es el runtime validado).
-- GitHub actualmente tiene `main` en `82be586`, sin PRs abiertos ni issues abiertos; la rama validada `qa/block3-scale` está 697 commits por delante y 0 por detrás de `main` (fast-forward posible, no integrado). Existen ramas `qa/block3-validation`, `release/v1.1.0` y `work/update-system-v1`. La release/tag `v1.1.0` ya existe y es anterior a esta validación; el run actual no publicó otra release.
-- **No se movió main ni se borraron ramas/tags/releases**: el cierre de producción y la limpieza final se mantienen separados para evitar publicar o eliminar trabajo antes de resolver los gates externos.
+- **Bloques 1, 2 y 3: COMPLETADOS.** No se reinician ni se repiten. El trabajo y la evidencia están consolidados en `main`.
+- **Consolidación GitHub:** PR [#1](https://github.com/Mine-Source/Source-Minions/pull/1) fusionado y cerrado por squash. Solo queda la rama `main`; no hay PRs abiertos. Las ramas antiguas de trabajo se eliminaron tras comprobar qué cambios contenían. Los tags y releases existentes `v1.1.0` y `build-4` se conservaron.
+- **Build JDK 21: PASS**, run [53098674882](https://github.com/Mine-Source/Source-Minions/actions/runs/53098674882), commit validado `60330ef336d975384d61524a3f6a506132577682`.
+- **Paper 1.21.8: PASS**, run [53098674921](https://github.com/Mine-Source/Source-Minions/actions/runs/53098674921), mismo commit; incluye el chequeo del ArmorStand compacto, pruebas reales disponibles de protecciones y economía.
+- **Spigot 1.21.8: PASS (smoke test)**, run [53098674930](https://github.com/Mine-Source/Source-Minions/actions/runs/53098674930), mismo commit. Se generó el servidor oficial con BuildTools; se verificaron arranque, SourceMinions, `/minions version`, entrega/colocación de minion y modelo pequeño. No equivale a una matriz completa de funciones de Spigot.
+- **Protecciones reales en Paper:** WorldGuard 7.0.14, GriefPrevention 16.18.4 y BentoBox 3.7.4 + BSkyBlock 1.19.1 pasaron escenarios owner/member/visitor. SuperiorSkyblock2 y Lands siguen pendientes de prueba con sus JAR reales; los fixtures API no equivalen a certificación real.
+- **Lands offline owner:** se añadió una corrección para consultar `hasRoleFlag(UUID, Location, RoleFlag)` cuando no existe un `LandPlayer` cargado; se conserva la llamada con material para propietarios online y el fallback UUID es opcional. La regresión Paper con fixture cubre allow/deny; falta certificar con la distribución Lands real.
+- **Límites declarados:** Vault no comparte transacción ni idempotencia con PlayerData; no se promete exactly-once. Los casos ambiguos requieren reconciliación manual. La entrega DROP mantiene semántica at-least-once en la ventana spawn/guardado. No se publica una nueva release ni se declara production-ready mientras sigan abiertos los gates de integraciones reales y aceptación de la limitación Vault.
+- **Artefactos:** los logs y datos de las ejecuciones se adjuntaron a sus runs de Actions. La release estable `v1.1.0` es anterior a esta validación y permanece intacta.
 
 ---
 
 # Estado del proyecto
 
-## Bloque 3 — cierre de validación (actualización 2026-12-30)
+## Historial de trabajo y validaciones previas (no representa el estado vigente)
+
+### Bloque 3 — cierre de validación (actualización 2026-12-30)
 
 - Checkpoint de QA con recogida segura: 23476fb18f6aa8680596bdd0f51fa3ec3efece1a. Build JDK 21 #52738369392 y Paper 1.21.8 #52738369378: ambos success.
 - El runtime confirmó PAPER_QA_PROTECTION_PASS (cinco adaptadores contractuales con fixtures), PAPER_QA_DROP_FAILURE_PASS (64 creados, 66 pendientes, 66 recuperados), PAPER_QA_LOGISTICS_PASS, PAPER_QA_PICKUP_UNLOADED_PASS (AREA_UNLOADED, índice y máscara conservados, sin forzar carga) y PAPER_RUNTIME_RESULT=PASS.

@@ -6,6 +6,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 
 ### Fixed
 - Apply the compact armor-stand size setting consistently to newly spawned, refreshed, and re-adopted minion visuals; default `minions.stand-small: true` reduces the rendered minion model.
+- Use Lands' UUID role-flag API when the minion owner is offline and the installed Lands API provides the overload; keep the material-aware LandPlayer path for online owners and fail closed on old APIs without UUID support.
 - Corrected SuperiorSkyblock2 protection checks to use the public configured block-category privileges and flags for BREAK, PLACE and INTERACT instead of assuming non-existent built-in privilege names.
 - Pass the minion's configured work material to Lands and SuperiorSkyblock2 so material-specific protection rules are evaluated against the actual output.
 - Minion pickup now refuses to detach while any work-area chunk is unloaded; work blocks and their persisted mask are kept intact.
@@ -14,16 +15,18 @@ All notable changes to SourceMinions are documented here. This project follows S
 - Bound persisted depot and minion-vault sizes and minion upgrade-socket arrays during player-data loading; malformed oversized values and out-of-range slot keys can no longer trigger unbounded allocations. Valid minion capacity up to the configured maximum remains supported.
 - Admin deletion now waits for pending DROP overflow to be delivered and requires the complete work area to be loaded before removing a placed minion, preventing lost overflow and orphaned work blocks.
 
-### Validation — current authoritative checkpoint (2026-12-31)
-- Build JDK 21: **PASS**, run [52945129917](https://github.com/Mine-Source/Source-Minions/actions/runs/52945129917), commit `cf4c9e96bd70941174fa6fb59317f46605720ebf`.
-- Paper 1.21.8 runtime: **PASS**, run [52945129861](https://github.com/Mine-Source/Source-Minions/actions/runs/52945129861), process exit 0 and `PAPER_RUNTIME_RESULT=PASS`.
-- Real runtime protection matrices passed for WorldGuard 7.0.14, GriefPrevention 16.18.4 and BentoBox 3.7.4 + BSkyBlock 1.19.1 (owner/member/visitor). SuperiorSkyblock2 and Lands remain contract-fixture-only because authorized distributions were unavailable.
-- Physical chunk unload/reload fixture, economy Vault 1.7.3 + EssentialsX 2.21.2, fail-closed journal recovery, logistics, pickup guard, inventory protection and DROP rollback passed.
-- 128/256/512 minions were placed and produced; observed placement 193/323/476 ms and heap 662/683/709 MiB. These are isolated CI-runner measurements, not production guarantees.
-- Known limits: Vault and PlayerData do not share an atomic/idempotent transaction; ambiguous operations require manual reconciliation and exactly-once is not promised. Paper 1.21.8 is validated; Spigot is not. BentoBox emitted a late async shutdown exception after its classloader closed, but Paper exited 0 and the runtime result passed.
-- **Production release gate remains open** until SuperiorSkyblock2/Lands are tested with authorized real distributions and the documented Vault/Spigot limitations are accepted. Existing `v1.1.0` release predates this checkpoint; no new release was published by these validation runs.
+### Validation — current authoritative checkpoint (2027-01-01)
 
-Historical validation notes below describe earlier checkpoints and must not override this current result.
+- Consolidation: PR [#1](https://github.com/Mine-Source/Source-Minions/pull/1) merged to `main` by squash. Obsolete work branches removed; only `main` remains, with no open PRs. Existing tags/releases `v1.1.0` and `build-4` were preserved; no new release was published.
+- Build JDK 21: **PASS**, run [53098674882](https://github.com/Mine-Source/Source-Minions/actions/runs/53098674882), commit `60330ef336d975384d61524a3f6a506132577682`.
+- Paper 1.21.8 runtime: **PASS**, run [53098674921](https://github.com/Mine-Source/Source-Minions/actions/runs/53098674921), same commit. The run completed the real Paper runtime harness, including compact ArmorStand size verification and the available real protection/economy plugins.
+- Spigot 1.21.8 runtime smoke test: **PASS**, run [53098674930](https://github.com/Mine-Source/Source-Minions/actions/runs/53098674930), same commit. BuildTools produced the official server; the smoke test verified server/plugin startup, `/minions version`, signed minion delivery and placement, and the compact ArmorStand model. This is a focused compatibility smoke test, not a full feature matrix for Spigot.
+- Real protection runtime matrices: WorldGuard 7.0.14, GriefPrevention 16.18.4 and BentoBox 3.7.4 + BSkyBlock 1.19.1 passed owner/member/visitor scenarios in Paper. SuperiorSkyblock2 and Lands remain fixture/API-only; no claim of real runtime certification is made for them.
+- Paper scenarios also cover physical chunk unload/reload, Vault 1.7.3 + EssentialsX 2.21.2, fail-closed journal recovery, logistics, pickup guard, inventory protection, DROP rollback and the 128/256/512 isolated scale checkpoint. CI runner measurements are not production TPS or memory guarantees.
+- Known limits: Vault and PlayerData do not share an atomic/idempotent transaction; ambiguous operations require manual reconciliation and exactly-once is not promised. Offline DROP delivery remains at-least-once across the spawn/save crash window.
+- **Production release gate remains open** until SuperiorSkyblock2 and Lands are exercised with their real distributions and the documented Vault limitation is explicitly accepted. No new stable release was published.
+
+
 
 ## 1.1.0 — 2026-12-29
 
