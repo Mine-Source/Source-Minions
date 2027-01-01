@@ -38,7 +38,7 @@ La matriz real de propietario/miembro/no miembro, presencia/ausencia y versiones
 
 La inspección de firmas contra código/documentación oficial confirma los nombres y firmas de API descritos arriba. **No equivale a probar las distribuciones reales dentro de Paper.** La matriz de versiones reales, permisos de propietario/miembro/no miembro y las pruebas runtime se reservan al Bloque 3.
 
-Lands también publica `LandWorld.hasRoleFlag(UUID, Location, RoleFlag)`. El adaptador usa primero la variante con `LandPlayer` y material cuando el propietario está online; si está desconectado, usa la variante UUID para consultar el permiso de su rol sin exigir un `LandPlayer` cargado. La variante UUID no recibe material, por lo que no representa excepciones de guerra específicas de material.
+Las versiones actuales de Lands publican `LandWorld.hasRoleFlag(UUID, Location, RoleFlag)`. El adaptador usa primero la variante con `LandPlayer` y material cuando el propietario está online; si está desconectado, usa la variante UUID cuando existe para consultar el permiso de su rol sin exigir un `LandPlayer` cargado. La variante UUID es opcional para conservar compatibilidad con APIs antiguas; si no existe, la comprobación offline falla de forma segura. Esta variante no recibe material, por lo que no representa excepciones de guerra específicas de material.
 
 
 ## Estado runtime vigente — 2026-12-31
