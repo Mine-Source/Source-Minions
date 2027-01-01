@@ -49,6 +49,7 @@ const logPath = path.join(dir, 'server.log');
 let server;
 let logBuffer = '';
 let bot;
+let auxiliaryBots = [];
 let persistedMinionId = null;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -132,12 +133,12 @@ async function stopServer() {
   throw new Error('Paper failed to shut down gracefully within 30 seconds');
 }
 
-function connectBot() {
+function connectBot(username = 'SourceMinionsQA') {
   return new Promise((resolve, reject) => {
     const client = mineflayer.createBot({
       host: '127.0.0.1',
       port: 25565,
-      username: 'SourceMinionsQA',
+      username,
       auth: 'offline',
       version: '1.21.8'
     });
@@ -722,11 +723,21 @@ async function runRealProtectionBoot() {
   if (!/BSkyBlock/i.test(logBuffer)) throw new Error('BentoBox did not report loading the real BSkyBlock addon');
   const { client } = await connectBot();
   bot = client;
+  const { client: memberClient } = await connectBot('MinionMemberQA');
+  auxiliaryBots.push(memberClient);
+  const { client: visitorClient } = await connectBot('MinionVisitorQA');
+  auxiliaryBots.push(visitorClient);
+  await wait(1500);
   consoleCommand(`paperqa protectionreal ${persistedMinionId}`);
-  await waitForLog(/PAPER_QA_REAL_PROTECTION_PASS|PAPER_QA_FAIL/, 30000);
-  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Real protection plugin runtime smoke test failed');
-  log('PASS: real protection distributions initialized SourceMinions adapters and allowed owner checks in unclaimed wilderness, including SuperiorSkyblock2 2026.4. No island owner/member/visitor matrix is claimed for SuperiorSkyblock2.');
+  await waitForLog(/PAPER_QA_REAL_PROTECTION_PASS|PAPER_QA_FAIL/, 120000);
+  if (/PAPER_QA_FAIL/.test(logBuffer)) throw new Error('Real protection plugin or island-role runtime test failed');
+  await waitForLog(/PAPER_QA_SUPERIORSKYBLOCK_ISLAND_ROLES_PASS/, 5000);
+  log('PASS: real protection distributions initialized their SourceMinions adapters; SuperiorSkyblock2 2026.4 also passed an actual island owner/member/visitor permission matrix.');
   client.quit();
+  for (const extra of auxiliaryBots) {
+    try { extra.quit(); } catch {}
+  }
+  auxiliaryBots = [];
   bot = null;
   await stopServer();
 }
@@ -741,6 +752,10 @@ try {
   if (bot) {
     try { bot.quit(); } catch {}
   }
+  for (const extra of auxiliaryBots) {
+    try { extra.quit(); } catch {}
+  }
+  auxiliaryBots = [];
   try { await stopServer(); } catch (stopError) { log(String(stopError)); }
   process.exitCode = 1;
 }

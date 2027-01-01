@@ -31,6 +31,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.permissions.PermissionAttachment;
 
 import java.util.UUID;
+import java.lang.reflect.Method;
 
 public final class PaperQaPlugin extends JavaPlugin implements Listener {
 
@@ -620,13 +621,310 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         testGriefPreventionClaimRoles(owner, world, minion.x + 31000, minion.y, minion.z + 31000);
         testBentoBoxIslandRoles(owner, minion.x + 32000, minion.y, minion.z + 32000);
 
-        getLogger().info("PAPER_QA_REAL_PROTECTION_PASS worldedit=7.3.16 worldguard=7.0.14 griefprevention=16.18.4"
-                + " bentobox=3.7.4 superiorskyblock=2026.4 container-worldguard=" + worldGuardContainer
-                + " container-griefprevention=" + griefPreventionContainer
-                + " container-bentobox=" + bentoBoxContainer
-                + " container-superiorskyblock=" + superiorSkyblockContainer + " world=" + world.getName());
+        Player member = Bukkit.getPlayerExact("MinionMemberQA");
+        Player visitor = Bukkit.getPlayerExact("MinionVisitorQA");
+        if (member == null || visitor == null) {
+            throw new IllegalStateException("SuperiorSkyblock2 owner/member/visitor test players are not all online");
+        }
+        testSuperiorSkyblockIslandRoles(owner, member, visitor, () ->
+                getLogger().info("PAPER_QA_REAL_PROTECTION_PASS worldedit=7.3.16 worldguard=7.0.14"
+                        + " griefprevention=16.18.4 bentobox=3.7.4 superiorskyblock=2026.4"
+                        + " container-worldguard=" + worldGuardContainer
+                        + " container-griefprevention=" + griefPreventionContainer
+                        + " container-bentobox=" + bentoBoxContainer
+                        + " container-superiorskyblock=" + superiorSkyblockContainer
+                        + " superiorskyblock-island-roles=owner-member-visitor world=" + world.getName()));
     }
 
+
+    /**
+     * Creates a temporary real SuperiorSkyblock2 island using the official public API, sets
+     * the default member role as the requirement for actual configured block privileges, and
+     * verifies owner/member/visitor decisions through the production reflection hook.
+     */
+    private void testSuperiorSkyblockIslandRoles(Player owner, Player member, Player visitor, Runnable success) {
+        final String pluginName = "SuperiorSkyblock2";
+        final org.bukkit.plugin.Plugin dependency = Bukkit.getPluginManager().getPlugin(pluginName);
+        if (dependency == null || !dependency.isEnabled()) {
+            throw new IllegalStateException("SuperiorSkyblock2 is not enabled for island-role test");
+        }
+        final ClassLoader loader = dependency.getClass().getClassLoader();
+        final Object api;
+        final Object ownerSuperior;
+        final Object memberSuperior;
+        final Object visitorSuperior;
+        final Object grid;
+        final Class<?> apiClass;
+        final Class<?> superiorPlayerClass;
+        final Class<?> islandClass;
+        final Class<?> builderClass;
+        final Class<?> gridClass;
+        final Class<?> roleClass;
+        final Class<?> privilegeClass;
+        final Class<?> islandFlagClass;
+        final Object memberRole;
+        final java.util.Set<String> requiredNames = new java.util.LinkedHashSet<>();
+        final java.util.Set<Object> privileges = new java.util.LinkedHashSet<>();
+
+        try {
+            apiClass = Class.forName("com.bgsoftware.superiorskyblock.api.SuperiorSkyblockAPI", true, loader);
+            superiorPlayerClass = Class.forName(
+                    "com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer", true, loader);
+            islandClass = Class.forName("com.bgsoftware.superiorskyblock.api.island.Island", true, loader);
+            builderClass = Class.forName("com.bgsoftware.superiorskyblock.api.island.Island$Builder", true, loader);
+            gridClass = Class.forName("com.bgsoftware.superiorskyblock.api.handlers.GridManager", true, loader);
+            roleClass = Class.forName("com.bgsoftware.superiorskyblock.api.island.PlayerRole", true, loader);
+            privilegeClass = Class.forName("com.bgsoftware.superiorskyblock.api.island.IslandPrivilege", true, loader);
+            islandFlagClass = Class.forName("com.bgsoftware.superiorskyblock.api.island.IslandFlag", true, loader);
+
+            ownerSuperior = apiClass.getMethod("getPlayer", Player.class).invoke(null, owner);
+            memberSuperior = apiClass.getMethod("getPlayer", Player.class).invoke(null, member);
+            visitorSuperior = apiClass.getMethod("getPlayer", Player.class).invoke(null, visitor);
+            if (ownerSuperior == null || memberSuperior == null || visitorSuperior == null) {
+                throw new IllegalStateException("SuperiorSkyblock2 has not loaded all three online QA players");
+            }
+
+            Object ownerIsland = superiorPlayerClass.getMethod("getIsland").invoke(ownerSuperior);
+            if (ownerIsland != null) {
+                throw new IllegalStateException("SuperiorSkyblock2 owner QA player already owns an island; refusing to overwrite it");
+            }
+
+            api = apiClass;
+            grid = apiClass.getMethod("getGrid").invoke(null);
+            Object rolesManager = apiClass.getMethod("getRoles").invoke(null);
+            Class<?> rolesManagerClass = Class.forName(
+                    "com.bgsoftware.superiorskyblock.api.handlers.RolesManager", true, loader);
+            memberRole = rolesManagerClass.getMethod("getDefaultRole").invoke(rolesManager);
+            Object guestRole = rolesManagerClass.getMethod("getGuestRole").invoke(rolesManager);
+            if (memberRole == null || guestRole == null) {
+                throw new IllegalStateException("SuperiorSkyblock2 member/guest roles are unavailable");
+            }
+
+            Class<?> settingsClass = Class.forName(
+                    "com.bgsoftware.superiorskyblock.api.config.SettingsManager", true, loader);
+            Class<?> mapperClass = Class.forName(
+                    "com.bgsoftware.superiorskyblock.api.config.SettingsManager$CategoriesMapper", true, loader);
+            Class<?> keyClass = Class.forName("com.bgsoftware.superiorskyblock.api.key.Key", true, loader);
+            Class<?> categoryClass = Class.forName("com.bgsoftware.superiorskyblock.api.key.KeyCategory", true, loader);
+            Class<?> actionClass = Class.forName(
+                    "com.bgsoftware.superiorskyblock.api.key.KeyCategory$Action", true, loader);
+
+            Object settings = apiClass.getMethod("getSettings").invoke(null);
+            Object mapper = settingsClass.getMethod("getBlockCategoriesMapping").invoke(settings);
+            Object allCategory = mapperClass.getMethod("getCategoryByName", String.class).invoke(mapper, "ALL");
+            if (allCategory == null) {
+                throw new IllegalStateException("SuperiorSkyblock2 ALL block category is unavailable");
+            }
+
+            java.util.Set<Object> categories = new java.util.LinkedHashSet<>();
+            categories.add(allCategory);
+            Method categoryLookup = mapperClass.getMethod("getCategories", keyClass);
+            Method keyOfMaterial = keyClass.getMethod("of", Material.class);
+            for (Material material : new Material[]{Material.STONE, Material.CHEST}) {
+                Object key = keyOfMaterial.invoke(null, material);
+                Object mapped = categoryLookup.invoke(mapper, key);
+                if (mapped instanceof java.util.Collection<?> collection) categories.addAll(collection);
+            }
+
+            Method getRequiredPrivilege = categoryClass.getMethod("getRequiredPrivilege", actionClass);
+            Method getRequiredFlag = categoryClass.getMethod("getRequiredFlag", actionClass);
+            Method setRolePermission = builderClass.getMethod("setRolePermission", privilegeClass, roleClass);
+            Method setIslandFlag = builderClass.getMethod("setIslandFlag", islandFlagClass, boolean.class);
+
+            Object[] actions = new Object[3];
+            String[] actionNames = {"PLACE", "BREAK", "INTERACT"};
+            for (int index = 0; index < actionNames.length; index++) {
+                @SuppressWarnings({"rawtypes", "unchecked"})
+                Object action = Enum.valueOf((Class) actionClass, actionNames[index]);
+                actions[index] = action;
+            }
+
+            Object factory = apiClass.getMethod("getFactory").invoke(null);
+            Class<?> factoryClass = Class.forName(
+                    "com.bgsoftware.superiorskyblock.api.handlers.FactoriesManager", true, loader);
+            Object builder = factoryClass.getMethod("createIslandBuilder").invoke(factory);
+            builderClass.getMethod("setOwner", superiorPlayerClass).invoke(builder, ownerSuperior);
+            builderClass.getMethod("setName", String.class).invoke(builder,
+                    "SourceMinions-QA-" + Long.toUnsignedString(System.nanoTime(), 36));
+            builderClass.getMethod("setSchematicName", String.class).invoke(builder, "normal");
+            builderClass.getMethod("setTeamLimit", int.class).invoke(builder, 5);
+            builderClass.getMethod("setRoleLimit", roleClass, int.class).invoke(builder, memberRole, 5);
+
+            for (Object category : categories) {
+                for (Object action : actions) {
+                    Object privilege = getRequiredPrivilege.invoke(category, action);
+                    if (privilege != null) {
+                        setRolePermission.invoke(builder, privilege, memberRole);
+                        String name = String.valueOf(privilegeClass.getMethod("getName").invoke(privilege));
+                        requiredNames.add(name);
+                        privileges.add(privilege);
+                    }
+                    Object flag = getRequiredFlag.invoke(category, action);
+                    if (flag != null) setIslandFlag.invoke(builder, flag, true);
+                }
+            }
+
+            if (!requiredNames.containsAll(java.util.Set.of("BUILD", "BREAK", "CHEST_ACCESS"))) {
+                throw new IllegalStateException("SuperiorSkyblock2 default block-category config does not expose"
+                        + " BUILD/BREAK/CHEST_ACCESS gates; found " + requiredNames);
+            }
+
+            gridClass.getMethod("createIsland", builderClass, org.bukkit.block.Biome.class, boolean.class)
+                    .invoke(grid, builder, org.bukkit.block.Biome.PLAINS, true);
+
+            getLogger().info("PAPER_QA_SUPERIORSKYBLOCK_ISLAND_CREATE_STARTED schematic=normal roles="
+                    + requiredNames);
+        } catch (Throwable error) {
+            throw new IllegalStateException("Could not prepare real SuperiorSkyblock2 island-role test", error);
+        }
+
+        new org.bukkit.scheduler.BukkitRunnable() {
+            private int ticks;
+
+            @Override
+            public void run() {
+                Object island = null;
+                try {
+                    ticks++;
+                    island = superiorPlayerClass.getMethod("getIsland").invoke(ownerSuperior);
+                    if (island == null) {
+                        if (ticks > 1200) {
+                            throw new IllegalStateException("SuperiorSkyblock2 temporary island was not created within 60 seconds");
+                        }
+                        return;
+                    }
+
+                    Class<?> dimensionClass = Class.forName(
+                            "com.bgsoftware.superiorskyblock.api.world.Dimension", true, loader);
+                    World islandWorld = null;
+                    Object dimension = null;
+                    Object dimensions = dimensionClass.getMethod("values").invoke(null);
+                    if (dimensions instanceof java.util.Collection<?> collection) {
+                        for (Object candidate : collection) {
+                            boolean generated = Boolean.TRUE.equals(islandClass.getMethod(
+                                    "wasSchematicGenerated", dimensionClass).invoke(island, candidate));
+                            if (!generated) continue;
+                            World candidateWorld = (World) gridClass.getMethod(
+                                    "getIslandsWorld", islandClass, dimensionClass).invoke(grid, island, candidate);
+                            if (candidateWorld != null) {
+                                islandWorld = candidateWorld;
+                                dimension = candidate;
+                                break;
+                            }
+                        }
+                    }
+                    if (islandWorld == null || dimension == null) {
+                        if (ticks > 1200) {
+                            throw new IllegalStateException("SuperiorSkyblock2 island schematic/world was not ready within 60 seconds");
+                        }
+                        // Keep the newly-created island alive while schematic generation continues;
+                        // the next scheduler tick resolves it again from the owner wrapper.
+                        island = null;
+                        return;
+                    }
+                    cancel();
+
+                    islandClass.getMethod("addMember", superiorPlayerClass, roleClass)
+                            .invoke(island, memberSuperior, memberRole);
+                    if (Boolean.TRUE.equals(islandClass.getMethod("isMember", superiorPlayerClass)
+                            .invoke(island, visitorSuperior))) {
+                        throw new IllegalStateException("Visitor QA player unexpectedly became an island member");
+                    }
+
+                    Location center = (Location) islandClass.getMethod("getCenter", dimensionClass)
+                            .invoke(island, dimension);
+                    if (center == null) throw new IllegalStateException("SuperiorSkyblock2 island center is null");
+                    if (center.getWorld() == null) center.setWorld(islandWorld);
+                    if (center.getWorld() == null || !center.getWorld().equals(islandWorld)) {
+                        throw new IllegalStateException("SuperiorSkyblock2 island center resolved to a different world");
+                    }
+
+                    int y = Math.max(islandWorld.getMinHeight() + 2,
+                            Math.min(center.getBlockY() + 1, islandWorld.getMaxHeight() - 3));
+                    Block workBlock = islandWorld.getBlockAt(center.getBlockX() + 2, y, center.getBlockZ() + 2);
+                    Block container = islandWorld.getBlockAt(center.getBlockX() + 5, y, center.getBlockZ() + 2);
+                    workBlock.setType(Material.STONE, false);
+                    container.setType(Material.CHEST, false);
+
+                    Object resolvedIsland = apiClass.getMethod("getIslandAt", Location.class)
+                            .invoke(null, workBlock.getLocation());
+                    if (resolvedIsland == null || !islandClass.getMethod("getUniqueId").invoke(island)
+                            .equals(islandClass.getMethod("getUniqueId").invoke(resolvedIsland))) {
+                        throw new IllegalStateException("SuperiorSkyblock2 island lookup did not resolve the test work block");
+                    }
+                    resolvedIsland = apiClass.getMethod("getIslandAt", Location.class)
+                            .invoke(null, container.getLocation());
+                    if (resolvedIsland == null || !islandClass.getMethod("getUniqueId").invoke(island)
+                            .equals(islandClass.getMethod("getUniqueId").invoke(resolvedIsland))) {
+                        throw new IllegalStateException("SuperiorSkyblock2 island lookup did not resolve the test container");
+                    }
+
+                    Class<?> hookClass = Class.forName(
+                            "com.minesource.sourceminions.engine.SuperiorSkyblockHook", true,
+                            Bukkit.getPluginManager().getPlugin("SourceMinions").getClass().getClassLoader());
+                    var constructor = hookClass.getDeclaredConstructor();
+                    constructor.setAccessible(true);
+                    Object hook = constructor.newInstance();
+                    Method canPlace = hookClass.getDeclaredMethod("canPlace", UUID.class, Block.class);
+                    Method canWork = hookClass.getDeclaredMethod("canWork", UUID.class, Block.class, Material.class);
+                    Method canContainer = hookClass.getDeclaredMethod("canAccessContainer", UUID.class, Block.class);
+                    canPlace.setAccessible(true);
+                    canWork.setAccessible(true);
+                    canContainer.setAccessible(true);
+
+                    Method hasPermission = islandClass.getMethod("hasPermission", superiorPlayerClass, privilegeClass);
+                    for (Object privilege : privileges) {
+                        if (!Boolean.TRUE.equals(hasPermission.invoke(island, ownerSuperior, privilege))
+                                || !Boolean.TRUE.equals(hasPermission.invoke(island, memberSuperior, privilege))
+                                || Boolean.TRUE.equals(hasPermission.invoke(island, visitorSuperior, privilege))) {
+                            throw new IllegalStateException("SuperiorSkyblock2 native role decision did not resolve"
+                                    + " to owner/member allow and visitor deny for privilege "
+                                    + privilegeClass.getMethod("getName").invoke(privilege));
+                        }
+                    }
+
+                    assertSuperiorRole("owner", owner.getUniqueId(), true, canPlace, canWork, canContainer,
+                            workBlock, container, hook);
+                    assertSuperiorRole("member", member.getUniqueId(), true, canPlace, canWork, canContainer,
+                            workBlock, container, hook);
+                    assertSuperiorRole("visitor", visitor.getUniqueId(), false, canPlace, canWork, canContainer,
+                            workBlock, container, hook);
+
+                    gridClass.getMethod("deleteIsland", islandClass).invoke(grid, island);
+                    island = null;
+                    getLogger().info("PAPER_QA_SUPERIORSKYBLOCK_ISLAND_ROLES_PASS"
+                            + " owner=allow member=allow visitor=deny"
+                            + " privileges=" + requiredNames + " schematic=normal world=" + islandWorld.getName());
+                    success.run();
+                } catch (Throwable error) {
+                    cancel();
+                    getLogger().severe("PAPER_QA_FAIL SuperiorSkyblock2 island role matrix: " + error);
+                    error.printStackTrace();
+                } finally {
+                    if (island != null) {
+                        try {
+                            gridClass.getMethod("deleteIsland", islandClass).invoke(grid, island);
+                        } catch (Throwable error) {
+                            getLogger().severe("PAPER_QA_FAIL could not delete temporary SuperiorSkyblock2 island: " + error);
+                            error.printStackTrace();
+                        }
+                    }
+                }
+            }
+        }.runTaskTimer(this, 1L, 1L);
+    }
+
+    private void assertSuperiorRole(String label, UUID player, boolean expected, Method canPlace, Method canWork,
+            Method canContainer, Block workBlock, Block container, Object hook) throws ReflectiveOperationException {
+        boolean place = Boolean.TRUE.equals(canPlace.invoke(hook, player, workBlock));
+        boolean work = Boolean.TRUE.equals(canWork.invoke(hook, player, workBlock, Material.STONE));
+        boolean access = Boolean.TRUE.equals(canContainer.invoke(hook, player, container));
+        if (place != expected || work != expected || access != expected) {
+            throw new IllegalStateException("SuperiorSkyblock2 adapter role mismatch for " + label
+                    + ": place=" + place + ", work=" + work + ", container=" + access
+                    + ", expected=" + expected);
+        }
+    }
 
     /**
      * Creates a real BentoBox/BSkyBlock island data record and checks owner/member/visitor
