@@ -582,7 +582,7 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         World world = source.minions().world(minion);
         if (owner == null || world == null) throw new IllegalStateException("Real protection test owner/world unavailable");
 
-        String[] required = {"WorldEdit", "WorldGuard", "GriefPrevention", "BentoBox"};
+        String[] required = {"WorldEdit", "WorldGuard", "GriefPrevention", "BentoBox", "SuperiorSkyblock2"};
         for (String name : required) {
             org.bukkit.plugin.Plugin dependency = Bukkit.getPluginManager().getPlugin(name);
             if (dependency == null || !dependency.isEnabled()) {
@@ -603,13 +603,17 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         boolean worldGuardContainer = invokeContainerPolicy(source, "WorldGuardHook", minion.owner, container);
         boolean griefPreventionContainer = invokeContainerPolicy(source, "GriefPreventionHook", minion.owner, container);
         boolean bentoBoxContainer = invokeContainerPolicy(source, "BentoBoxHook", minion.owner, container);
-        boolean expectedContainerAccess = worldGuardContainer && griefPreventionContainer && bentoBoxContainer;
+        boolean superiorSkyblockContainer = invokeContainerPolicy(
+                source, "SuperiorSkyblockHook", minion.owner, container);
+        boolean expectedContainerAccess = worldGuardContainer && griefPreventionContainer
+                && bentoBoxContainer && superiorSkyblockContainer;
         boolean actualContainerAccess = source.protection().canAccessContainer(minion, container);
         if (actualContainerAccess != expectedContainerAccess) {
             throw new IllegalStateException("Protection facade container access=" + actualContainerAccess
                     + " differs from real adapter decisions (WorldGuard=" + worldGuardContainer
                     + ", GriefPrevention=" + griefPreventionContainer
-                    + ", BentoBox=" + bentoBoxContainer + ") in world " + world.getName());
+                    + ", BentoBox=" + bentoBoxContainer
+                    + ", SuperiorSkyblock2=" + superiorSkyblockContainer + ") in world " + world.getName());
         }
 
         testWorldGuardClaimRoles(source, owner, world, minion.x + 30000, minion.y, minion.z + 30000);
@@ -617,9 +621,10 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
         testBentoBoxIslandRoles(owner, minion.x + 32000, minion.y, minion.z + 32000);
 
         getLogger().info("PAPER_QA_REAL_PROTECTION_PASS worldedit=7.3.16 worldguard=7.0.14 griefprevention=16.18.4"
-                + " bentobox=3.7.4 container-worldguard=" + worldGuardContainer
+                + " bentobox=3.7.4 superiorskyblock=2026.4 container-worldguard=" + worldGuardContainer
                 + " container-griefprevention=" + griefPreventionContainer
-                + " container-bentobox=" + bentoBoxContainer + " world=" + world.getName());
+                + " container-bentobox=" + bentoBoxContainer
+                + " container-superiorskyblock=" + superiorSkyblockContainer + " world=" + world.getName());
     }
 
 
