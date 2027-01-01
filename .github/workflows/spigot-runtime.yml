@@ -46,12 +46,29 @@ jobs:
             Bukkit
             CraftBukkit
             Spigot
+            spigot-1.21.8.jar
           key: ${{ runner.os }}-spigot-buildtools-1.21.8-${{ hashFiles('BuildTools.jar') }}
           restore-keys: |
             ${{ runner.os }}-spigot-buildtools-1.21.8-
 
       - name: Build official Spigot 1.21.8 server
-        run: java -jar BuildTools.jar --rev 1.21.8 --compile-if-changed
+        shell: bash
+        run: |
+          set +e
+          java -jar BuildTools.jar --rev 1.21.8 --compile-if-changed
+          result=$?
+          set -e
+          if [[ "$result" -eq 2 ]]; then
+            if [[ -s spigot-1.21.8.jar ]]; then
+              echo "BuildTools reported no source changes and the cached Spigot JAR is present."
+            else
+              echo "BuildTools reported no source changes but no cached JAR exists; performing a full build."
+              java -jar BuildTools.jar --rev 1.21.8
+            fi
+          elif [[ "$result" -ne 0 ]]; then
+            exit "$result"
+          fi
+          test -s spigot-1.21.8.jar
 
       - name: Verify Spigot server artifact
         run: test -s spigot-1.21.8.jar
