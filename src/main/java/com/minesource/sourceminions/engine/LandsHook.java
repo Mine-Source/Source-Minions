@@ -16,6 +16,7 @@ final class LandsHook {
     private final Method getWorld;
     private final Method getLandPlayer;
     private final Method hasRoleFlag;
+    private final Method hasRoleFlagByUuid;
     private final Object blockBreak;
     private final Object blockPlace;
     private final Object interactContainer;
@@ -34,6 +35,8 @@ final class LandsHook {
         getLandPlayer = integrationClass.getMethod("getLandPlayer", UUID.class);
         hasRoleFlag = landWorldClass.getMethod("hasRoleFlag", landPlayerClass, Location.class,
                 roleFlagClass, Material.class, boolean.class);
+        // Lands also exposes a UUID overload for owners who are not currently online.
+        hasRoleFlagByUuid = landWorldClass.getMethod("hasRoleFlag", UUID.class, Location.class, roleFlagClass);
         blockBreak = flagsClass.getField("BLOCK_BREAK").get(null);
         blockPlace = flagsClass.getField("BLOCK_PLACE").get(null);
         interactContainer = flagsClass.getField("INTERACT_CONTAINER").get(null);
@@ -56,7 +59,12 @@ final class LandsHook {
         Object world = getWorld.invoke(integration, block.getWorld());
         if (world == null) return true;
         Object player = getLandPlayer.invoke(integration, owner);
-        if (player == null) return false;
-        return Boolean.TRUE.equals(hasRoleFlag.invoke(world, player, block.getLocation(), flag, material, false));
+        if (player != null) {
+            return Boolean.TRUE.equals(hasRoleFlag.invoke(
+                    world, player, block.getLocation(), flag, material, false));
+        }
+        // Do not reject all minion work just because Lands has no loaded LandPlayer for
+        // a disconnected owner. The UUID overload checks the owner's configured role flag.
+        return Boolean.TRUE.equals(hasRoleFlagByUuid.invoke(world, owner, block.getLocation(), flag));
     }
 }

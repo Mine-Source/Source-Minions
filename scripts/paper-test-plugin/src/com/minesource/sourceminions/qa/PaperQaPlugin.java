@@ -907,12 +907,59 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                     + " build-allow-deny=true work-allow-deny=true container-allow-deny=true");
         }
 
+        testLandsOfflineOwner(source, minion, owner, workBlock, container);
+
         ProtectionService.IslandLookup island = source.protection().islandAt(
                 new Location(world, minion.x, minion.y, minion.z));
         if (island.failed() || island.key() == null || !island.key().startsWith("bentobox:")) {
             throw new IllegalStateException("BentoBox island identity lookup contract failed: " + island);
         }
         getLogger().info("PAPER_QA_PROTECTION_PASS adapters=5 island-lookup=true fail-closed-contracts=true");
+    }
+
+    private void testLandsOfflineOwner(SourceMinionsPlugin source, Minion minion, Player owner,
+            Block workBlock, Block container) throws ReflectiveOperationException {
+        String apiClass = "me.angeschossen.lands.api.LandsIntegration";
+        setStaticBoolean("Lands", apiClass, "offlineOwner", true);
+        try {
+            source.protection().reload();
+            minion.invalidate();
+            if (!source.protection().canBuild(owner, workBlock)
+                    || !source.protection().canWork(minion)
+                    || !source.protection().canAccessContainer(minion, container)) {
+                throw new IllegalStateException("Lands UUID fallback rejected an allowed offline owner");
+            }
+
+            setStaticBoolean("Lands", apiClass, "denyPlace", true);
+            source.protection().reload();
+            minion.invalidate();
+            if (source.protection().canBuild(owner, workBlock)) {
+                throw new IllegalStateException("Lands UUID fallback ignored offline BLOCK_PLACE denial");
+            }
+            setStaticBoolean("Lands", apiClass, "denyPlace", false);
+
+            setStaticBoolean("Lands", apiClass, "denyBreak", true);
+            source.protection().reload();
+            minion.invalidate();
+            if (source.protection().canWork(minion)) {
+                throw new IllegalStateException("Lands UUID fallback ignored offline BLOCK_BREAK denial");
+            }
+            setStaticBoolean("Lands", apiClass, "denyBreak", false);
+
+            setStaticBoolean("Lands", apiClass, "denyContainer", true);
+            source.protection().reload();
+            if (source.protection().canAccessContainer(minion, container)) {
+                throw new IllegalStateException("Lands UUID fallback ignored offline INTERACT_CONTAINER denial");
+            }
+            getLogger().info("PAPER_QA_LANDS_OFFLINE_OWNER_PASS allow-deny=true uuid-fallback=true");
+        } finally {
+            setStaticBoolean("Lands", apiClass, "denyPlace", false);
+            setStaticBoolean("Lands", apiClass, "denyBreak", false);
+            setStaticBoolean("Lands", apiClass, "denyContainer", false);
+            setStaticBoolean("Lands", apiClass, "offlineOwner", false);
+            source.protection().reload();
+            minion.invalidate();
+        }
     }
 
     private static void setStaticBoolean(String pluginName, String className, String fieldName, boolean value)
