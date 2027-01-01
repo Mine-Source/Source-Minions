@@ -2,7 +2,7 @@
 
 Sistema avanzado de minions para **Paper 1.21.4–1.21.8** y **Spigot 1.21.8** (Java 21). Compila contra Spigot API 1.21.4; Paper 1.21.8 tiene validación de integración y Spigot 1.21.8 tiene un smoke test real de arranque, comandos, colocación y modelo visual. Plugin independiente: no necesita otro plugin obligatorio, base de datos externa ni NMS.
 
-> Estado: **release estable 1.1.0 publicado; código consolidado en `main`; cierre de certificación en curso**. Build JDK 21, Paper 1.21.8 y Spigot 1.21.8 han pasado en GitHub Actions. En Paper, WorldGuard 7.0.14, GriefPrevention 16.18.4 y BentoBox 3.7.4 + BSkyBlock 1.19.1 tienen pruebas reales; SuperiorSkyblock2 y Lands siguen limitados a fixtures API, sin certificación con sus distribuciones reales. La economía Vault usa un journal fail-closed, pero no ofrece garantía exactly-once porque Vault no comparte transacción ni idempotencia con PlayerData; estados ambiguos requieren reconciliación manual. Por esos límites no se publica una nueva release ni se declara todavía production-ready.
+> Estado: **release estable 1.1.0 publicado; código consolidado en `main`; cierre de certificación en curso**. Build JDK 21, Paper 1.21.8 y Spigot 1.21.8 pasaron en GitHub Actions sobre el commit `8e006588`. En Paper hay pruebas reales con WorldGuard 7.0.14, GriefPrevention 16.18.4, BentoBox 3.7.4 + BSkyBlock 1.19.1 y SuperiorSkyblock2 2026.4. La prueba de SuperiorSkyblock2 cubre carga real del plugin y del adaptador en wilderness, no una matriz de permisos owner/member/visitor dentro de una isla. Lands permanece en fixtures y revisión de API: no se ha instalado una distribución premium compatible y autorizada. La economía Vault usa un journal fail-closed, pero no ofrece garantía exactly-once porque Vault no comparte transacción ni idempotencia con PlayerData; los casos ambiguos requieren reconciliación manual documentada. No se publica una nueva release ni se declara todavía production-ready mientras sigan abiertos esos límites.
 
 ## Funciones
 
@@ -10,7 +10,7 @@ Sistema avanzado de minions para **Paper 1.21.4–1.21.8** y **Spigot 1.21.8** (
 - Cada categoría con su propia lógica (colocar/romper bloques, criaturas virtuales, pesca por líquido).
 - Combustibles temporales y permanentes, 2 espacios de mejora (configurable), almacén extra, especializaciones con compensaciones y 5 perfiles de automatización.
 - Logística: destino (depósito personal, otro minion, contenedor cercano), filtro blanco/negro, envío manual y automático. Sin hoppers.
-- Venta manual y auto-venta opcional mediante Vault: precios por material, impuesto, umbral y límite por transacción; desactivadas por defecto y sin dependencia obligatoria. Cada venta usa un marcador durable en `data/economy-pending/`; si el resultado externo queda ambiguo, el minion queda bloqueado contra nuevas ventas, retiros y pickup hasta reconciliación manual. Vault no ofrece idempotencia ni transacción distribuida, por lo que no se promete exactly-once.
+- Venta manual y auto-venta opcional mediante Vault: precios por material, impuesto, umbral y límite por transacción; desactivadas por defecto y sin dependencia obligatoria. Cada venta usa un marcador durable en `data/economy-pending/`; si el resultado externo queda ambiguo, el minion queda bloqueado contra nuevas ventas, retiros y pickup hasta reconciliación manual. Vault no ofrece idempotencia ni transacción distribuida, por lo que no se promete exactly-once. El procedimiento operativo está en [Reconciliación de economía](docs/ECONOMY-RECONCILIATION.md).
 - Integraciones opcionales con WorldGuard, GriefPrevention, BentoBox, SuperiorSkyblock2 y Lands: protegen colocación, áreas de trabajo y contenedores enlazados.
 - Simulación offline determinista sin cargar chunks; cola DROP persistente con reintentos. La ventana de crash entre spawn y guardado es at-least-once y puede duplicar un stack.
 - Gestor de rendimiento: un único scheduler, cola por prioridad, presupuesto por tick, aplazamiento de tareas pesadas bajo carga y recuperación gradual.
@@ -69,7 +69,7 @@ El proyecto usa versiones semánticas. Para publicar, se crea una rama `release/
 
 ## Integraciones de protección
 
-Las APIs opcionales y sus permisos se describen en [Compatibilidad de protecciones](docs/PROTECTION_COMPATIBILITY.md). WorldGuard, GriefPrevention y BentoBox ya tienen pruebas reales en Paper; SuperiorSkyblock2 y Lands siguen pendientes de la ejecución con sus distribuciones reales.
+Las APIs opcionales y sus permisos se describen en [Compatibilidad de protecciones](docs/PROTECTION_COMPATIBILITY.md). WorldGuard, GriefPrevention y BentoBox tienen matrices reales de permisos; SuperiorSkyblock2 2026.4 tiene prueba real de carga del plugin y adaptador en wilderness, pero no matriz de permisos de isla. Lands sigue pendiente de distribución premium compatible con Java 21 / Minecraft 1.21.8.
 
 ## Limitaciones conocidas
 

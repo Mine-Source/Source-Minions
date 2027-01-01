@@ -3,8 +3,8 @@
 **Date:** 2027-01-01  
 **Minecraft server:** Spigot 1.21.8 (generated with the official BuildTools)  
 **Java:** 21  
-**Source commit:** `60330ef336d975384d61524a3f6a506132577682`  
-**GitHub Actions:** [run 53098674930](https://github.com/Mine-Source/Source-Minions/actions/runs/53098674930)  
+**Source commit:** `8e0065888b148679d20900dda92c44e7e56be22c`  
+**GitHub Actions:** [run 53101061597](https://github.com/Mine-Source/Source-Minions/actions/runs/53101061597)  
 **Result:** PASS
 
 ## Verified
@@ -15,7 +15,7 @@
 - A test player executed `/minions version` and received version `1.1.0`.
 - The player received a signed cobblestone minion item and placed it into the world.
 - The QA helper refreshed the placed ArmorStand and verified `ArmorStand.isSmall() == true` with `minions.stand-small: true`.
-- The test logged `SPIGOT_RUNTIME_RESULT=PASS`; the workflow uploaded server/test logs and artifacts as `sourceminions-spigot-runtime-1`.
+- The test logged `SPIGOT_RUNTIME_RESULT=PASS`; the workflow uploaded server/test logs and artifacts as `sourceminions-spigot-runtime-6`.
 
 ## Scope and limits
 
