@@ -5,6 +5,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 ## Unreleased
 
 ### Fixed
+- Use WorldGuard `RegionQuery.testBuild(..., Flags.CHEST_ACCESS)` for linked containers so BUILD membership is honored while explicit CHEST_ACCESS overrides remain effective.
 - Apply the compact armor-stand size setting consistently to newly spawned, refreshed, and re-adopted minion visuals; default `minions.stand-small: true` reduces the rendered minion model.
 - Use Lands' UUID role-flag API when the minion owner is offline and the installed Lands API provides the overload; keep the material-aware LandPlayer path for online owners and fail closed on old APIs without UUID support.
 - Corrected SuperiorSkyblock2 protection checks to use the public configured block-category privileges and flags for BREAK, PLACE and INTERACT instead of assuming non-existent built-in privilege names.
@@ -17,7 +18,7 @@ All notable changes to SourceMinions are documented here. This project follows S
 
 ### Validation — current authoritative checkpoint (2027-01-02)
 
-- `main` remains at `d620bb9c623927c1cb6f5e26096eaac4fe3ed295`. Final WorldGuard container-policy correction is isolated on `qa/worldguard-container-policy` at `3ef8f0636bcfcc2da59841152ebb5dc308198e09`; the branch is 2 commits ahead and has not been merged. Existing tags/releases `v1.1.0` and `build-4` were preserved; no new release was published.
+- `main` remains at `d620bb9c623927c1cb6f5e26096eaac4fe3ed295`. Final WorldGuard container-policy correction is isolated on `qa/worldguard-container-policy` at `3ef8f0636bcfcc2da59841152ebb5dc308198e09`; the validated code checkpoint is `3ef8f0636bcfcc2da59841152ebb5dc308198e09`; later commits on the same branch only synchronize its documentation. It has not been merged. Existing tags/releases `v1.1.0` and `build-4` were preserved; no new release was published.
 - Build JDK 21: **PASS**, run [53308830146](https://github.com/Mine-Source/Source-Minions/actions/runs/53308830146).
 - Paper 1.21.8 runtime: **PASS**, run [53308830189](https://github.com/Mine-Source/Source-Minions/actions/runs/53308830189). Real plugins loaded: WorldEdit 7.3.16, WorldGuard 7.0.14, GriefPrevention 16.18.4, BentoBox 3.7.4 + BSkyBlock 1.19.1 and SuperiorSkyblock2 2026.4.
 - WorldGuard regression: the adapter now calls `RegionQuery.testBuild(..., Flags.CHEST_ACCESS)` for linked containers. Real Paper QA logged `PAPER_QA_WORLDGUARD_CHEST_ACCESS_PASS default-build-fallback=true explicit-deny=true`; owner/member are allowed by BUILD membership, visitors denied, and an explicit CHEST_ACCESS DENY still overrides membership.
