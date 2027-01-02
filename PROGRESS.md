@@ -1,15 +1,16 @@
-# Estado vigente — 2027-01-01 (fuente de verdad)
+# Estado vigente — 2027-01-02 (fuente de verdad)
 
-- **Bloques 1, 2 y 3: COMPLETADOS.** No se reinician ni se repiten. El trabajo está consolidado en `main`.
-- **GitHub:** PR [#1](https://github.com/Mine-Source/Source-Minions/pull/1) fusionado por squash y cerrado. Solo queda `main`; no hay PRs abiertos. Las cinco ramas antiguas se eliminaron después de revisar el historial. Tags/releases `v1.1.0` y `build-4` permanecen intactas; no se publicó una release nueva.
-- **Commit vigente:** `8e0065888b148679d20900dda92c44e7e56be22c`.
-- **Build JDK 21: PASS**, run [53101061589](https://github.com/Mine-Source/Source-Minions/actions/runs/53101061589).
-- **Paper 1.21.8: PASS**, run [53101061579](https://github.com/Mine-Source/Source-Minions/actions/runs/53101061579). Cargaron WorldEdit 7.3.16, WorldGuard 7.0.14, GriefPrevention 16.18.4, BentoBox 3.7.4 + BSkyBlock 1.19.1 y SuperiorSkyblock2 2026.4. El marcador real `PAPER_QA_REAL_PROTECTION_PASS` incluye la decisión del adaptador SuperiorSkyblock2 para wilderness y el plugin real arrancó. No se afirma una matriz owner/member/visitor dentro de una isla para SuperiorSkyblock2.
-- **Spigot 1.21.8: PASS (smoke test)**, run [53101061597](https://github.com/Mine-Source/Source-Minions/actions/runs/53101061597). BuildTools, arranque de SourceMinions, `/minions version`, entrega/colocación y modelo compacto pasaron. No es una matriz completa de funciones de Spigot.
-- **Lands:** la regresión fixture `PAPER_QA_LANDS_OFFLINE_OWNER_PASS allow-deny=true uuid-fallback=true` pasa. No hay prueba con la distribución real. La versión actual listada, Lands 9.8.2, es Premium y su ficha exige Java 25+, por lo que no es el artefacto apropiado para certificar el entorno objetivo Java 21 / Minecraft 1.21.8; hace falta un JAR autorizado compatible con ese entorno.
-- **Límites funcionales:** Vault no comparte transacción ni clave idempotente con PlayerData; no se puede prometer exactly-once. Los marcadores ambiguos bloquean la venta y requieren reconciliación manual con el procedimiento documentado. La entrega DROP mantiene semántica at-least-once en la ventana spawn/guardado.
-- **Release gate:** no declarar production-ready ni publicar release nueva hasta probar Lands con una distribución compatible y autorizada, ejecutar matriz de isla owner/member/visitor de SuperiorSkyblock2 y aceptar el límite de economía Vault.
+- **Bloques 1, 2 y 3: COMPLETADOS.** No se reinician ni se repiten.
+- **Estado de ramas:** `main` permanece intacta en `d620bb9c623927c1cb6f5e26096eaac4fe3ed295`. Para cerrar la corrección final de WorldGuard se creó `qa/worldguard-container-policy`, ahora en `3ef8f0636bcfcc2da59841152ebb5dc308198e09` (2 commits por delante de main, 0 por detrás). No hay PR abierto para esta rama. No se publicó release nueva; tags/releases `v1.1.0` y `build-4` se conservaron.
+- **Build Java 21: PASS**, run [53308830146](https://github.com/Mine-Source/Source-Minions/actions/runs/53308830146).
+- **Paper 1.21.8: PASS**, run [53308830189](https://github.com/Mine-Source/Source-Minions/actions/runs/53308830189). Distribuciones reales: WorldEdit 7.3.16, WorldGuard 7.0.14, GriefPrevention 16.18.4, BentoBox 3.7.4 + BSkyBlock 1.19.1 y SuperiorSkyblock2 2026.4.
+- **Protección real:** WorldGuard owner/member/visitor pasa; contenedores heredan BUILD y un CHEST_ACCESS DENY explícito bloquea owner/member. GriefPrevention pasa claim owner/member/visitor con build/container. BentoBox/BSkyBlock pasa island owner/member/visitor con build/container. SuperiorSkyblock2 pasa isla real owner/member/visitor con privilegios BUILD, BREAK y CHEST_ACCESS. El marcador final es `PAPER_QA_REAL_PROTECTION_PASS ... container-worldguard=true ... superiorskyblock-island-roles=owner-member-visitor`.
+- **Spigot 1.21.8: PASS (smoke test)**, run [53308830260](https://github.com/Mine-Source/Source-Minions/actions/runs/53308830260). BuildTools oficial, arranque del plugin, comando `/minions version`, entrega/colocación de minion firmado y modelo compacto. No es una matriz completa de funciones en Spigot.
+- **Lands:** el fixture contractual comprueba allow/deny y fallback UUID offline-owner, pero no se ha ejecutado el plugin premium real. El candidato para Paper 1.21.8 es Lands 9.8.1: su actualización declara soporte Minecraft 1.21–1.21.10; 9.8.0 declaró 1.21.11 y Java 21. La API pública documenta `LandWorld.hasRoleFlag(UUID, Location, RoleFlag)`; el adaptador la usa como fallback si el propietario no está online. Falta la copia JAR autorizada para certificar la distribución real.
+- **Límites funcionales:** Vault no comparte transacción ni clave idempotente con PlayerData; no se promete exactly-once. Los marcadores ambiguos bloquean la venta y requieren reconciliación manual. DROP mantiene semántica at-least-once en la ventana spawn/guardado. La venta está desactivada por defecto; el procedimiento de reconciliación está documentado en `docs/ECONOMY-RECONCILIATION.md`.
+- **Release gate:** queda la prueba runtime de Lands con distribución autorizada compatible y la aceptación explícita de los límites Vault/DROP. SSB ya no está pendiente. No fusionar a main ni publicar una release hasta cerrar estos gates y revisar el JAR final.
 
+---
 ---
 
 # Estado del proyecto
