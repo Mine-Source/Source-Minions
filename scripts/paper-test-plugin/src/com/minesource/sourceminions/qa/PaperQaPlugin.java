@@ -1172,6 +1172,39 @@ public final class PaperQaPlugin extends JavaPlugin implements Listener {
                 throw new IllegalStateException("WorldGuard claim role matrix failed: owner=" + ownerAllowed
                         + " member=" + memberAllowed + " visitor=" + visitorAllowed);
             }
+
+            var canAccessContainer = hookClass.getDeclaredMethod("canAccessContainer", UUID.class, Block.class);
+            canAccessContainer.setAccessible(true);
+            boolean ownerContainer = Boolean.TRUE.equals(canAccessContainer.invoke(hook, owner.getUniqueId(), probe));
+            boolean memberContainer = Boolean.TRUE.equals(canAccessContainer.invoke(hook, memberId, probe));
+            boolean visitorContainer = Boolean.TRUE.equals(canAccessContainer.invoke(hook, visitorId, probe));
+            if (!ownerContainer || !memberContainer || visitorContainer) {
+                throw new IllegalStateException("WorldGuard CHEST_ACCESS did not inherit BUILD permissions: owner="
+                        + ownerContainer + " member=" + memberContainer + " visitor=" + visitorContainer);
+            }
+
+            // An explicit CHEST_ACCESS DENY must still override the BUILD inheritance.
+            Class<?> flagClass = Class.forName("com.sk89q.worldguard.protection.flags.Flag", true, loader);
+            Class<?> stateClass = Class.forName(
+                    "com.sk89q.worldguard.protection.flags.StateFlag$State", true, loader);
+            Class<?> flagsClass = Class.forName("com.sk89q.worldguard.protection.flags.Flags", true, loader);
+            Object chestAccessFlag = flagsClass.getField("CHEST_ACCESS").get(null);
+            @SuppressWarnings({"rawtypes", "unchecked"})
+            Object denyState = Enum.valueOf((Class) stateClass, "DENY");
+            var setFlag = regionClass.getMethod("setFlag", flagClass, Object.class);
+            setFlag.invoke(region, chestAccessFlag, denyState);
+            boolean explicitlyDenied = !Boolean.TRUE.equals(
+                    canAccessContainer.invoke(hook, owner.getUniqueId(), probe))
+                    && !Boolean.TRUE.equals(canAccessContainer.invoke(hook, memberId, probe));
+            setFlag.invoke(region, new Object[]{chestAccessFlag, null});
+            boolean restoredAfterFlagRemoval = Boolean.TRUE.equals(
+                    canAccessContainer.invoke(hook, owner.getUniqueId(), probe));
+            if (!explicitlyDenied || !restoredAfterFlagRemoval) {
+                throw new IllegalStateException("WorldGuard explicit CHEST_ACCESS DENY override failed: denied="
+                        + explicitlyDenied + " restored=" + restoredAfterFlagRemoval);
+            }
+
+            getLogger().info("PAPER_QA_WORLDGUARD_CHEST_ACCESS_PASS default-build-fallback=true explicit-deny=true");
             getLogger().info("PAPER_QA_WORLDGUARD_CLAIM_ROLES_PASS owner=allow member=allow visitor=deny region=" + regionId);
         } finally {
             Class.forName("com.sk89q.worldguard.protection.managers.RegionManager", true, loader)

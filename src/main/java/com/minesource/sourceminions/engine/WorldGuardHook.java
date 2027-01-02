@@ -33,7 +33,10 @@ final class WorldGuardHook {
         LocalPlayer actor = online == null
                 ? WorldGuardPlugin.inst().wrapOfflinePlayer(Bukkit.getOfflinePlayer(owner))
                 : WorldGuardPlugin.inst().wrapPlayer(online);
-        return query().testState(BukkitAdapter.adapt(block.getLocation()), actor, Flags.CHEST_ACCESS);
+        // Chest access is a build-protection action: inherit BUILD permission for
+        // members/owners, while allowing an explicit CHEST_ACCESS DENY/ALLOW override.
+        // RegionQuery.testBuild implements WorldGuard's documented precedence rules.
+        return query().testBuild(BukkitAdapter.adapt(block.getLocation()), actor, Flags.CHEST_ACCESS);
     }
 
     private RegionQuery query() {

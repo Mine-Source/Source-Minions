@@ -2,7 +2,7 @@ name: Paper runtime validation
 
 on:
   push:
-    branches: [ 'main', 'release/**' ]
+    branches: [ 'main', 'release/**', 'qa/**' ]
     paths-ignore:
       - '**/*.md'
       - 'docs/**'

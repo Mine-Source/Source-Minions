@@ -2,7 +2,7 @@ name: Spigot runtime validation
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'qa/**' ]
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
